@@ -24,7 +24,7 @@
              return TimeUnit.valueOf(String.valueOf(value).toUpperCase(Locale.US));
 --- a/pom.xml
 +++ b/pom.xml
-@@ -126,6 +126,33 @@
+@@ -126,6 +126,36 @@
          <url>https://github.com/dropwizard/metrics/issues/</url>
      </issueManagement>
  
@@ -49,16 +49,19 @@
 +        </dependencies>
 +    </dependencyManagement>
 +    <dependencies>
++        <!-- Not every module ends up using Guava; the `provided` scope exempts
++        this dependency from the unused dependency analysis. -->
 +        <dependency>
 +            <groupId>com.google.guava</groupId>
 +            <artifactId>guava</artifactId>
++            <scope>provided</scope>
 +        </dependency>
 +    </dependencies>
 +
      <profiles>
          <profile>
              <id>jdk17</id>
-@@ -150,13 +177,25 @@
+@@ -150,13 +180,25 @@
                                  <arg>-Xlint:all</arg>
                                  <arg>-XDcompilePolicy=simple</arg>
                                  <arg>--should-stop=ifError=FLOW</arg>
@@ -86,7 +89,7 @@
                                  </path>
                              </annotationProcessorPaths>
                          </configuration>
-@@ -278,7 +317,7 @@
+@@ -278,7 +320,7 @@
                  <groupId>org.apache.maven.plugins</groupId>
                  <artifactId>maven-compiler-plugin</artifactId>
                  <configuration>
