@@ -387,6 +387,7 @@ final class FormatStringConcatenationTest {
             "    LOG.debug(\"str {}\" + toString());",
             "    LOG.debug(\"str \\\\\" + toString());",
             "    LOG.debug(\"str \" + new Throwable());",
+            "    LOG.debug(\"foo \" + new int[] {1, 2});",
             "  }",
             "}")
         .addOutputLines(
@@ -462,6 +463,7 @@ final class FormatStringConcatenationTest {
             "    LOG.debug(\"str {}\" + toString());",
             "    LOG.debug(\"str \\\\\" + toString());",
             "    LOG.debug(\"str \" + new Throwable());",
+            "    LOG.debug(\"foo \" + new int[] {1, 2});",
             "  }",
             "}")
         .doTest();
