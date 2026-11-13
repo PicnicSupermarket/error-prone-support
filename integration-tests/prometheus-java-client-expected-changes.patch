@@ -2255,7 +2255,7 @@
      RandomGenerator rand = new JDKRandomGenerator();
      rand.setSeed(0);
  
-@@ -284,20 +284,20 @@ class CKMSQuantilesTest {
+@@ -284,7 +284,7 @@ class CKMSQuantilesTest {
    }
  
    @Test
@@ -2264,21 +2264,6 @@
      try {
        new Quantile(-1, 0);
      } catch (IllegalArgumentException e) {
-       assertThat(e.getMessage()).isEqualTo("Quantile must be between 0 and 1");
-     } catch (Exception e) {
--      fail("Wrong exception thrown" + e);
-+      fail("Wrong exception thrown%s", e);
-     }
-     try {
-       new Quantile(0.95, 2);
-     } catch (IllegalArgumentException e) {
-       assertThat(e.getMessage()).isEqualTo("Epsilon must be between 0 and 1");
-     } catch (Exception e) {
--      fail("Wrong exception thrown" + e);
-+      fail("Wrong exception thrown%s", e);
-     }
-   }
- 
 --- a/prometheus-metrics-core/src/test/java/io/prometheus/metrics/core/metrics/CallbackMetricTest.java
 +++ b/prometheus-metrics-core/src/test/java/io/prometheus/metrics/core/metrics/CallbackMetricTest.java
 @@ -1,15 +1,14 @@
