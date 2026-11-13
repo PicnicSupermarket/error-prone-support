@@ -46,6 +46,7 @@ import java.util.Locale;
 import java.util.OptionalInt;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import static java.util.Collections.frequency;
 import tech.picnic.errorprone.utils.SourceCode;
 
 /**
@@ -265,11 +266,10 @@ public final class FormatStringConcatenation extends BugChecker
      * AssertJ formats its messages using {@link String#format}, but only if format arguments are
      * provided. Its {@code fail} methods have a {@link Throwable}-accepting overload.
      */
-    ASSERTJ("%s", "%.?", true, "%%", "%n") {
-      /**
-       * Absent format arguments, AssertJ methods emit literal {@code %} characters as-is. Some (but
-       * not all) of them do interpret {@code %n}, so text containing that sequence is not
-       * supported.
+    ASSERTJ("%s", "%.?", /* treatsTrailingThrowableSpecially= */ true, "%%", "%n") {
+      /*
+       * Absent format arguments, AssertJ methods emit literal `%` characters as-is. Some (but not
+       * all) of them do interpret `%n`, so text containing that sequence is not supported.
        */
       @Override
       Optional<String> escape(String text) {
@@ -280,14 +280,14 @@ public final class FormatStringConcatenation extends BugChecker
      * Guava formats its messages using {@link com.google.common.base.Strings#lenientFormat}, but
      * only if format arguments are provided.
      */
-    GUAVA("%s", "%s", false),
+    GUAVA("%s", "%s", /* treatsTrailingThrowableSpecially= */ false),
     /** {@link Formatter} syntax, restricted to {@code %s}, {@code %%} and {@code %n}. */
-    JDK("%s", "%.?", false, "%%", "%n"),
+    JDK("%s", "%.?", /* treatsTrailingThrowableSpecially= */ false, "%%", "%n"),
     /**
      * SLF4J formats its messages only if non-{@link Throwable} format arguments are provided. Its
      * escape sequences are not supported.
      */
-    SLF4J("{}", "\\{}|\\\\", true);
+    SLF4J("{}", "\\{}|\\\\", /* treatsTrailingThrowableSpecially= */ true);
 
     private final String placeholder;
     private final ImmutableSet<String> supportedTokens;
@@ -323,7 +323,7 @@ public final class FormatStringConcatenation extends BugChecker
       ImmutableList<String> tokens =
           tokenPattern.matcher(text).results().map(MatchResult::group).collect(toImmutableList());
       return supportedTokens.containsAll(tokens)
-          ? OptionalInt.of(Collections.frequency(tokens, placeholder))
+          ? OptionalInt.of(frequency(tokens, placeholder))
           : OptionalInt.empty();
     }
   }
