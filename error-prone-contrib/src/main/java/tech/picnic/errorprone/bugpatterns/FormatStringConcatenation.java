@@ -87,26 +87,41 @@ public final class FormatStringConcatenation extends BugChecker
   private static final long serialVersionUID = 1L;
 
   /**
-   * AssertJ exposes varargs {@code fail} methods with a {@link Throwable}-accepting overload, the
-   * latter of which should not be flagged.
+   * AssertJ's varargs {@code fail} methods; their {@link Throwable}-accepting overload does not
+   * format its message.
    */
-  private static final Matcher<ExpressionTree> ASSERTJ_FAIL_WITH_THROWABLE_METHOD =
-      anyMethod()
-          .anyClass()
-          .withAnyName()
-          .withParameters(String.class.getCanonicalName(), Throwable.class.getCanonicalName());
+  private static final Matcher<ExpressionTree> ASSERTJ_FAIL_METHOD =
+      allOf(
+          anyOf(
+              instanceMethod()
+                  .onDescendantOfAny(
+                      "org.assertj.core.api.AbstractSoftAssertions",
+                      "org.assertj.core.api.WithAssertions")
+                  .named("fail"),
+              staticMethod()
+                  .onClassAny(
+                      "org.assertj.core.api.Assertions",
+                      "org.assertj.core.api.BDDAssertions",
+                      "org.assertj.core.api.Fail")
+                  .named("fail")),
+          not(
+              anyMethod()
+                  .anyClass()
+                  .withAnyName()
+                  .withParameters(
+                      String.class.getCanonicalName(), Throwable.class.getCanonicalName())));
 
-  // XXX: Drop some of these methods if we use Refaster to replace some with others.
-  private static final Matcher<ExpressionTree> ASSERTJ_FORMAT_METHOD =
+  private static final Matcher<ExpressionTree> ASSERTJ_FORMAT_IF_ARGS_METHOD =
       anyOf(
           instanceMethod()
               .onDescendantOf("org.assertj.core.api.AbstractAssert")
               .namedAnyOf("overridingErrorMessage", "withFailMessage"),
-          allOf(
-              instanceMethod()
-                  .onDescendantOf("org.assertj.core.api.AbstractSoftAssertions")
-                  .named("fail"),
-              not(ASSERTJ_FAIL_WITH_THROWABLE_METHOD)),
+          instanceMethod()
+              .onDescendantOf("org.assertj.core.api.Descriptable")
+              .namedAnyOf("as", "describedAs"));
+  // XXX: Drop some of these methods if we use Refaster to replace some with others.
+  private static final Matcher<ExpressionTree> ASSERTJ_FORMAT_METHOD =
+      anyOf(
           instanceMethod()
               .onDescendantOf("org.assertj.core.api.AbstractStringAssert")
               .named("isEqualTo"),
@@ -120,27 +135,13 @@ public final class FormatStringConcatenation extends BugChecker
                   "hasRootCauseMessage",
                   "hasStackTraceContaining"),
           instanceMethod()
-              .onDescendantOf("org.assertj.core.api.Descriptable")
-              .namedAnyOf("as", "describedAs"),
-          instanceMethod()
               .onDescendantOf("org.assertj.core.api.ThrowableAssertAlternative")
               .namedAnyOf(
                   "withMessage",
                   "withMessageContaining",
                   "withMessageEndingWith",
                   "withMessageStartingWith",
-                  "withStackTraceContaining"),
-          allOf(
-              instanceMethod().onDescendantOf("org.assertj.core.api.WithAssertions").named("fail"),
-              not(ASSERTJ_FAIL_WITH_THROWABLE_METHOD)),
-          allOf(
-              staticMethod()
-                  .onClassAny(
-                      "org.assertj.core.api.Assertions",
-                      "org.assertj.core.api.BDDAssertions",
-                      "org.assertj.core.api.Fail")
-                  .named("fail"),
-              not(ASSERTJ_FAIL_WITH_THROWABLE_METHOD)));
+                  "withStackTraceContaining"));
   private static final Matcher<ExpressionTree> GUAVA_FORMAT_METHOD =
       anyOf(
           staticMethod()
@@ -172,6 +173,14 @@ public final class FormatStringConcatenation extends BugChecker
     if (arguments.stream().noneMatch(arg -> isNonConstantStringConcatenation(arg, state))) {
       /* Fast path: none of the arguments is a non-constant string concatenation. */
       return Description.NO_MATCH;
+    }
+
+    if (ASSERTJ_FAIL_METHOD.matches(tree, state)) {
+      return flagViolation(tree, 0, Syntax.ASSERTJ_FAIL, state);
+    }
+
+    if (ASSERTJ_FORMAT_IF_ARGS_METHOD.matches(tree, state)) {
+      return flagViolation(tree, 0, Syntax.ASSERTJ_FORMAT_IF_ARGS, state);
     }
 
     if (ASSERTJ_FORMAT_METHOD.matches(tree, state)) {
@@ -228,9 +237,9 @@ public final class FormatStringConcatenation extends BugChecker
      * SLF4J treats a trailing `Throwable` argument specially: it is not a format argument, and as a
      * lone argument it selects a non-formatting overload. The latter also holds for AssertJ's
      * `fail` methods. So such an argument must not be newly introduced, while an existing one is
-     * retained as the last argument, such that placeholders cannot consume it. This is correct for
-     * AssertJ too, because `String#format` ignores an unconsumed trailing argument, and because
-     * whether literal text is escaped is derived from the original argument count.
+     * retained as the last argument, such that placeholders cannot consume it. (For AssertJ this is
+     * correct too, as the non-formatting overload is not matched, and as `String#format` ignores
+     * an unconsumed trailing argument.)
      */
     boolean retainLastArgument =
         syntax.treatsTrailingThrowableSpecially && THROWABLE.matches(arguments.getLast(), state);
@@ -243,8 +252,7 @@ public final class FormatStringConcatenation extends BugChecker
 
     ExpressionTree formatString = arguments.get(formatStringIndex);
     ReplacementArgumentsConstructor replacementConstructor =
-        new ReplacementArgumentsConstructor(
-            syntax, arguments.size() == formatStringIndex + 1, formatArguments);
+        new ReplacementArgumentsConstructor(syntax, formatArguments);
     if (!replacementConstructor.construct(formatString, state)
         || (syntax.treatsTrailingThrowableSpecially
             && !retainLastArgument
@@ -267,36 +275,73 @@ public final class FormatStringConcatenation extends BugChecker
   /** The format string syntax and semantics of the targeted methods. */
   private enum Syntax {
     /**
-     * AssertJ formats its messages using {@link String#format}, but only if format arguments are
-     * provided. Its {@code fail} methods have a {@link Throwable}-accepting overload.
+     * AssertJ methods that format their message using {@link String#format}, but that emit it
+     * verbatim if no format arguments are provided.
      */
-    ASSERTJ("%s", "%.?", /* treatsTrailingThrowableSpecially= */ true, "%%", "%n") {
-      /*
-       * Absent format arguments, AssertJ methods emit literal `%` characters as-is. Some (but not
-       * all) of them do interpret `%n`, so text containing that sequence is not supported.
-       */
+    ASSERTJ(/* treatsTrailingThrowableSpecially= */ false),
+    /**
+     * AssertJ's {@code fail} methods, which are like {@link #ASSERTJ} methods, except that their
+     * {@link Throwable}-accepting overload does not format its message.
+     */
+    ASSERTJ_FAIL(/* treatsTrailingThrowableSpecially= */ true),
+    /**
+     * AssertJ methods that format their message using {@link String#format}, but that only
+     * interpret {@code %n} if no format arguments are provided.
+     */
+    ASSERTJ_FORMAT_IF_ARGS(/* treatsTrailingThrowableSpecially= */ false) {
+      /* This mirrors AssertJ's `Strings#escapePercentExceptWhenFollowedBy_n`. */
       @Override
-      Optional<String> escape(String text) {
-        return text.contains("%n") ? Optional.empty() : Optional.of(text.replace("%", "%%"));
+      Optional<String> escape(String text, boolean last) {
+        return Optional.of(text.replace("%", "%%").replace("%%n", "%n"));
       }
     },
     /**
      * Guava formats its messages using {@link com.google.common.base.Strings#lenientFormat}, but
      * only if format arguments are provided.
      */
-    GUAVA("%s", "%s", /* treatsTrailingThrowableSpecially= */ false),
-    /** {@link Formatter} syntax, restricted to {@code %s}, {@code %%} and {@code %n}. */
-    JDK("%s", "%.?", /* treatsTrailingThrowableSpecially= */ false, "%%", "%n"),
+    GUAVA("%s", "%s", /* treatsTrailingThrowableSpecially= */ false) {
+      /* Placeholders cannot be escaped, but surplus placeholders are emitted as-is. */
+      @Override
+      Optional<String> escape(String text, boolean last) {
+        return last || !text.contains("%s") ? Optional.of(text) : Optional.empty();
+      }
+    },
+    /** {@link Formatter} methods, which format their message even absent format arguments. */
+    JDK(/* treatsTrailingThrowableSpecially= */ false),
     /**
-     * SLF4J formats its messages only if non-{@link Throwable} format arguments are provided. Its
-     * escape sequences are not supported.
+     * SLF4J formats its messages only if non-{@link Throwable} format arguments are provided.
+     * Escape sequences are not supported in existing format strings.
      */
-    SLF4J("{}", "\\{}|\\\\(?=\\{}|$)", /* treatsTrailingThrowableSpecially= */ true);
+    SLF4J("{}", "\\{}|\\\\(?=\\{}|$)", /* treatsTrailingThrowableSpecially= */ true) {
+      /*
+       * Text following the last placeholder is emitted as-is. Other placeholders are escaped, as
+       * is an escape character preceding the next placeholder; a placeholder already preceded by an
+       * escape character cannot be represented.
+       */
+      @Override
+      Optional<String> escape(String text, boolean last) {
+        if (last) {
+          return Optional.of(text);
+        }
+
+        return text.contains("\\{}")
+            ? Optional.empty()
+            : Optional.of(text.replace("{}", "\\{}") + (text.endsWith("\\") ? "\\" : ""));
+      }
+    };
 
     private final String placeholder;
     private final ImmutableSet<String> supportedTokens;
     private final Pattern tokenPattern;
     private final boolean treatsTrailingThrowableSpecially;
+
+    /**
+     * Instantiates a {@link Formatter}-based syntax, restricted to {@code %s}, {@code %%} and
+     * {@code %n}.
+     */
+    Syntax(boolean treatsTrailingThrowableSpecially) {
+      this("%s", "%.?", treatsTrailingThrowableSpecially, "%%", "%n");
+    }
 
     Syntax(
         String placeholder,
@@ -312,14 +357,14 @@ public final class FormatStringConcatenation extends BugChecker
 
     /**
      * Returns format string text that yields the given text, as emitted by a method that is not
-     * passed any format arguments, if possible.
+     * passed any format arguments, if possible. The text is followed by a placeholder, unless it is
+     * the {@code last} text.
      *
-     * <p>By default the text is returned as-is. This is correct if the method formats its message
-     * regardless, or if the text does not contain any placeholders; if it does, then those
-     * placeholders are subsequently found not to match any format arguments.
+     * <p>By default the text is assumed to be emitted verbatim, and is escaped for use with {@link
+     * String#format}.
      */
-    Optional<String> escape(String text) {
-      return Optional.of(text);
+    Optional<String> escape(String text, boolean last) {
+      return Optional.of(text.replace("%", "%%"));
     }
 
     /** Returns the number of placeholders in the given format string text, if it is supported. */
@@ -342,10 +387,8 @@ public final class FormatStringConcatenation extends BugChecker
     private final Syntax syntax;
 
     ReplacementArgumentsConstructor(
-        Syntax syntax,
-        boolean escapeLiterals,
-        List<? extends ExpressionTree> existingFormatArguments) {
-      this.escapeLiterals = escapeLiterals;
+        Syntax syntax, List<? extends ExpressionTree> existingFormatArguments) {
+      this.escapeLiterals = existingFormatArguments.isEmpty() && syntax != Syntax.JDK;
       this.existingFormatArguments = existingFormatArguments.iterator();
       this.syntax = syntax;
     }
@@ -369,7 +412,7 @@ public final class FormatStringConcatenation extends BugChecker
         return true;
       }
 
-      if (ARRAY.matches(tree, state) || !appendLiteral()) {
+      if (ARRAY.matches(tree, state) || !appendLiteral(/* last= */ false)) {
         /*
          * Array arguments may be interpreted as the array of format arguments, or be formatted
          * element by element.
@@ -391,25 +434,30 @@ public final class FormatStringConcatenation extends BugChecker
      */
     private boolean construct(ExpressionTree formatStringExpression, VisitorState state) {
       return formatStringExpression.accept(this, state)
-          && appendLiteral()
+          && appendLiteral(/* last= */ true)
           && !existingFormatArguments.hasNext()
           && !formatArguments.isEmpty();
     }
 
     /**
-     * Appends the pending literal text to the format string, along with the existing format
-     * arguments consumed by its placeholders.
+     * Appends the pending literal text to the format string, either escaped or along with the
+     * existing format arguments consumed by its placeholders.
      */
-    private boolean appendLiteral() {
-      Optional<String> text =
-          escapeLiterals ? syntax.escape(literal.toString()) : Optional.of(literal.toString());
-      OptionalInt placeholders = text.map(syntax::countPlaceholders).orElseGet(OptionalInt::empty);
+    private boolean appendLiteral(boolean last) {
+      String text = literal.toString();
+      literal.setLength(0);
+      if (escapeLiterals) {
+        Optional<String> escapedText = syntax.escape(text, last);
+        escapedText.ifPresent(formatString::append);
+        return escapedText.isPresent();
+      }
+
+      OptionalInt placeholders = syntax.countPlaceholders(text);
       if (placeholders.isEmpty()) {
         return false;
       }
 
-      formatString.append(text.orElseThrow());
-      literal.setLength(0);
+      formatString.append(text);
       for (int i = 0; i < placeholders.orElseThrow(); i++) {
         if (!existingFormatArguments.hasNext()) {
           return false;
