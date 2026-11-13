@@ -206,9 +206,9 @@ public final class FormatStringConcatenation extends BugChecker
       return Description.NO_MATCH;
     }
 
-    return buildDescription(tree)
-        .addFix(tryFix(arguments, formatStringIndex, syntax, state))
-        .build();
+    return describeMatch(
+        tree,
+        tryFix(arguments, formatStringIndex, syntax, state).orElseGet(SuggestedFix::emptyFix));
   }
 
   private static boolean isNonConstantStringConcatenation(ExpressionTree tree, VisitorState state) {
