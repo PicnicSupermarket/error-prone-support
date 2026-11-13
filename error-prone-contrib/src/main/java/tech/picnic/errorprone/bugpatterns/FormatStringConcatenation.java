@@ -256,11 +256,11 @@ public final class FormatStringConcatenation extends BugChecker
   private enum Syntax {
     /**
      * AssertJ formats its messages using {@link String#format}, but only if format arguments are
-     * provided.
+     * provided. Its {@code fail} methods have a {@link Throwable}-accepting overload.
      */
     ASSERTJ("%s", "%.?", true, "%%", "%n") {
       /**
-       * Absent format arguments, AssertJ methods emit literal {@code %} characters as-is; some (but
+       * Absent format arguments, AssertJ methods emit literal {@code %} characters as-is. Some (but
        * not all) of them do interpret {@code %n}, so text containing that sequence is not
        * supported.
        */
@@ -274,7 +274,7 @@ public final class FormatStringConcatenation extends BugChecker
      * only if format arguments are provided.
      */
     GUAVA("%s", "%s", false),
-    /** {@link Formatter}, of which only the {@code %s}, {@code %%} and {@code %n} are supported. */
+    /** {@link Formatter} syntax, restricted to {@code %s}, {@code %%} and {@code %n}. */
     JDK("%s", "%.?", false, "%%", "%n"),
     /**
      * SLF4J formats its messages only if non-{@link Throwable} format arguments are provided. Its
@@ -283,20 +283,20 @@ public final class FormatStringConcatenation extends BugChecker
     SLF4J("{}", "\\{}|\\\\", true);
 
     private final String placeholder;
-    private final Pattern token;
-    private final boolean treatsTrailingThrowableSpecially;
     private final ImmutableSet<String> supportedTokens;
+    private final Pattern tokenPattern;
+    private final boolean treatsTrailingThrowableSpecially;
 
     Syntax(
         String placeholder,
-        String token,
+        String tokenRegex,
         boolean treatsTrailingThrowableSpecially,
         String... otherSupportedTokens) {
       this.placeholder = placeholder;
-      this.token = Pattern.compile(token);
-      this.treatsTrailingThrowableSpecially = treatsTrailingThrowableSpecially;
       this.supportedTokens =
           ImmutableSet.<String>builder().add(placeholder).add(otherSupportedTokens).build();
+      this.tokenPattern = Pattern.compile(tokenRegex);
+      this.treatsTrailingThrowableSpecially = treatsTrailingThrowableSpecially;
     }
 
     /**
@@ -314,7 +314,7 @@ public final class FormatStringConcatenation extends BugChecker
     /** Returns the number of placeholders in the given format string text, if it is supported. */
     OptionalInt countPlaceholders(String text) {
       ImmutableList<String> tokens =
-          token.matcher(text).results().map(MatchResult::group).collect(toImmutableList());
+          tokenPattern.matcher(text).results().map(MatchResult::group).collect(toImmutableList());
       return supportedTokens.containsAll(tokens)
           ? OptionalInt.of(Collections.frequency(tokens, placeholder))
           : OptionalInt.empty();
@@ -323,30 +323,20 @@ public final class FormatStringConcatenation extends BugChecker
 
   private static final class ReplacementArgumentsConstructor
       extends SimpleTreeVisitor<Boolean, VisitorState> {
+    private final List<Tree> formatArguments = new ArrayList<>();
     private final StringBuilder formatString = new StringBuilder();
     private final StringBuilder literal = new StringBuilder();
-    private final List<Tree> formatArguments = new ArrayList<>();
-    private final Syntax syntax;
     private final boolean escapeLiterals;
     private final Iterator<? extends ExpressionTree> existingFormatArguments;
+    private final Syntax syntax;
 
     ReplacementArgumentsConstructor(
         Syntax syntax,
         boolean escapeLiterals,
         List<? extends ExpressionTree> existingFormatArguments) {
-      this.syntax = syntax;
       this.escapeLiterals = escapeLiterals;
       this.existingFormatArguments = existingFormatArguments.iterator();
-    }
-
-    /**
-     * Constructs a format string and format arguments equivalent to the given format string
-     * expression and existing format arguments, returning whether this succeeded.
-     */
-    private boolean construct(ExpressionTree formatStringExpression, VisitorState state) {
-      return formatStringExpression.accept(this, state)
-          && appendLiteral()
-          && !existingFormatArguments.hasNext();
+      this.syntax = syntax;
     }
 
     @Override
@@ -375,6 +365,20 @@ public final class FormatStringConcatenation extends BugChecker
       formatString.append(syntax.placeholder);
       formatArguments.add(tree);
       return true;
+    }
+
+    /**
+     * Constructs a format string and format arguments equivalent to the given format string
+     * expression and existing format arguments, returning whether this succeeded.
+     *
+     * <p>Construction fails if this yields no format arguments (as for e.g. {@code "a" + null}),
+     * because some methods format their message only if passed format arguments.
+     */
+    private boolean construct(ExpressionTree formatStringExpression, VisitorState state) {
+      return formatStringExpression.accept(this, state)
+          && appendLiteral()
+          && !existingFormatArguments.hasNext()
+          && !formatArguments.isEmpty();
     }
 
     /**
