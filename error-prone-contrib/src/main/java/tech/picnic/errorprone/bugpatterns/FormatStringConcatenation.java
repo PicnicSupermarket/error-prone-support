@@ -299,7 +299,7 @@ public final class FormatStringConcatenation extends BugChecker
      * Guava formats its messages using {@link com.google.common.base.Strings#lenientFormat}, but
      * only if format arguments are provided.
      */
-    GUAVA("%s", "%s", /* treatsTrailingThrowableSpecially= */ false) {
+    GUAVA("%s", "%s", "%s", /* treatsTrailingThrowableSpecially= */ false) {
       /* Placeholders cannot be escaped, but surplus placeholders are emitted as-is. */
       @Override
       Optional<String> escape(String text, boolean last) {
@@ -312,7 +312,7 @@ public final class FormatStringConcatenation extends BugChecker
      * SLF4J formats its messages only if non-{@link Throwable} format arguments are provided.
      * Escape sequences are not supported in existing format strings.
      */
-    SLF4J("{}", "\\{}|\\\\(?=\\{}|$)", /* treatsTrailingThrowableSpecially= */ true) {
+    SLF4J("{}", "\\{}", "\\{}|\\\\(?=\\{}|$)", /* treatsTrailingThrowableSpecially= */ true) {
       /*
        * Text following the last placeholder is emitted as-is. Other placeholders are escaped, as
        * is an escape character preceding the next placeholder; a placeholder already preceded by an
@@ -331,26 +331,34 @@ public final class FormatStringConcatenation extends BugChecker
     };
 
     private final String placeholder;
-    private final ImmutableSet<String> supportedTokens;
+    private final Pattern placeholderPattern;
+    private final ImmutableSet<String> literalTokens;
     private final Pattern tokenPattern;
     private final boolean treatsTrailingThrowableSpecially;
 
     /**
-     * Instantiates a {@link Formatter}-based syntax, restricted to {@code %s}, {@code %%} and
-     * {@code %n}.
+     * Instantiates a {@link Formatter}-based syntax, restricted to {@code %%}, {@code %n} and
+     * non-date/time format specifiers that consume the next argument.
      */
     Syntax(boolean treatsTrailingThrowableSpecially) {
-      this("%s", "%.?", treatsTrailingThrowableSpecially, "%%", "%n");
+      this(
+          "%s",
+          "%[-#+ 0,(]*\\d*(\\.\\d+)?[aAbBcCdeEfgGhHosSxX]",
+          "%[^a-zA-Z%]*[a-zA-Z%]?",
+          treatsTrailingThrowableSpecially,
+          "%%",
+          "%n");
     }
 
     Syntax(
         String placeholder,
+        String placeholderRegex,
         String tokenRegex,
         boolean treatsTrailingThrowableSpecially,
-        String... otherSupportedTokens) {
+        String... literalTokens) {
       this.placeholder = placeholder;
-      this.supportedTokens =
-          ImmutableSet.<String>builder().add(placeholder).add(otherSupportedTokens).build();
+      this.placeholderPattern = Pattern.compile(placeholderRegex);
+      this.literalTokens = ImmutableSet.copyOf(literalTokens);
       this.tokenPattern = Pattern.compile(tokenRegex);
       this.treatsTrailingThrowableSpecially = treatsTrailingThrowableSpecially;
     }
@@ -371,8 +379,10 @@ public final class FormatStringConcatenation extends BugChecker
     OptionalInt countPlaceholders(String text) {
       ImmutableList<String> tokens =
           tokenPattern.matcher(text).results().map(MatchResult::group).collect(toImmutableList());
-      return supportedTokens.containsAll(tokens)
-          ? OptionalInt.of(frequency(tokens, placeholder))
+      int placeholders =
+          (int) tokens.stream().filter(placeholderPattern.asMatchPredicate()).count();
+      return placeholders + tokens.stream().filter(literalTokens::contains).count() == tokens.size()
+          ? OptionalInt.of(placeholders)
           : OptionalInt.empty();
     }
   }
