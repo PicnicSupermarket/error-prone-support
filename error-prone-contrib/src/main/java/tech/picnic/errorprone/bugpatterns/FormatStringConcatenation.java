@@ -289,7 +289,7 @@ public final class FormatStringConcatenation extends BugChecker
      * SLF4J formats its messages only if non-{@link Throwable} format arguments are provided. Its
      * escape sequences are not supported.
      */
-    SLF4J("{}", "\\{}|\\\\", /* treatsTrailingThrowableSpecially= */ true);
+    SLF4J("{}", "\\{}|\\\\(?=\\{}|$)", /* treatsTrailingThrowableSpecially= */ true);
 
     private final String placeholder;
     private final ImmutableSet<String> supportedTokens;
