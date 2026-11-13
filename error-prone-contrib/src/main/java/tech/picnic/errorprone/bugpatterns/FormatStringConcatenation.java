@@ -13,7 +13,6 @@ import static com.google.errorprone.matchers.Matchers.staticMethod;
 import static com.google.errorprone.suppliers.Suppliers.STRING_TYPE;
 import static java.util.stream.Collectors.joining;
 import static tech.picnic.errorprone.utils.Documentation.BUG_PATTERNS_BASE_URL;
-
 import com.google.auto.service.AutoService;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Verify;
@@ -31,23 +30,43 @@ import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.Tree;
-import com.sun.source.tree.Tree.Kind;
 import com.sun.source.util.SimpleTreeVisitor;
 import java.util.ArrayList;
 import java.util.Formatter;
 import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
+import static com.google.common.collect.ImmutableList.toImmutableList;
+import static com.google.errorprone.matchers.Matchers.isSubtypeOf;
+import static com.google.errorprone.suppliers.Suppliers.OBJECT_TYPE_ARRAY;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.OptionalInt;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 import tech.picnic.errorprone.utils.SourceCode;
 
 /**
  * A {@link BugChecker} that flags string concatenations that produce a format string; in such cases
  * the string concatenation should instead be deferred to the invoked method.
  *
+ * <p>A fix is suggested only if it does not change the formatted message. That is, the literal
+ * parts of the concatenation retain their meaning: if the invoked method formats them also without
+ * the fix, then their placeholders must consume the existing format arguments, while otherwise they
+ * are escaped, if possible.
+ *
  * @implNote This checker is based on the implementation of {@link
  *     com.google.errorprone.bugpatterns.flogger.FloggerStringConcatenation}.
  */
-// XXX: Support arbitrary `@FormatMethod`-annotated methods.
+// XXX: Error Prone's `FormatStringShouldUsePlaceholders` check flags many of the same expressions,
+// such as `String.format` and Guava `Preconditions` invocations, yielding duplicate warnings. That
+// check could thus partially replace this one, also because only it covers `Verify#verifyNotNull`,
+// `printf`, Truth and arbitrary `@FormatMethod`-annotated methods. However, it does not cover
+// AssertJ and SLF4J, and its suggested fixes may change the formatted message; for example, it
+// rewrites `"str %s" + x` (without format arguments) to `"str %s", x`. Consider no longer flagging
+// the overlapping cases once these differences are resolved.
 // XXX: For (explicit or delegated) invocations of `java.util.Formatter` _strictly speaking_ we
 // should introduce special handling of `Formattable` arguments, as this check would replace a
 // `Formattable#toString` invocation with a `Formattable#formatTo` invocation. But likely that
@@ -131,125 +150,255 @@ public final class FormatStringConcatenation extends BugChecker
       anyOf(
           staticMethod().onClass(String.class.getCanonicalName()).named("format"),
           instanceMethod().onExactClass(Formatter.class.getCanonicalName()).named("format"));
+  private static final Matcher<ExpressionTree> LOCALE = isSubtypeOf(Locale.class);
+  private static final Matcher<ExpressionTree> OBJECT_ARRAY = isSubtypeOf(OBJECT_TYPE_ARRAY);
   private static final Matcher<ExpressionTree> SLF4J_FORMAT_METHOD =
       instanceMethod()
           .onDescendantOf("org.slf4j.Logger")
           .namedAnyOf("debug", "error", "info", "trace", "warn");
   private static final Matcher<ExpressionTree> STRING = isSameType(STRING_TYPE);
+  private static final Matcher<ExpressionTree> SLF4J_MARKER = isSubtypeOf("org.slf4j.Marker");
+  private static final Matcher<Tree> THROWABLE = isSubtypeOf(Throwable.class);
 
   /** Instantiates a new {@link FormatStringConcatenation} instance. */
   public FormatStringConcatenation() {}
 
   @Override
   public Description matchMethodInvocation(MethodInvocationTree tree, VisitorState state) {
-    if (hasNonConstantStringConcatenationArgument(tree, 0, state)) {
-      return flagViolation(tree, ASSERTJ_FORMAT_METHOD, 0, "%s", state)
-          .or(() -> flagViolation(tree, JDK_FORMAT_METHOD, 0, "%s", state))
-          .or(() -> flagViolation(tree, SLF4J_FORMAT_METHOD, 0, "{}", state))
-          .orElse(Description.NO_MATCH);
+    if (ASSERTJ_FORMAT_METHOD.matches(tree, state)) {
+      return flagViolation(tree, 0, Syntax.ASSERTJ, state);
     }
 
-    if (hasNonConstantStringConcatenationArgument(tree, 1, state)) {
-      return flagViolation(tree, GUAVA_FORMAT_METHOD, 1, "%s", state)
-          .or(() -> flagViolation(tree, JDK_FORMAT_METHOD, 1, "%s", state))
-          .or(() -> flagViolation(tree, SLF4J_FORMAT_METHOD, 1, "{}", state))
-          .orElse(Description.NO_MATCH);
+    if (GUAVA_FORMAT_METHOD.matches(tree, state)) {
+      return flagViolation(tree, 1, Syntax.GUAVA, state);
+    }
+
+    List<? extends ExpressionTree> arguments = tree.getArguments();
+    if (JDK_FORMAT_METHOD.matches(tree, state)) {
+      return flagViolation(
+          tree, LOCALE.matches(arguments.getFirst(), state) ? 1 : 0, Syntax.JDK, state);
+    }
+
+    if (SLF4J_FORMAT_METHOD.matches(tree, state)) {
+      return flagViolation(
+          tree, SLF4J_MARKER.matches(arguments.getFirst(), state) ? 1 : 0, Syntax.SLF4J, state);
     }
 
     return Description.NO_MATCH;
   }
 
   /**
-   * Flags the given method invocation if it matches a targeted method and passes a non-compile time
-   * constant string concatenation as a format string.
+   * Flags the given method invocation if it passes a non-compile time constant string concatenation
+   * as its format string.
    */
-  private Optional<Description> flagViolation(
-      MethodInvocationTree tree,
-      Matcher<ExpressionTree> matcher,
-      int formatStringParam,
-      String formatSpecifier,
+  private Description flagViolation(
+      MethodInvocationTree tree, int formatStringIndex, Syntax syntax, VisitorState state) {
+    List<? extends ExpressionTree> arguments = tree.getArguments();
+    if (arguments.size() <= formatStringIndex
+        || !isNonConstantStringConcatenation(arguments.get(formatStringIndex), state)) {
+      return Description.NO_MATCH;
+    }
+
+    return buildDescription(tree)
+        .addFix(tryFix(arguments, formatStringIndex, syntax, state))
+        .build();
+  }
+
+  private static boolean isNonConstantStringConcatenation(ExpressionTree tree, VisitorState state) {
+    ExpressionTree expression = ASTHelpers.stripParentheses(tree);
+    return expression instanceof BinaryTree
+        && STRING.matches(expression, state)
+        && ASTHelpers.constValue(expression, String.class) == null;
+  }
+
+  private static Optional<SuggestedFix> tryFix(
+      List<? extends ExpressionTree> arguments,
+      int formatStringIndex,
+      Syntax syntax,
       VisitorState state) {
-    if (!matcher.matches(tree, state)) {
-      /* The invoked method is not targeted by this check. */
+    /*
+     * Some methods treat a trailing `Throwable` argument specially. Such an argument is not
+     * considered a format argument, and is retained as the last argument.
+     */
+    boolean retainLastArgument =
+        syntax.treatsTrailingThrowableSpecially && THROWABLE.matches(arguments.getLast(), state);
+    List<? extends ExpressionTree> formatArguments =
+        arguments.subList(formatStringIndex + 1, arguments.size() - (retainLastArgument ? 1 : 0));
+    if (formatArguments.size() == 1 && OBJECT_ARRAY.matches(formatArguments.getFirst(), state)) {
+      /* The format arguments are passed as an explicit array. */
       return Optional.empty();
     }
 
-    List<? extends ExpressionTree> arguments = tree.getArguments();
-
-    if (arguments.size() > formatStringParam + 1) {
-      /*
-       * This method invocation uses explicit string concatenation but _also_ already relies on
-       * format specifiers: flag but don't suggest a fix.
-       */
-      return Optional.of(describeMatch(tree));
-    }
-
-    ExpressionTree formatStringArg = arguments.get(formatStringParam);
+    ExpressionTree formatString = arguments.get(formatStringIndex);
     ReplacementArgumentsConstructor replacementConstructor =
-        new ReplacementArgumentsConstructor(formatSpecifier);
-    formatStringArg.accept(replacementConstructor, state);
+        new ReplacementArgumentsConstructor(
+            syntax, arguments.size() == formatStringIndex + 1, formatArguments);
+    if (!replacementConstructor.construct(formatString, state)
+        || (syntax.treatsTrailingThrowableSpecially
+            && !retainLastArgument
+            && THROWABLE.matches(replacementConstructor.formatArguments.getLast(), state))) {
+      /*
+       * The format string uses unsupported syntax or does not match the existing format arguments,
+       * or the replacement would newly pass a trailing `Throwable` argument.
+       */
+      return Optional.empty();
+    }
 
     return Optional.of(
-        describeMatch(
-            tree,
-            SuggestedFix.replace(
-                formatStringArg, replacementConstructor.getReplacementArguments(state))));
+        SuggestedFix.replace(
+            ASTHelpers.getStartPosition(formatString),
+            state.getEndPosition(
+                formatArguments.isEmpty() ? formatString : formatArguments.getLast()),
+            replacementConstructor.getReplacementArguments(state)));
   }
 
-  private static boolean hasNonConstantStringConcatenationArgument(
-      MethodInvocationTree tree, int argPosition, VisitorState state) {
-    List<? extends ExpressionTree> arguments = tree.getArguments();
-    if (arguments.size() <= argPosition) {
-      /* This method doesn't accept enough parameters. */
-      return false;
-    }
-
-    ExpressionTree argument = ASTHelpers.stripParentheses(arguments.get(argPosition));
-    return argument instanceof BinaryTree
-        && STRING.matches(argument, state)
-        && ASTHelpers.constValue(argument, String.class) == null;
-  }
-
-  private static class ReplacementArgumentsConstructor
-      extends SimpleTreeVisitor<@Nullable Void, VisitorState> {
-    private final StringBuilder formatString = new StringBuilder();
-    private final List<Tree> formatArguments = new ArrayList<>();
-    private final String formatSpecifier;
-
-    ReplacementArgumentsConstructor(String formatSpecifier) {
-      this.formatSpecifier = formatSpecifier;
-    }
-
-    @Override
-    public @Nullable Void visitBinary(BinaryTree tree, VisitorState state) {
-      if (tree.getKind() == Kind.PLUS && STRING.matches(tree, state)) {
-        tree.getLeftOperand().accept(this, state);
-        tree.getRightOperand().accept(this, state);
-      } else {
-        appendExpression(tree);
+  /** The format string syntax and semantics of the targeted methods. */
+  private enum Syntax {
+    /**
+     * AssertJ formats its messages using {@link String#format}, but only if format arguments are
+     * provided.
+     */
+    ASSERTJ("%s", "%.?", true, "%%", "%n") {
+      /**
+       * Absent format arguments, AssertJ methods emit literal {@code %} characters as-is; some (but
+       * not all) of them do interpret {@code %n}, so text containing that sequence is not
+       * supported.
+       */
+      @Override
+      Optional<String> escape(String text) {
+        return text.contains("%n") ? Optional.empty() : Optional.of(text.replace("%", "%%"));
       }
+    },
+    /**
+     * Guava formats its messages using {@link com.google.common.base.Strings#lenientFormat}, but
+     * only if format arguments are provided.
+     */
+    GUAVA("%s", "%s", false),
+    /** {@link Formatter}, of which only the {@code %s}, {@code %%} and {@code %n} are supported. */
+    JDK("%s", "%.?", false, "%%", "%n"),
+    /**
+     * SLF4J formats its messages only if non-{@link Throwable} format arguments are provided. Its
+     * escape sequences are not supported.
+     */
+    SLF4J("{}", "\\{}|\\\\", true);
 
-      return null;
+    private final String placeholder;
+    private final Pattern token;
+    private final boolean treatsTrailingThrowableSpecially;
+    private final ImmutableSet<String> supportedTokens;
+
+    Syntax(
+        String placeholder,
+        String token,
+        boolean treatsTrailingThrowableSpecially,
+        String... otherSupportedTokens) {
+      this.placeholder = placeholder;
+      this.token = Pattern.compile(token);
+      this.treatsTrailingThrowableSpecially = treatsTrailingThrowableSpecially;
+      this.supportedTokens =
+          ImmutableSet.<String>builder().add(placeholder).add(otherSupportedTokens).build();
+    }
+
+    /**
+     * Returns format string text that yields the given text, as emitted by a method that is not
+     * passed any format arguments, if possible.
+     *
+     * <p>By default the text is returned as-is. This is correct if the method formats its message
+     * regardless, or if the text does not contain any placeholders; if it does, then those
+     * placeholders are subsequently found not to match any format arguments.
+     */
+    Optional<String> escape(String text) {
+      return Optional.of(text);
+    }
+
+    /** Returns the number of placeholders in the given format string text, if it is supported. */
+    OptionalInt countPlaceholders(String text) {
+      ImmutableList<String> tokens =
+          token.matcher(text).results().map(MatchResult::group).collect(toImmutableList());
+      return supportedTokens.containsAll(tokens)
+          ? OptionalInt.of(Collections.frequency(tokens, placeholder))
+          : OptionalInt.empty();
+    }
+  }
+
+  private static final class ReplacementArgumentsConstructor
+      extends SimpleTreeVisitor<Boolean, VisitorState> {
+    private final StringBuilder formatString = new StringBuilder();
+    private final StringBuilder literal = new StringBuilder();
+    private final List<Tree> formatArguments = new ArrayList<>();
+    private final Syntax syntax;
+    private final boolean escapeLiterals;
+    private final Iterator<? extends ExpressionTree> existingFormatArguments;
+
+    ReplacementArgumentsConstructor(
+        Syntax syntax,
+        boolean escapeLiterals,
+        List<? extends ExpressionTree> existingFormatArguments) {
+      this.syntax = syntax;
+      this.escapeLiterals = escapeLiterals;
+      this.existingFormatArguments = existingFormatArguments.iterator();
+    }
+
+    /**
+     * Constructs a format string and format arguments equivalent to the given format string
+     * expression and existing format arguments, returning whether this succeeded.
+     */
+    private boolean construct(ExpressionTree formatStringExpression, VisitorState state) {
+      return formatStringExpression.accept(this, state)
+          && appendLiteral()
+          && !existingFormatArguments.hasNext();
     }
 
     @Override
-    public @Nullable Void visitParenthesized(ParenthesizedTree tree, VisitorState state) {
+    public Boolean visitBinary(BinaryTree tree, VisitorState state) {
+      return  STRING.matches(tree, state)
+          ? tree.getLeftOperand().accept(this, state) && tree.getRightOperand().accept(this, state)
+          : defaultAction(tree, state);
+    }
+
+    @Override
+    public Boolean visitParenthesized(ParenthesizedTree tree, VisitorState state) {
       return tree.getExpression().accept(this, state);
     }
 
     @Override
-    protected @Nullable Void defaultAction(Tree tree, VisitorState state) {
-      appendExpression(tree);
-      return null;
+    protected Boolean defaultAction(Tree tree, VisitorState state) {
+      if (tree instanceof LiteralTree literalTree) {
+        literal.append(literalTree.getValue());
+        return true;
+      }
+
+      if (!appendLiteral()) {
+        return false;
+      }
+
+      formatString.append(syntax.placeholder);
+      formatArguments.add(tree);
+      return true;
     }
 
-    private void appendExpression(Tree tree) {
-      if (tree instanceof LiteralTree literal) {
-        formatString.append(literal.getValue());
-      } else {
-        formatString.append(formatSpecifier);
-        formatArguments.add(tree);
+    /**
+     * Appends the pending literal text to the format string, along with the existing format
+     * arguments consumed by its placeholders.
+     */
+    private boolean appendLiteral() {
+      Optional<String> text =
+          escapeLiterals ? syntax.escape(literal.toString()) : Optional.of(literal.toString());
+      OptionalInt placeholders = text.map(syntax::countPlaceholders).orElseGet(OptionalInt::empty);
+      if (placeholders.isEmpty()) {
+        return false;
       }
+
+      formatString.append(text.orElseThrow());
+      literal.setLength(0);
+      for (int i = 0; i < placeholders.getAsInt(); i++) {
+        if (!existingFormatArguments.hasNext()) {
+          return false;
+        }
+        formatArguments.add(existingFormatArguments.next());
+      }
+
+      return true;
     }
 
     private String getReplacementArguments(VisitorState state) {
