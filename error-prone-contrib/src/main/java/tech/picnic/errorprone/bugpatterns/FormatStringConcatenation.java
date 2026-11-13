@@ -299,7 +299,7 @@ public final class FormatStringConcatenation extends BugChecker
      * Guava formats its messages using {@link com.google.common.base.Strings#lenientFormat}, but
      * only if format arguments are provided.
      */
-    GUAVA("%s", "%s", "%s", /* treatsTrailingThrowableSpecially= */ false) {
+    GUAVA(/* treatsTrailingThrowableSpecially= */ false, "%s", "%s", "%s") {
       /* Placeholders cannot be escaped, but surplus placeholders are emitted as-is. */
       @Override
       Optional<String> escape(String text, boolean last) {
@@ -312,7 +312,7 @@ public final class FormatStringConcatenation extends BugChecker
      * SLF4J formats its messages only if non-{@link Throwable} format arguments are provided.
      * Escape sequences are not supported in existing format strings.
      */
-    SLF4J("{}", "\\{}", "\\{}|\\\\(?=\\{}|$)", /* treatsTrailingThrowableSpecially= */ true) {
+    SLF4J(/* treatsTrailingThrowableSpecially= */ true, "{}", "\\{}", "\\{}|\\\\(?=\\{}|$)") {
       /*
        * Text following the last placeholder is emitted as-is. Other placeholders are escaped, as
        * is an escape character preceding the next placeholder; a placeholder already preceded by an
@@ -342,19 +342,19 @@ public final class FormatStringConcatenation extends BugChecker
      */
     Syntax(boolean treatsTrailingThrowableSpecially) {
       this(
+          treatsTrailingThrowableSpecially,
           "%s",
           "%[-#+ 0,(]*\\d*(\\.\\d+)?[aAbBcCdeEfgGhHosSxX]",
           "%[^a-zA-Z%]*[a-zA-Z%]?",
-          treatsTrailingThrowableSpecially,
           "%%",
           "%n");
     }
 
     Syntax(
+        boolean treatsTrailingThrowableSpecially,
         String placeholder,
         String placeholderRegex,
         String tokenRegex,
-        boolean treatsTrailingThrowableSpecially,
         String... literalTokens) {
       this.placeholder = placeholder;
       this.placeholderPattern = Pattern.compile(placeholderRegex);
