@@ -303,7 +303,7 @@ public final class FormatStringConcatenation extends BugChecker
       /* Placeholders cannot be escaped, but surplus placeholders are emitted as-is. */
       @Override
       Optional<String> escape(String text, boolean last) {
-        return last || !text.contains("%s") ? Optional.of(text) : Optional.empty();
+        return Optional.of(text).filter(t -> last || !t.contains("%s"));
       }
     },
     /** {@link Formatter} methods, which format their message even absent format arguments. */
