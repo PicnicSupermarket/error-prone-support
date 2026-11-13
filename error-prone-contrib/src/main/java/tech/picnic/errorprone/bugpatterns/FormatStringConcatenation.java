@@ -54,10 +54,9 @@ import tech.picnic.errorprone.utils.SourceCode;
  * A {@link BugChecker} that flags string concatenations that produce a format string; in such cases
  * the string concatenation should instead be deferred to the invoked method.
  *
- * <p>A fix is suggested only if it does not change the formatted message. That is, the literal
- * parts of the concatenation retain their meaning: if the invoked method formats them also without
- * the fix, then their placeholders must consume the existing format arguments, while otherwise they
- * are escaped, if possible.
+ * <p>A fix is suggested only if the literal parts of the concatenation retain their meaning: if the
+ * invoked method formats them also without the fix, then their placeholders must consume the
+ * existing format arguments, while otherwise they are escaped, if possible.
  *
  * @implNote This checker is based on the implementation of {@link
  *     com.google.errorprone.bugpatterns.flogger.FloggerStringConcatenation}.
@@ -227,8 +226,12 @@ public final class FormatStringConcatenation extends BugChecker
       Syntax syntax,
       VisitorState state) {
     /*
-     * Some methods treat a trailing `Throwable` argument specially. Such an argument is not
-     * considered a format argument, and is retained as the last argument.
+     * SLF4J treats a trailing `Throwable` argument specially: it is not a format argument, and as a
+     * lone argument it selects a non-formatting overload. The latter also holds for AssertJ's `fail`
+     * methods. So such an argument must not be newly introduced, while an existing one is retained
+     * as the last argument, such that placeholders cannot consume it. This is correct for AssertJ
+     * too, because `String#format` ignores an unconsumed trailing argument, and because whether
+     * literal text is escaped is derived from the original argument count.
      */
     boolean retainLastArgument =
         syntax.treatsTrailingThrowableSpecially && THROWABLE.matches(arguments.getLast(), state);
