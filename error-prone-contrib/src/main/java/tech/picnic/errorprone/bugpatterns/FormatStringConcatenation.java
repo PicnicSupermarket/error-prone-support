@@ -165,6 +165,14 @@ public final class FormatStringConcatenation extends BugChecker
 
   @Override
   public Description matchMethodInvocation(MethodInvocationTree tree, VisitorState state) {
+    List<? extends ExpressionTree> arguments = tree.getArguments();
+    if (arguments.stream()
+        .limit(2)
+        .noneMatch(arg -> isNonConstantStringConcatenation(arg, state))) {
+      /* Fast path: the targeted methods accept a format string as their first or second argument. */
+      return Description.NO_MATCH;
+    }
+
     if (ASSERTJ_FORMAT_METHOD.matches(tree, state)) {
       return flagViolation(tree, 0, Syntax.ASSERTJ, state);
     }
@@ -173,7 +181,6 @@ public final class FormatStringConcatenation extends BugChecker
       return flagViolation(tree, 1, Syntax.GUAVA, state);
     }
 
-    List<? extends ExpressionTree> arguments = tree.getArguments();
     if (JDK_FORMAT_METHOD.matches(tree, state)) {
       return flagViolation(
           tree, LOCALE.matches(arguments.getFirst(), state) ? 1 : 0, Syntax.JDK, state);
