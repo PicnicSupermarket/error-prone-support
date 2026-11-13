@@ -412,7 +412,7 @@ public final class FormatStringConcatenation extends BugChecker
 
       formatString.append(text.orElseThrow());
       literal.setLength(0);
-      for (int i = 0; i < placeholders.getAsInt(); i++) {
+      for (int i = 0; i < placeholders.orElseThrow(); i++) {
         if (!existingFormatArguments.hasNext()) {
           return false;
         }
