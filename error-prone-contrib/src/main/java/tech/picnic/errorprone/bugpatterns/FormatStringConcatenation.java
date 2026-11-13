@@ -64,10 +64,11 @@ import tech.picnic.errorprone.utils.SourceCode;
 // XXX: Error Prone's `FormatStringShouldUsePlaceholders` check flags many of the same expressions,
 // such as `String.format` and Guava `Preconditions` invocations, yielding duplicate warnings. That
 // check could thus partially replace this one, also because only it covers `Verify#verifyNotNull`,
-// `printf`, Truth and arbitrary `@FormatMethod`-annotated methods. However, it does not cover
-// AssertJ and SLF4J, and its suggested fixes may change the formatted message; for example, it
-// rewrites `"str %s" + x` (without format arguments) to `"str %s", x`. Consider no longer flagging
-// the overlapping cases once these differences are resolved.
+// `PrintStream`/`PrintWriter` `printf`/`format`, Truth and arbitrary `@FormatMethod`-annotated
+// methods. However, it does not cover AssertJ and SLF4J, and its suggested fixes may change the
+// formatted message; for example, it rewrites `"str %s" + x` (without format arguments) to
+// `"str %s", x`. Consider no longer flagging the overlapping cases once these differences are
+// resolved.
 // XXX: For (explicit or delegated) invocations of `java.util.Formatter` _strictly speaking_ we
 // should introduce special handling of `Formattable` arguments, as this check would replace a
 // `Formattable#toString` invocation with a `Formattable#formatTo` invocation. But likely that
@@ -225,11 +226,11 @@ public final class FormatStringConcatenation extends BugChecker
       VisitorState state) {
     /*
      * SLF4J treats a trailing `Throwable` argument specially: it is not a format argument, and as a
-     * lone argument it selects a non-formatting overload. The latter also holds for AssertJ's `fail`
-     * methods. So such an argument must not be newly introduced, while an existing one is retained
-     * as the last argument, such that placeholders cannot consume it. This is correct for AssertJ
-     * too, because `String#format` ignores an unconsumed trailing argument, and because whether
-     * literal text is escaped is derived from the original argument count.
+     * lone argument it selects a non-formatting overload. The latter also holds for AssertJ's
+     * `fail` methods. So such an argument must not be newly introduced, while an existing one is
+     * retained as the last argument, such that placeholders cannot consume it. This is correct for
+     * AssertJ too, because `String#format` ignores an unconsumed trailing argument, and because
+     * whether literal text is escaped is derived from the original argument count.
      */
     boolean retainLastArgument =
         syntax.treatsTrailingThrowableSpecially && THROWABLE.matches(arguments.getLast(), state);
