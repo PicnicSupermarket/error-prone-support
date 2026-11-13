@@ -604,6 +604,18 @@
      }
  
      /**
+--- a/metrics-core/src/main/java/io/dropwizard/metrics5/CsvReporter.java
++++ b/metrics-core/src/main/java/io/dropwizard/metrics5/CsvReporter.java
+@@ -386,8 +386,7 @@ public class CsvReporter extends ScheduledReporter {
+           if (!fileAlreadyExists) {
+             out.println("t" + separator + header);
+           }
+-          out.printf(
+-              locale, String.format(locale, "%d" + separator + "%s%n", timestamp, line), values);
++          out.printf(locale, String.format(locale, "%d%s%s%n", timestamp, separator, line), values);
+         }
+       }
+     } catch (IOException e) {
 --- a/metrics-core/src/main/java/io/dropwizard/metrics5/ExponentialMovingAverages.java
 +++ b/metrics-core/src/main/java/io/dropwizard/metrics5/ExponentialMovingAverages.java
 @@ -17,9 +17,9 @@ public class ExponentialMovingAverages implements MovingAverages {
