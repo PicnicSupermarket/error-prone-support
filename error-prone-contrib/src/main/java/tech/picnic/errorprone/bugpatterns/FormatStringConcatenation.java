@@ -152,7 +152,7 @@ public final class FormatStringConcatenation extends BugChecker
           staticMethod().onClass(String.class.getCanonicalName()).named("format"),
           instanceMethod().onExactClass(Formatter.class.getCanonicalName()).named("format"));
   private static final Matcher<ExpressionTree> LOCALE = isSubtypeOf(Locale.class);
-  private static final Matcher<ExpressionTree> OBJECT_ARRAY = isSubtypeOf(OBJECT_TYPE_ARRAY);
+  private static final Matcher<Tree> OBJECT_ARRAY = isSubtypeOf(OBJECT_TYPE_ARRAY);
   private static final Matcher<ExpressionTree> SLF4J_FORMAT_METHOD =
       instanceMethod()
           .onDescendantOf("org.slf4j.Logger")
@@ -232,7 +232,7 @@ public final class FormatStringConcatenation extends BugChecker
         syntax.treatsTrailingThrowableSpecially && THROWABLE.matches(arguments.getLast(), state);
     List<? extends ExpressionTree> formatArguments =
         arguments.subList(formatStringIndex + 1, arguments.size() - (retainLastArgument ? 1 : 0));
-    if (formatArguments.size() == 1 && OBJECT_ARRAY.matches(formatArguments.getFirst(), state)) {
+    if (isLoneArray(formatArguments, state)) {
       /* The format arguments are passed as an explicit array. */
       return Optional.empty();
     }
@@ -242,12 +242,14 @@ public final class FormatStringConcatenation extends BugChecker
         new ReplacementArgumentsConstructor(
             syntax, arguments.size() == formatStringIndex + 1, formatArguments);
     if (!replacementConstructor.construct(formatString, state)
+        || isLoneArray(replacementConstructor.formatArguments, state)
         || (syntax.treatsTrailingThrowableSpecially
             && !retainLastArgument
             && THROWABLE.matches(replacementConstructor.formatArguments.getLast(), state))) {
       /*
        * The format string uses unsupported syntax or does not match the existing format arguments,
-       * or the replacement would newly pass a trailing `Throwable` argument.
+       * or the replacement would pass its format arguments as an explicit array or newly pass a
+       * trailing `Throwable` argument.
        */
       return Optional.empty();
     }
@@ -258,6 +260,14 @@ public final class FormatStringConcatenation extends BugChecker
             state.getEndPosition(
                 formatArguments.isEmpty() ? formatString : formatArguments.getLast()),
             replacementConstructor.getReplacementArguments(state)));
+  }
+
+  /**
+   * Tells whether the given format arguments consist of a single array, which a varargs method
+   * would interpret as the array of format arguments.
+   */
+  private static boolean isLoneArray(List<? extends Tree> formatArguments, VisitorState state) {
+    return formatArguments.size() == 1 && OBJECT_ARRAY.matches(formatArguments.getFirst(), state);
   }
 
   /** The format string syntax and semantics of the targeted methods. */
