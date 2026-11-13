@@ -168,10 +168,8 @@ public final class FormatStringConcatenation extends BugChecker
   @Override
   public Description matchMethodInvocation(MethodInvocationTree tree, VisitorState state) {
     List<? extends ExpressionTree> arguments = tree.getArguments();
-    if (arguments.stream()
-        .limit(2)
-        .noneMatch(arg -> isNonConstantStringConcatenation(arg, state))) {
-      /* Fast path: the targeted methods accept a format string as their first or second argument. */
+    if (arguments.stream().noneMatch(arg -> isNonConstantStringConcatenation(arg, state))) {
+      /* Fast path: none of the arguments is a non-constant string concatenation. */
       return Description.NO_MATCH;
     }
 
