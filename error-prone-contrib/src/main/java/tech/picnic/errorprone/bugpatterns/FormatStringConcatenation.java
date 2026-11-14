@@ -88,8 +88,8 @@ public final class FormatStringConcatenation extends BugChecker
   private static final long serialVersionUID = 1L;
 
   /**
-   * AssertJ's varargs {@code fail} methods; their {@link Throwable}-accepting overload does not
-   * format its message.
+   * AssertJ's {@code fail} methods, except for the {@link Throwable}-accepting overload, which does
+   * not format its message.
    */
   private static final Matcher<ExpressionTree> ASSERTJ_FAIL_METHOD =
       allOf(
