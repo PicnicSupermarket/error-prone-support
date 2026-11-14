@@ -238,6 +238,11 @@ public final class FormatStringConcatenation extends BugChecker
       int formatStringIndex,
       Syntax syntax,
       VisitorState state) {
+    // XXX: `Throwable` arguments are identified by their static type, while e.g. Logback identifies
+    // a trailing `Throwable` argument by its runtime type. So an `Object`-typed SLF4J operand or
+    // argument that references a `Throwable` may be logged differently after the suggested fix, as
+    // for `LOG.error("Failed: " + object)` or `LOG.info("{} " + x, (Object) throwable)`. Avoiding
+    // this would require forgoing many fixes that involve `Object`-typed expressions.
     /*
      * SLF4J treats a trailing `Throwable` argument specially: it is not a format argument, and as a
      * lone argument it selects a non-formatting overload. The latter also holds for AssertJ's
