@@ -241,10 +241,10 @@ public final class FormatStringConcatenation extends BugChecker
     /*
      * SLF4J treats a trailing `Throwable` argument specially: it is not a format argument, and as a
      * lone argument it selects a non-formatting overload. The latter also holds for AssertJ's
-     * `fail` methods. So such an argument must not be newly introduced, while an existing one is
-     * retained as the last argument, such that placeholders cannot consume it. (For AssertJ this is
-     * correct too, as the non-formatting overload is not matched, and as `String#format` ignores
-     * an unconsumed trailing argument.)
+     * `fail` methods. So such an argument must not be newly introduced (for AssertJ: as the sole
+     * argument), while an existing one is retained as the last argument, such that placeholders
+     * cannot consume it. (For AssertJ this is correct too, as the non-formatting overload is not
+     * matched, and as `String#format` ignores an unconsumed trailing argument.)
      */
     boolean retainLastArgument =
         syntax.treatsTrailingThrowableSpecially && THROWABLE.matches(arguments.getLast(), state);
@@ -261,6 +261,7 @@ public final class FormatStringConcatenation extends BugChecker
     if (!replacementConstructor.construct(formatString, state)
         || (syntax.treatsTrailingThrowableSpecially
             && !retainLastArgument
+            && (syntax == Syntax.SLF4J || replacementConstructor.formatArguments.size() == 1)
             && THROWABLE.matches(replacementConstructor.formatArguments.getLast(), state))
         || (syntax == Syntax.GUAVA
             && isAmbiguousGuavaInvocation(replacementConstructor.formatArguments, state))) {
