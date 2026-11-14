@@ -48,6 +48,7 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import static java.util.Collections.frequency;
 import static com.google.errorprone.matchers.Matchers.isArrayType;
+import static com.google.errorprone.matchers.Matchers.typePredicateMatcher;
 import tech.picnic.errorprone.utils.SourceCode;
 
 /**
@@ -154,7 +155,11 @@ public final class FormatStringConcatenation extends BugChecker
           staticMethod().onClass(String.class.getCanonicalName()).named("format"),
           instanceMethod().onExactClass(Formatter.class.getCanonicalName()).named("format"));
   private static final Matcher<Tree> ARRAY = isArrayType();
+  private static final Matcher<Tree> INTEGRAL =
+      typePredicateMatcher((type, state) -> state.getTypes().unboxedTypeOrType(type).isIntegral());
   private static final Matcher<ExpressionTree> LOCALE = isSubtypeOf(Locale.class);
+  private static final Matcher<Tree> NON_INTEGRAL_PRIMITIVE =
+      typePredicateMatcher((type, state) -> type.isPrimitive() && !type.isIntegral());
   private static final Matcher<ExpressionTree> OBJECT_ARRAY = isSubtypeOf(OBJECT_TYPE_ARRAY);
   private static final Matcher<ExpressionTree> SLF4J_FORMAT_METHOD =
       instanceMethod()
@@ -256,10 +261,12 @@ public final class FormatStringConcatenation extends BugChecker
     if (!replacementConstructor.construct(formatString, state)
         || (syntax.treatsTrailingThrowableSpecially
             && !retainLastArgument
-            && THROWABLE.matches(replacementConstructor.formatArguments.getLast(), state))) {
+            && THROWABLE.matches(replacementConstructor.formatArguments.getLast(), state))
+        || (syntax == Syntax.GUAVA
+            && isAmbiguousGuavaInvocation(replacementConstructor.formatArguments, state))) {
       /*
        * The format string uses unsupported syntax or does not match the existing format arguments,
-       * or the replacement would newly pass a trailing `Throwable` argument.
+       * or the replacement would newly pass a trailing `Throwable` argument, or would not compile.
        */
       return Optional.empty();
     }
@@ -270,6 +277,19 @@ public final class FormatStringConcatenation extends BugChecker
             state.getEndPosition(
                 formatArguments.isEmpty() ? formatString : formatArguments.getLast()),
             replacementConstructor.getReplacementArguments(state)));
+  }
+
+  /**
+   * Tells whether a Guava method invocation with the given format arguments is ambiguous. Guava
+   * declares overloads accepting two format arguments of type {@code char}, {@code int}, {@code
+   * long} or {@link Object}, none of which is most specific if a {@code boolean}, {@code double} or
+   * {@code float} argument is paired with an integral one.
+   */
+  private static boolean isAmbiguousGuavaInvocation(
+      List<Tree> formatArguments, VisitorState state) {
+    return formatArguments.size() == 2
+        && formatArguments.stream().anyMatch(arg -> INTEGRAL.matches(arg, state))
+        && formatArguments.stream().anyMatch(arg -> NON_INTEGRAL_PRIMITIVE.matches(arg, state));
   }
 
   /** The format string syntax and semantics of the targeted methods. */
