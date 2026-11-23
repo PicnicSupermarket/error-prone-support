@@ -48,6 +48,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # XXX: `website/Gemfile.lock` is not tracked, so the gem versions, and
+      # thereby the bundler cache key, depend on when the lock file is
+      # generated. Consider committing it.
       - name: Set up Ruby
         uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
@@ -78,6 +81,7 @@ jobs:
       pages: write # To deploy the built site to GitHub Pages.
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    cache-mode: none
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
