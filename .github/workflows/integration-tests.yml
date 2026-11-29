@@ -2,9 +2,9 @@
 #
 # The tests run in the following scenarios:
 # - Any time code is pushed to the default branch.
-# - When a user leaves a pull request comment containing the string
-#   `/integration-test [name...]`. If no integration test names are specified,
-#   all tests are executed.
+# - When a user leaves a pull request comment or submits a pull request review
+#   containing the string `/integration-test [name...]`. If no integration test
+#   names are specified, all tests are executed.
 #
 # XXX: Review whether the build matrix should also vary JDK or OS versions.
 # XXX: Have the integration test scripts select the JDK version to use, rather
@@ -13,20 +13,23 @@ name: Run integration tests
 on:
   issue_comment:
     types: [ created ]
+  pull_request_review:
+    types: [ submitted ]
   push:
     branches: [ master ]
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.issue.number || github.ref }}-${{ github.event_name == 'issue_comment' && github.event.issue.pull_request != null && contains(github.event.comment.body, '/integration-test') }}
-  cancel-in-progress: ${{ github.event_name == 'issue_comment' }}
-  queue: ${{ github.event_name == 'issue_comment' && 'single' || 'max' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.event.issue.number || github.event.pull_request.number }}-${{ github.event_name != 'push' && contains(github.event.comment.body || github.event.review.body, '/integration-test') && contains(' OWNER MEMBER COLLABORATOR ', format(' {0} ', github.event.comment.author_association || github.event.review.author_association)) }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+  queue: ${{ github.event_name != 'push' && 'single' || 'max' }}
 permissions: {}
 env:
   MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
-  CHECKOUT_REF: ${{ github.event.issue.pull_request && format('refs/pull/{0}/head', github.event.issue.number) || github.ref }}
+  REQUEST_BODY: ${{ github.event.comment.body || github.event.review.body }}
+  CHECKOUT_REF: ${{ github.event_name == 'push' && github.ref || format('refs/pull/{0}/head', github.event.issue.number || github.event.pull_request.number) }}
 jobs:
   matrix:
     name: Determine integration test matrix
-    if: ${{ github.event_name == 'push' || (github.event.issue.pull_request && contains(github.event.comment.body, '/integration-test')) }}
+    if: ${{ github.event_name == 'push' || (github.event.issue.pull_request || github.event.pull_request) && contains(github.event.comment.body || github.event.review.body, '/integration-test') && contains(' OWNER MEMBER COLLABORATOR ', format(' {0} ', github.event.comment.author_association || github.event.review.author_association)) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -56,9 +59,9 @@ jobs:
               .filter(f => f.endsWith('.sh') && f !== 'run-integration-test.sh')
               .map(f => f.slice(0, -3));
 
-            const comment = context.payload.comment?.body;
-            if (comment) {
-              const match = comment.match(/\/integration-test\s+(.*)/);
+            const requestBody = process.env.REQUEST_BODY;
+            if (requestBody) {
+              const match = requestBody.match(/\/integration-test\s+(.*)/);
               if (match) {
                 const requested = match[1].split(/[\s,]+/).map(s => s.trim());
                 const valid = requested.filter(t => allTests.includes(t)).sort();
@@ -232,7 +235,7 @@ jobs:
     needs: [ acknowledge, patch, validate ]
     # Using `always()` ensures that this job runs even if previous jobs failed
     # or were cancelled.
-    if: ${{ always() && github.event.issue.pull_request && needs.acknowledge.outputs.comment_id }}
+    if: ${{ always() && needs.acknowledge.outputs.comment_id }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
