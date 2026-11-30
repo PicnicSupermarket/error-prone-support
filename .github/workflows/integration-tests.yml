@@ -2,9 +2,9 @@
 #
 # The tests run in the following scenarios:
 # - Any time code is pushed to the default branch.
-# - When a user leaves a pull request comment or submits a pull request review
-#   containing the string `/integration-test [name...]`. If no integration test
-#   names are specified, all tests are executed.
+# - When a trusted user leaves a pull request comment or submits a pull request
+#   review containing the string `/integration-test [name...]`. If no
+#   integration test names are specified, all tests are executed.
 #
 # XXX: Review whether the build matrix should also vary JDK or OS versions.
 # XXX: Have the integration test scripts select the JDK version to use, rather
