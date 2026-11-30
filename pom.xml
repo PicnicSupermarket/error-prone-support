@@ -462,7 +462,7 @@
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-bom</artifactId>
-                <version>5.24.0</version>
+                <version>5.25.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -472,11 +472,6 @@
                 <version>5.15.0</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.objenesis</groupId>
-                <artifactId>objenesis</artifactId>
-                <version>3.6</version>
             </dependency>
             <dependency>
                 <groupId>org.openrewrite</groupId>
