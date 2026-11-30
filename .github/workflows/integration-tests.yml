@@ -6,6 +6,9 @@
 #   review containing the string `/integration-test [name...]`. If no
 #   integration test names are specified, all tests are executed.
 #
+# Due to GitHub's security model, for integration tests triggered by pull
+# request reviews on forked repositories, no status update comment is posted.
+#
 # XXX: Review whether the build matrix should also vary JDK or OS versions.
 # XXX: Have the integration test scripts select the JDK version to use, rather
 # than having this workflow set the same `JAVA_HOME` override for all.
