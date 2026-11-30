@@ -474,11 +474,6 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>org.objenesis</groupId>
-                <artifactId>objenesis</artifactId>
-                <version>3.6</version>
-            </dependency>
-            <dependency>
                 <groupId>org.openrewrite</groupId>
                 <artifactId>rewrite-bom</artifactId>
                 <version>8.90.4</version>
