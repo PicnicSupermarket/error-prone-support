@@ -17,6 +17,7 @@ import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.bugpatterns.BugChecker.AnnotationTreeMatcher;
 import com.google.errorprone.fixes.SuggestedFix;
+import com.google.errorprone.fixes.SuggestedFixes;
 import com.google.errorprone.matchers.Description;
 import com.google.errorprone.matchers.Matcher;
 import com.google.errorprone.util.ASTHelpers;
@@ -60,9 +61,17 @@ public final class AmbiguousJsonCreator extends BugChecker implements Annotation
             .map(Symbol.VarSymbol.class::cast)
             .anyMatch(varSymbol -> !varSymbol.getSimpleName().contentEquals("DEFAULT"));
 
-    return customMode
-        ? Description.NO_MATCH
-        : describeMatch(
-            tree, SuggestedFix.replace(tree, "@JsonCreator(mode = JsonCreator.Mode.DELEGATING)"));
+    if (customMode) {
+      return Description.NO_MATCH;
+    }
+
+    SuggestedFix.Builder fix = SuggestedFix.builder();
+    String jsonCreator =
+        SuggestedFixes.qualifyType(state, fix, "com.fasterxml.jackson.annotation.JsonCreator");
+    return describeMatch(
+        tree,
+        fix.replace(
+                tree, "@%s(mode = %s.Mode.DELEGATING)".formatted(jsonCreator, jsonCreator))
+            .build());
   }
 }

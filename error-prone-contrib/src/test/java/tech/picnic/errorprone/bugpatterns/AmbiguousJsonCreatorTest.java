@@ -147,4 +147,66 @@ final class AmbiguousJsonCreatorTest {
             "}")
         .doTest();
   }
+
+  @Test
+  void replacementWithFullyQualifiedAnnotation() {
+    BugCheckerRefactoringTestHelper.newInstance(AmbiguousJsonCreator.class, getClass())
+        .addInputLines(
+            "FullyQualified.java",
+            "",
+            "enum FullyQualified {",
+            "  FOO;",
+            "",
+            "  @com.fasterxml.jackson.annotation.JsonCreator",
+            "  static FullyQualified of(String s) {",
+            "    return FOO;",
+            "  }",
+            "}")
+        .addOutputLines(
+            "FullyQualified.java",
+            "import com.fasterxml.jackson.annotation.JsonCreator;",
+            "",
+            "enum FullyQualified {",
+            "  FOO;",
+            "",
+            "  @JsonCreator(mode = JsonCreator.Mode.DELEGATING)",
+            "  static FullyQualified of(String s) {",
+            "    return FOO;",
+            "  }",
+            "}")
+        .doTest();
+  }
+
+  @Test
+  void replacementWithConflictingJsonCreator() {
+    BugCheckerRefactoringTestHelper.newInstance(AmbiguousJsonCreator.class, getClass())
+        .addInputLines(
+            "Conflicting.java",
+            "",
+            "enum Conflicting {",
+            "  FOO;",
+            "",
+            "  @interface JsonCreator {}",
+            "",
+            "  @com.fasterxml.jackson.annotation.JsonCreator",
+            "  static Conflicting of(String s) {",
+            "    return FOO;",
+            "  }",
+            "}")
+        .addOutputLines(
+            "Conflicting.java",
+            "",
+            "enum Conflicting {",
+            "  FOO;",
+            "",
+            "  @interface JsonCreator {}",
+            "",
+            "  @com.fasterxml.jackson.annotation.JsonCreator(",
+            "      mode = com.fasterxml.jackson.annotation.JsonCreator.Mode.DELEGATING)",
+            "  static Conflicting of(String s) {",
+            "    return FOO;",
+            "  }",
+            "}")
+        .doTest();
+  }
 }
