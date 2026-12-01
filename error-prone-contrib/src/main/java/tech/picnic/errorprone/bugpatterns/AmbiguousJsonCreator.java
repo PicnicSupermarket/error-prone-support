@@ -70,8 +70,7 @@ public final class AmbiguousJsonCreator extends BugChecker implements Annotation
         SuggestedFixes.qualifyType(state, fix, "com.fasterxml.jackson.annotation.JsonCreator");
     return describeMatch(
         tree,
-        fix.replace(
-                tree, "@%s(mode = %s.Mode.DELEGATING)".formatted(jsonCreator, jsonCreator))
+        fix.replace(tree, "@%s(mode = %s.Mode.DELEGATING)".formatted(jsonCreator, jsonCreator))
             .build());
   }
 }
