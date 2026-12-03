@@ -109,6 +109,25 @@ Implementation tasks must adhere to the following procedure:
     efficient by attempting to resolve multiple warnings and errors in one go.
 14. If applicable, commit changes once more.
 
+## Improving this repository for agents
+
+After completing a task, mention improvements only if you hit significant
+concrete friction during it, such as:
+
+- A command, script or convention you had to discover by trial and error.
+- Documentation that was missing, outdated or contradicted the code.
+- A setup or tooling gap that cost you noticeable time.
+
+Keep it to a short note at the end of your reply: what slowed you down, and
+where the fix belongs (e.g., `AGENTS.md`, an instruction file or a skill).
+
+Rules:
+
+- Skip it entirely if nothing slowed you down. Do not pad.
+- Only suggest. Do not edit `AGENTS.md`, instruction files, skills or build
+  tooling for this purpose unless the user asks.
+- Do not repeat a suggestion you already made in the same session.
+
 ## Skills
 
 Skills in `.agents/skills/` provide focused guidance for specific task types.
