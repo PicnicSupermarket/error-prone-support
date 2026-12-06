@@ -1,0 +1,54 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: toolchain
+description: >-
+  The JDKs, Maven and Picnic Error Prone fork access that this repository's
+  build and scripts need.
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          - get.sdkman.io:443
+          - api.sdkman.io:443
+          - broker.sdkman.io:443
+          - dlcdn.apache.org:443
+      runtime:
+        allow:
+          - get.sdkman.io:443
+          - api.sdkman.io:443
+          - broker.sdkman.io:443
+          - dlcdn.apache.org:443
+          - maven.pkg.github.com:443
+          - github-registry-files.githubusercontent.com:443
+  - type: com.docker.sandbox/credential@1
+    optional: true
+    description: Read access to the Picnic Error Prone fork on GitHub Packages
+    config:
+      service: github-package-download-token
+      phase: runtime
+      apiKey:
+        name: GITHUB_PACKAGE_DOWNLOAD_TOKEN
+        proxyManaged: true
+        inject:
+          - domain: maven.pkg.github.com
+            header: Authorization
+            format: "Bearer %s"
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command: >-
+            apt-get update
+            && apt-get install -y --no-install-recommends zip
+          user: root
+          description: Install zip, which the SDKMAN! installer requires
+        - command: '"${WORKSPACE_DIR}/.sbx/toolchain/setup.sh"'
+          user: agent
+          env: [WORKSPACE_DIR]
+          description: Install the toolchain
+      startup:
+        - command: '"${WORKSPACE_DIR}/.sbx/toolchain/setup.sh"'
+          user: agent
+          env: [WORKSPACE_DIR]
+          description: Update the toolchain to the checked-out versions

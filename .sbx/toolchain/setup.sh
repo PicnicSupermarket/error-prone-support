@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+
+# Installs the toolchain that this repository's build and scripts need: the
+# SDKMAN! candidates listed in `.sdkmanrc`, plus the newest Temurin release of
+# the `TARGET_JDK` used by `run-full-build.sh`, registered as a Maven
+# toolchain. It also lets Maven use the sandbox's credential proxy. Docker
+# Sandboxes runs this script inside the sandbox, both when the sandbox is
+# created and whenever it starts (see `toolchain.yaml`), so that the toolchain
+# follows the checked-out versions. Don't run it on the host: it modifies the
+# global Git and Maven configuration, and the JDKs' trusted certificates.
+
+set -e -u -o pipefail
+
+SDKMAN_INIT="${HOME}/.sdkman/bin/sdkman-init.sh"
+# Only Bash shells of the agent user can load SDKMAN!.
+# shellcheck disable=SC2016
+SDKMAN_INIT_LINE='if [ -n "${BASH_VERSION:-}" ] && [ -f "${HOME}/.sdkman/bin/sdkman-init.sh" ]; then . "${HOME}/.sdkman/bin/sdkman-init.sh"; fi'
+
+function warn() {
+  echo "Warning: ${1:?Specify a message}" >&2
+}
+
+# SDKMAN! reads unset variables, so `nounset` is disabled while it runs.
+function sdk_unchecked() {
+  set +u
+  local status=0
+  sdk "${@}" < /dev/null || status="${?}"
+  set -u
+  return "${status}"
+}
+
+function install_target_jdk() {
+  local target_jdk
+  target_jdk="$(sed -n 's/^TARGET_JDK=//p' run-full-build.sh)"
+
+  local id
+  id="$(
+    curl -fsS "${SDKMAN_CANDIDATES_API}/candidates/java/${SDKMAN_PLATFORM}/versions/all" \
+      | tr ',' '\n' \
+      | grep -E "^${target_jdk}\.[0-9.]+\+[0-9]+-tem$" \
+      | sort -V \
+      | tail -n 1
+  )" || return 1
+  sdk_unchecked install java "${id}" || return 1
+
+  mkdir -p "${HOME}/.m2" || return 1
+  cat > "${HOME}/.m2/toolchains.xml" << EOF || return 1
+<?xml version="1.0" encoding="UTF-8"?>
+<toolchains>
+  <toolchain>
+    <type>jdk</type>
+    <provides>
+      <version>${target_jdk}</version>
+    </provides>
+    <configuration>
+      <jdkHome>${SDKMAN_CANDIDATES_DIR}/java/${id}</jdkHome>
+    </configuration>
+  </toolchain>
+</toolchains>
+EOF
+}
+
+cd "$(dirname "${0}")/../.."
+
+if [ ! -f "${SDKMAN_INIT}" ]; then
+  curl -fsS 'https://get.sdkman.io?rcupdate=false&ci=true' | bash
+fi
+set +u
+# shellcheck source=/dev/null
+source "${SDKMAN_INIT}"
+set -u
+
+# SDKMAN! resumes failed downloads, so an error page saved by an earlier attempt
+# would corrupt every later one.
+if ! sdk_unchecked flush tmp > /dev/null; then
+  warn "could not remove SDKMAN!'s partial downloads."
+fi
+
+# This JDK is installed first, so that the `.sdkmanrc` JDK below becomes the
+# default.
+if ! install_target_jdk; then
+  warn "could not install the target JDK of \`run-full-build.sh\`."
+fi
+
+# Parses `.sdkmanrc` the way SDKMAN! does.
+while IFS= read -r line || [ -n "${line}" ]; do
+  line="${line%%#*}"
+  line="${line//[[:space:]]/}"
+  [ -n "${line}" ] || continue
+  candidate="${line%%=*}"
+  version="${line#*=}"
+  if ! sdk_unchecked install "${candidate}" "${version}" \
+    || ! sdk_unchecked default "${candidate}" "${version}"; then
+    warn "could not install ${candidate} ${version} from \`.sdkmanrc\`."
+  fi
+done < .sdkmanrc
+
+# Only requests through the sandbox's forward proxy receive the GitHub Packages
+# token, so Maven must use the proxy settings in `JAVA_TOOL_OPTIONS`, and its
+# JDKs must trust the certificate that the proxy presents for that host.
+cat > "${HOME}/.mavenrc" << 'EOF'
+MAVEN_OPTS="${MAVEN_OPTS:-} -Daether.transport.apache.useSystemProperties=true"
+EOF
+shopt -s nullglob
+for jdk in "${SDKMAN_CANDIDATES_DIR}"/java/*/; do
+  [ ! -L "${jdk%/}" ] || continue
+  "${jdk}bin/keytool" -delete -cacerts -storepass changeit \
+    -alias docker-sandboxes-proxy-ca > /dev/null 2>&1 || true
+  if ! "${jdk}bin/keytool" -importcert -cacerts -storepass changeit -noprompt \
+    -alias docker-sandboxes-proxy-ca \
+    -file /usr/local/share/ca-certificates/proxy-ca.crt > /dev/null; then
+    warn "could not add the sandbox proxy's CA certificate to ${jdk}."
+  fi
+done
+
+# The sandbox has no SSH access, so Git should fetch from GitHub over HTTPS.
+git config --global --replace-all url.https://github.com/.insteadOf \
+  git@github.com: '^git@github\.com:$'
+git config --global --replace-all url.https://github.com/.insteadOf \
+  ssh://git@github.com/ '^ssh://git@github\.com/$'
+
+# Makes SDKMAN! available to the agent's shells, including non-interactive ones.
+if ! grep -qxF "${SDKMAN_INIT_LINE}" /etc/sandbox-persistent.sh; then
+  printf '\n%s\n' "${SDKMAN_INIT_LINE}" >> /etc/sandbox-persistent.sh
+fi

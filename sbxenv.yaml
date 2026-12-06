@@ -1,0 +1,23 @@
+# A Docker Sandboxes environment for running an agent on this repository. See
+# `.sbx/README.md`.
+schemaVersion: "1"
+agent: pi
+kits:
+  - docker.io/sbx/pi:latest
+  - ./.sbx/toolchain
+workspace:
+  path: .
+  clone: true
+# Lets the sandbox use the optional GitHub Packages token of
+# `.sbx/toolchain/toolchain.yaml`, if you stored one.
+bindings:
+  github-package-download-token:
+    apiKey:
+      domains: [maven.pkg.github.com]
+# Runs the agent in a tmux session, so that it keeps working after you detach.
+# Extended keys let it receive modified keys such as Shift+Enter.
+entrypoint:
+  [tmux, set, -g, extended-keys, "on", ";",
+   set, -g, extended-keys-format, csi-u, ";",
+   new-session, -A, -s, pi]
+cmd: [pi]
