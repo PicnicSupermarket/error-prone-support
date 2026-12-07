@@ -8,6 +8,17 @@
     {
       "customType": "regex",
       "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "apache/maven-mvnd",
+      "managerFilePatterns": [
+        "/^\\.sdkmanrc$/"
+      ],
+      "matchStrings": [
+        "\\bmvnd=(?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "datasourceTemplate": "github-releases",
       "packageNameTemplate": "reviewdog/reviewdog",
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.yml$/"
