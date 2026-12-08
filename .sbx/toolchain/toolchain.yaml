@@ -6,6 +6,19 @@ description: >-
   The JDKs, Maven and Picnic Error Prone fork access that this repository's
   build and scripts need.
 capabilities:
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      content: |
+        This sandbox uses SDKMAN! to install the JDK and Maven versions listed
+        in the repository's `.sdkmanrc`, plus the JDK that `run-full-build.sh`
+        uses as a Maven toolchain. Prefer these over a JDK or Maven from APT.
+        After checking out a change to either file, run `.sbx/setup.sh` to
+        install the versions it requires.
+
+        The sandbox only allows network access to known hosts. If a blocked
+        host, a missing tool or another limitation of the sandbox gets in your
+        way, a reasonable workaround is fine, but do tell the user what you
+        would ideally need and why, so that they can extend the sandbox.
   - type: com.docker.sandbox/network-policy@1
     config:
       install:
