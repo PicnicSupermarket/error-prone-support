@@ -5,15 +5,22 @@
 # the `TARGET_JDK` used by `run-full-build.sh`, registered as a Maven
 # toolchain. It also lets Maven use the sandbox's credential proxy. Docker
 # Sandboxes runs this script inside the sandbox, both when the sandbox is
-# created and whenever it starts (see `toolchain.yaml`), so that the toolchain
-# follows the checked-out versions. Don't run it on the host: it modifies the
-# global Git and Maven configuration, and the JDKs' trusted certificates.
+# created and whenever it starts (see `toolchain/toolchain.yaml`), so that the
+# toolchain follows the checked-out versions. The script refuses to run
+# elsewhere, as it modifies the global Git and Maven configuration, and the
+# JDKs' trusted certificates.
 
 set -e -u -o pipefail
 
+# Docker Sandboxes' shells load this file, which other environments lack.
+if [ ! -f /etc/sandbox-persistent.sh ]; then
+  echo 'Error: this script only runs inside a Docker Sandbox.' >&2
+  exit 1
+fi
+
+REPOSITORY_ROOT="$(git -C "$(dirname "${0}")" rev-parse --show-toplevel)"
 SDKMAN_INIT="${HOME}/.sdkman/bin/sdkman-init.sh"
 # Only Bash shells of the agent user can load SDKMAN!.
-# shellcheck disable=SC2016
 SDKMAN_INIT_LINE='if [ -n "${BASH_VERSION:-}" ] && [ -f "${HOME}/.sdkman/bin/sdkman-init.sh" ]; then . "${HOME}/.sdkman/bin/sdkman-init.sh"; fi'
 
 function warn() {
@@ -31,7 +38,9 @@ function sdk_unchecked() {
 
 function install_target_jdk() {
   local target_jdk
-  target_jdk="$(sed -n 's/^TARGET_JDK=//p' run-full-build.sh)"
+  target_jdk="$(
+    sed -n 's/^TARGET_JDK=//p' "${REPOSITORY_ROOT}/run-full-build.sh"
+  )"
 
   local id
   id="$(
@@ -60,13 +69,10 @@ function install_target_jdk() {
 EOF
 }
 
-cd "$(dirname "${0}")/../.."
-
 if [ ! -f "${SDKMAN_INIT}" ]; then
   curl -fsS 'https://get.sdkman.io?rcupdate=false&ci=true' | bash
 fi
 set +u
-# shellcheck source=/dev/null
 source "${SDKMAN_INIT}"
 set -u
 
@@ -82,18 +88,14 @@ if ! install_target_jdk; then
   warn "could not install the target JDK of \`run-full-build.sh\`."
 fi
 
-# Parses `.sdkmanrc` the way SDKMAN! does.
-while IFS= read -r line || [ -n "${line}" ]; do
-  line="${line%%#*}"
-  line="${line//[[:space:]]/}"
-  [ -n "${line}" ] || continue
-  candidate="${line%%=*}"
-  version="${line#*=}"
+# Like Renovate (see `.renovaterc.json`), this assumes that `.sdkmanrc` holds
+# only `candidate=version` lines.
+while IFS='=' read -r candidate version; do
   if ! sdk_unchecked install "${candidate}" "${version}" \
     || ! sdk_unchecked default "${candidate}" "${version}"; then
     warn "could not install ${candidate} ${version} from \`.sdkmanrc\`."
   fi
-done < .sdkmanrc
+done < "${REPOSITORY_ROOT}/.sdkmanrc"
 
 # Only requests through the sandbox's forward proxy receive the GitHub Packages
 # token, so Maven must use the proxy settings in `JAVA_TOOL_OPTIONS`, and its
