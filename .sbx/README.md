@@ -2,13 +2,13 @@
 
 [`sbxenv.yaml`][sbxenv-yaml] runs the [Pi][pi] coding agent on this repository
 inside a [Docker Sandboxes][docker-sandboxes] microVM. The agent works on a
-private clone, with the JDKs and Maven listed in [`.sdkmanrc`][sdkmanrc], so
-it can execute the full [`AGENTS.md`][agents-md] workflow while processing
+private clone, with the JDKs and Maven listed in [`.sdkmanrc`][sdkmanrc], so it
+can execute the full [`AGENTS.md`][agents-md] workflow while processing
 untrusted input such as pull requests.
 
-Treat everything inside the sandbox as untrusted, including the agent's
-claims, its session history and its Git repository, and never paste commands
-it suggests into a host shell. Base review decisions only on what the host
+Treat everything inside the sandbox as untrusted, including the agent's claims,
+its session history and its Git repository, and never paste commands it
+suggests into a host shell. Base review decisions only on what the host
 controls: the `sbx` proxy and its egress record (`sbx policy log`, which shows
 destinations but not data), and Git objects fetched to the host. The agent
 holds no real credentials. The proxy adds a read-only GitHub Packages token to
@@ -33,8 +33,8 @@ git clone https://github.com/PicnicSupermarket/error-prone-support.git error-pro
   can read all of it, including its Git configuration. Run all `sbx` commands
   below from its root.
 - Make sure that `sbx secret ls` lists no `github` secret: it would give the
-  agent a GitHub token. So never run `sbx secret set github`,
-  `sbx secret import` or a bare `sbx setup`.
+  agent a GitHub token. So never run `sbx secret set github`, `sbx secret
+  import` or a bare `sbx setup`.
 
 ## Usage
 
