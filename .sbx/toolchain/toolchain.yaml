@@ -4,7 +4,8 @@ kind: mixin
 displayName: toolchain
 description: >-
   The JDKs, Maven and Picnic Error Prone fork access that this repository's
-  build and scripts need.
+  build and scripts need, and what to do when the sandbox blocks a host or
+  lacks a tool.
 capabilities:
   - type: com.docker.sandbox/agent-context@1
     config:
@@ -12,8 +13,8 @@ capabilities:
         This sandbox uses SDKMAN! to install the JDK and Maven versions listed
         in the repository's `.sdkmanrc`, plus the JDK that `run-full-build.sh`
         uses as a Maven toolchain. Prefer these over a JDK or Maven from APT.
-        After checking out a change to either file, run `.sbx/setup.sh` to
-        install the versions it requires.
+        After checking out a change to either file, run
+        `.sbx/toolchain/setup.sh` to install the versions it requires.
 
         The sandbox only allows network access to known hosts. If a blocked
         host, a missing tool or another limitation of the sandbox gets in your
@@ -56,12 +57,12 @@ capabilities:
             && apt-get install -y --no-install-recommends zip
           user: root
           description: Install zip, which the SDKMAN! installer requires
-        - command: '"${WORKSPACE_DIR}/.sbx/setup.sh"'
+        - command: '"${WORKSPACE_DIR}/.sbx/toolchain/setup.sh"'
           user: agent
           env: [WORKSPACE_DIR]
           description: Install the toolchain
       startup:
-        - command: '"${WORKSPACE_DIR}/.sbx/setup.sh"'
+        - command: '"${WORKSPACE_DIR}/.sbx/toolchain/setup.sh"'
           user: agent
           env: [WORKSPACE_DIR]
           description: Update the toolchain to the checked-out versions

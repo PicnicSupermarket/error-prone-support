@@ -5,10 +5,10 @@
 # the `TARGET_JDK` used by `run-full-build.sh`, registered as a Maven
 # toolchain. It also lets Maven use the sandbox's credential proxy. Docker
 # Sandboxes runs this script inside the sandbox, both when the sandbox is
-# created and whenever it starts (see `toolchain/toolchain.yaml`), so that the
-# toolchain follows the checked-out versions. The script refuses to run
-# elsewhere, as it modifies the global Git and Maven configuration, and the
-# JDKs' trusted certificates.
+# created and whenever it starts (see `toolchain.yaml`), so that the toolchain
+# follows the checked-out versions. The script refuses to run elsewhere, as it
+# modifies the global Git and Maven configuration, and the JDKs' trusted
+# certificates.
 
 set -e -u -o pipefail
 
