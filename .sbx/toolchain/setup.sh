@@ -70,8 +70,8 @@ set +u
 source "${SDKMAN_INIT}"
 set -u
 
-# SDKMAN! resumes failed downloads, so an error page saved by an earlier attempt
-# would corrupt every later one.
+# SDKMAN! resumes failed downloads, so an error page saved by an earlier
+# attempt would corrupt every later one.
 if ! sdk_unchecked flush tmp > /dev/null; then
   warn "could not remove SDKMAN!'s partial downloads."
 fi
@@ -119,7 +119,8 @@ git config --global --replace-all url.https://github.com/.insteadOf \
 git config --global --replace-all url.https://github.com/.insteadOf \
   ssh://git@github.com/ '^ssh://git@github\.com/$'
 
-# Makes SDKMAN! available to the agent's shells, including non-interactive ones.
-if ! grep -qxF "${SDKMAN_INIT_LINE}" /etc/sandbox-persistent.sh; then
+# Makes SDKMAN! available to the agent's shells, including non-interactive
+# ones.
+if ! grep -Fqx "${SDKMAN_INIT_LINE}" /etc/sandbox-persistent.sh; then
   printf '\n%s\n' "${SDKMAN_INIT_LINE}" >> /etc/sandbox-persistent.sh
 fi
