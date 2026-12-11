@@ -308,13 +308,16 @@ jobs:
       - name: Suggest commit message with Codex
         id: codex
         if: ${{ steps.suggestions.outputs.generate == 'true' }}
-        uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec # v1.14
+        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1.15
         with:
           permission-profile: suggest-commit-message
           # By default the Codex CLI reports metrics to `ab.chatgpt.com`.
           # Opting out of analytics avoids the need to grant network access to
           # that endpoint.
           codex-args: -c analytics.enabled=false
+          # XXX: Instead of specifying an API key, use OIDC with an OpenAI
+          # Service Account. See
+          # https://github.com/openai/codex-action/blob/main/README.md#github-actions-oidc.
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           prompt-file: /tmp/codex-prompt-suggest-commit-message.md
           model: gpt-5.4-mini
