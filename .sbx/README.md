@@ -101,11 +101,10 @@ capabilities:
           description: Install hyai and pi-diff-review
 ```
 
-Store the router key with
-`sbx secret set-custom --host <router-host> --env HYAI_API_KEY --value-stdin`,
-which reads it from standard input, so that the sandbox only sees a
-placeholder. Then pass both files to every `sbx env` command, for example with
-a shell function, used as in `pienv run --detach`:
+Store the router key with `sbx secret set-custom --host <router-host> --env
+HYAI_API_KEY --value-stdin`, which reads it from standard input, so that the
+sandbox only sees a placeholder. Then pass both files to every `sbx env`
+command, for example with a shell function, used as in `pienv run --detach`:
 
 ```sh
 pienv() {
@@ -122,16 +121,16 @@ a token even for public packages. Create a fine-grained personal access token
 with access to public repositories only. Do not use a classic token, even
 though GitHub's documentation asks for one: the proxy adds the token to every
 request to `maven.pkg.github.com`, so the agent could read every private
-package that the token can. Store it with
-`sbx secret set github-package-download-token`, and run that command again to
-renew it. Without the token, only builds that use the `error-prone-fork`
-profile fail, such as `./run-full-build.sh`.
+package that the token can. Store it with `sbx secret set
+github-package-download-token`, and run that command again to renew it. Without
+the token, only builds that use the `error-prone-fork` profile fail, such as
+`./run-full-build.sh`.
 
 ## Feeding and reviewing work
 
-Feed the agent work by asking it to fetch it, for example with
-`git fetch origin pull/<number>/head`. To share a local branch, push it to the
-dedicated clone; the agent can then fetch it from `/run/sandbox/source`.
+Feed the agent work by asking it to fetch it, for example with `git fetch
+origin pull/<number>/head`. To share a local branch, push it to the dedicated
+clone; the agent can then fetch it from `/run/sandbox/source`.
 
 To review the agent's commits, run `git fetch --no-tags sandbox-<name>` on the
 host while the sandbox runs, and inspect the result as diffs. Do not check out
