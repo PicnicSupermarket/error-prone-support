@@ -23,6 +23,10 @@ entrypoint:
   - extended-keys
   - "on"
   - ";"
+  - set
+  - extended-keys-format
+  - csi-u
+  - ";"
   - new-session
   - -A
   - -s
