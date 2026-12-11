@@ -315,6 +315,9 @@ jobs:
           # Opting out of analytics avoids the need to grant network access to
           # that endpoint.
           codex-args: -c analytics.enabled=false
+          # XXX: Instead of specifying an API key, use OIDC with an OpenAI
+          # Service Account. See
+          # https://github.com/openai/codex-action/blob/main/README.md#github-actions-oidc.
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           prompt-file: /tmp/codex-prompt-suggest-commit-message.md
           model: gpt-5.4-mini
