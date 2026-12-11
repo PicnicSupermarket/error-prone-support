@@ -14,7 +14,7 @@ capabilities:
         in the repository's `.sdkmanrc`, plus the JDK that `run-full-build.sh`
         uses as a Maven toolchain. Prefer these over a JDK or Maven from APT.
         After checking out a change to either file, run
-        `.sbx/toolchain/setup.sh` to install the versions it requires.
+        `.sbx/toolchain/setup.sh` to install the versions they require.
 
         The sandbox only allows network access to known hosts. If a blocked
         host, a missing tool or another limitation of the sandbox gets in your
@@ -24,18 +24,18 @@ capabilities:
     config:
       install:
         allow:
-          - get.sdkman.io:443
           - api.sdkman.io:443
           - broker.sdkman.io:443
           - dlcdn.apache.org:443
+          - get.sdkman.io:443
       runtime:
         allow:
-          - get.sdkman.io:443
           - api.sdkman.io:443
           - broker.sdkman.io:443
           - dlcdn.apache.org:443
-          - maven.pkg.github.com:443
+          - get.sdkman.io:443
           - github-registry-files.githubusercontent.com:443
+          - maven.pkg.github.com:443
   - type: com.docker.sandbox/credential@1
     optional: true
     description: Read access to the Picnic Error Prone fork on GitHub Packages
