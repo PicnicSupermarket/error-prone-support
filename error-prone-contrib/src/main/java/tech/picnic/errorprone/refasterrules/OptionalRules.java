@@ -13,6 +13,7 @@ import com.google.errorprone.refaster.annotation.Placeholder;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Comparator;
 import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -196,14 +197,22 @@ final class OptionalRules {
     }
   }
 
-  /** Prefer {@link Optional#map(Function)} over more contrived alternatives. */
+  /**
+   * Prefer {@link Optional#map(Function)} over more contrived alternatives.
+   *
+   * <p><strong>Warning:</strong> this rewrite changes behavior if the mapping function returns
+   * {@code null}: the {@link Optional#of(Object)} variant of the original code throws a {@link
+   * NullPointerException}, while the replacement yields an empty {@link Optional}.
+   */
   abstract static class OptionalMap<T, S> {
     @Placeholder
     abstract S toNullableFunction(@MayOptionallyUse T element);
 
     @BeforeTemplate
     Optional<S> before(Optional<T> optional) {
-      return optional.flatMap(v -> Optional.ofNullable(toNullableFunction(v)));
+      return optional.flatMap(v ->
+          Refaster.anyOf(
+              Optional.of(toNullableFunction(v)), Optional.ofNullable(toNullableFunction(v))));
     }
 
     @AfterTemplate
@@ -212,7 +221,13 @@ final class OptionalRules {
     }
   }
 
-  /** Prefer {@link Optional#flatMap(Function)} over more contrived alternatives. */
+  /**
+   * Prefer {@link Optional#flatMap(Function)} over more contrived alternatives.
+   *
+   * <p><strong>Warning:</strong> this rewrite changes behavior if the mapping function returns an
+   * empty {@link Optional}: the original code throws a {@link NoSuchElementException}, while the
+   * replacement yields an empty {@link Optional}.
+   */
   abstract static class OptionalFlatMap<T, S> {
     @Placeholder
     abstract Optional<S> toOptionalFunction(@MayOptionallyUse T element);

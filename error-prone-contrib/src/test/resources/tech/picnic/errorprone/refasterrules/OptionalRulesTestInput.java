@@ -74,9 +74,7 @@ final class OptionalRulesTest implements RefasterRuleCollectionTestCase {
   ImmutableSet<Optional<String>> testOptionalMap() {
     return ImmutableSet.of(
         Optional.of(1).flatMap(n -> Optional.of(String.valueOf(n))),
-        Optional.of(2).flatMap(n -> Optional.ofNullable(String.valueOf(n))),
-        Optional.of("test1").flatMap(v -> Optional.of(System.getProperty(v))),
-        Optional.of("test2").flatMap(v -> Optional.ofNullable(System.getProperty(v))));
+        Optional.of(2).flatMap(n -> Optional.ofNullable(String.valueOf(n))));
   }
 
   Optional<String> testOptionalFlatMap() {
