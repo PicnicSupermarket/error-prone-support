@@ -104,8 +104,12 @@ cat > "${HOME}/.mavenrc" << 'EOF'
 MAVEN_OPTS="${MAVEN_OPTS:-} -Daether.transport.apache.useSystemProperties=true"
 EOF
 for jdk in "${SDKMAN_CANDIDATES_DIR}"/java/*/; do
-  "${jdk}bin/keytool" -delete -cacerts -storepass changeit \
-    -alias docker-sandboxes-proxy-ca > /dev/null 2>&1 || true
+  # The proxy's CA predates the sandbox and survives its restarts, so each JDK
+  # only needs to import it once.
+  if "${jdk}bin/keytool" -list -cacerts -storepass changeit \
+    -alias docker-sandboxes-proxy-ca > /dev/null 2>&1; then
+    continue
+  fi
   if ! "${jdk}bin/keytool" -importcert -cacerts -storepass changeit -noprompt \
     -alias docker-sandboxes-proxy-ca \
     -file /usr/local/share/ca-certificates/proxy-ca.crt > /dev/null; then
