@@ -46,7 +46,7 @@ function install_target_jdk() {
   id="$(
     curl -fsS "${SDKMAN_CANDIDATES_API}/candidates/java/${SDKMAN_PLATFORM}/versions/all" \
       | tr ',' '\n' \
-      | grep -E "^${target_jdk}\.[0-9.]+\+[0-9]+-tem$" \
+      | grep -P "^\Q${target_jdk}\E\..*-tem$" \
       | sort -V \
       | tail -n 1
   )" || return 1
@@ -103,9 +103,7 @@ done < "${REPOSITORY_ROOT}/.sdkmanrc"
 cat > "${HOME}/.mavenrc" << 'EOF'
 MAVEN_OPTS="${MAVEN_OPTS:-} -Daether.transport.apache.useSystemProperties=true"
 EOF
-shopt -s nullglob
 for jdk in "${SDKMAN_CANDIDATES_DIR}"/java/*/; do
-  [ ! -L "${jdk%/}" ] || continue
   "${jdk}bin/keytool" -delete -cacerts -storepass changeit \
     -alias docker-sandboxes-proxy-ca > /dev/null 2>&1 || true
   if ! "${jdk}bin/keytool" -importcert -cacerts -storepass changeit -noprompt \
@@ -121,8 +119,7 @@ git config --global --replace-all url.https://github.com/.insteadOf \
 git config --global --replace-all url.https://github.com/.insteadOf \
   ssh://git@github.com/ '^ssh://git@github\.com/$'
 
-# Makes SDKMAN! available to the agent's shells, including non-interactive
-# ones.
+# All of the agent's shells, including non-interactive ones, load this file.
 if ! grep -Fqx "${SDKMAN_INIT_LINE}" /etc/sandbox-persistent.sh; then
   printf '\n%s\n' "${SDKMAN_INIT_LINE}" >> /etc/sandbox-persistent.sh
 fi

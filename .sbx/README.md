@@ -38,18 +38,19 @@ git clone https://github.com/PicnicSupermarket/error-prone-support.git error-pro
 
 ## Usage
 
-- `sbx env run --detach sbxenv.yaml` creates or restarts the sandbox, and keeps
-  it running while no one is attached. Before it changes anything on the host,
-  it shows a plan and asks for approval. Read the plan: an environment file can
-  declare host commands, mounts and credential bindings.
-- `sbx env run sbxenv.yaml` attaches to the agent's `tmux` session, and starts
-  the agent if it is not running.
+- `sbx env run --detach sbxenv.yaml` creates the sandbox if it does not exist,
+  and starts it if it is stopped, without starting the agent. Before it changes
+  anything on the host, it shows a plan and asks for approval. Read the plan:
+  an environment file can declare host commands, mounts and credential
+  bindings.
+- `sbx env run sbxenv.yaml` does the same, then attaches to the agent's `tmux`
+  session, and starts the agent if it is not running.
 - `Ctrl-b d` detaches; the agent keeps working.
-- `sbx stop <name>` stops the sandbox, which is named after the clone's
-  directory, such as `pi-error-prone-support-sandbox`. After the next start,
-  Pi's `/resume` command reopens earlier sessions.
-- `sbx env rm sbxenv.yaml` removes a stopped sandbox, including any work you
-  did not fetch.
+- `sbx stop <name>` stops the sandbox, which `sbx` names after the agent and
+  the clone's directory: `pi-error-prone-support-sandbox` for the clone above.
+  After the next start, Pi's `/resume` command reopens earlier sessions.
+- `sbx env rm sbxenv.yaml` removes a stopped sandbox, including the agent's
+  clone inside it, so commits that you did not fetch are lost.
 
 Pass the same files to every `sbx env` command. `sbx` applies kits only when
 it creates the sandbox, but `cmd` and `env` on every run.
@@ -72,7 +73,10 @@ kits:
   - ./kits/hyai
 env:
   HYAI_BASE_URL: https://<router-host>/v1
-cmd: [sh, -c, 'hyai update; pi update --extensions; exec hyai run pi']
+cmd:
+  - sh
+  - -c
+  - hyai update; pi update --all; exec hyai run pi
 ```
 
 And `~/.config/sbx/kits/hyai/hyai.yaml`:
@@ -87,9 +91,12 @@ capabilities:
   - type: com.docker.sandbox/network-policy@1
     config:
       install:
-        allow: [hostyourai.com:443]
+        allow:
+          - hostyourai.com:443
       runtime:
-        allow: [hostyourai.com:443, <router-host>:443]
+        allow:
+          - hostyourai.com:443
+          - <router-host>:443
   - type: com.docker.sandbox/lifecycle@1
     config:
       install:
@@ -97,7 +104,8 @@ capabilities:
             npm install -g --allow-remote=root https://hostyourai.com/cli/hyai-code-latest.tgz
             && pi install npm:pi-diff-review
           user: agent
-          env: [NPM_CONFIG_PREFIX]
+          env:
+            - NPM_CONFIG_PREFIX
           description: Install hyai and pi-diff-review
 ```
 
@@ -134,18 +142,8 @@ clone; the agent can then fetch it from `/run/sandbox/source`.
 
 To review the agent's commits, run `git fetch --no-tags sandbox-<name>` on the
 host while the sandbox runs, and inspect the result as diffs. Do not check out
-the branch in an IDE or run Maven on it before review: both execute code from
-the repository. Pay particular attention to changes to:
-
-- `sbxenv.yaml` and `.sbx/`.
-- `.mvn/` and the build plugins in `pom.xml` files.
-- `.github/`, `*.sh` and `.renovaterc.json`.
-- Agent instruction and skill files.
-
-Never start a sandbox from a checkout of the agent's commits, because their
-`sbxenv.yaml` and `.sbx/` can declare host commands. To verify the agent's
-test results independently, have a sandbox started from reviewed `master`
-fetch and build them.
+the branch in an IDE, run Maven on it, or derive a sandbox from it before
+review.
 
 [agents-md]: ../AGENTS.md
 [docker-sandboxes]: https://docs.docker.com/ai/sandboxes/

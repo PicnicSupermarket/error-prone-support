@@ -59,10 +59,12 @@ capabilities:
           description: Install zip, which the SDKMAN! installer requires
         - command: '"${WORKSPACE_DIR}/.sbx/toolchain/setup.sh"'
           user: agent
-          env: [WORKSPACE_DIR]
+          env:
+            - WORKSPACE_DIR
           description: Install the toolchain
       startup:
         - command: '"${WORKSPACE_DIR}/.sbx/toolchain/setup.sh"'
           user: agent
-          env: [WORKSPACE_DIR]
+          env:
+            - WORKSPACE_DIR
           description: Update the toolchain to the checked-out versions
