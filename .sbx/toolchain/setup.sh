@@ -46,7 +46,7 @@ function install_target_jdk() {
   id="$(
     curl -fsS "${SDKMAN_CANDIDATES_API}/candidates/java/${SDKMAN_PLATFORM}/versions/all" \
       | tr ',' '\n' \
-      | grep -P "^\Q${target_jdk}\E\..*-tem$" \
+      | grep -P "^\Q${target_jdk}\E(?!\d).*-tem$" \
       | sort -V \
       | tail -n 1
   )" || return 1
