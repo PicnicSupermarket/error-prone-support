@@ -57,7 +57,8 @@ it creates the sandbox, but `cmd` and `env` on every run.
 
 Pi copies text, such as with its `/copy` command or a mouse selection, through
 your terminal. This requires a terminal that supports OSC 52 clipboard writes;
-some terminals ask you to allow them first.
+some terminals ask you to allow them first. While you are attached, this also
+lets anything in the sandbox replace your clipboard's contents without notice.
 
 Pi needs a model provider. Store a key for a provider that `sbx` supports,
 such as with `sbx secret set anthropic`, or configure one as described below.
