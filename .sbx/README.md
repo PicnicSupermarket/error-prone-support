@@ -52,15 +52,15 @@ git clone https://github.com/PicnicSupermarket/error-prone-support.git error-pro
   the clone's directory: `pi-error-prone-support-sandbox` for the clone above.
   After the next start, Pi's `/resume` command reopens earlier sessions.
 - `sbx env rm sbxenv.yaml` removes a stopped sandbox, including the agent's
-  clone inside it, so commits that you did not fetch are lost.
+  clone inside it, so commits that were not fetched are lost.
 
 Pass the same files to every `sbx env` command. `sbx` applies kits only when
 it creates the sandbox, but `cmd` and `env` on every run.
 
 Pi copies text, such as with its `/copy` command or a mouse selection, through
-your terminal. This requires a terminal that supports OSC 52 clipboard writes;
-some terminals ask you to allow them first. While you are attached, this also
-lets anything in the sandbox replace your clipboard's contents without notice.
+the terminal. This requires a terminal that supports OSC 52 clipboard writes;
+some terminals ask the user to allow them first. While attached, anything in the
+sandbox can also replace the clipboard's contents without notice.
 
 Pi needs a model provider. Store a key for a provider that `sbx` supports,
 such as with `sbx secret set anthropic`, or configure one as described below.

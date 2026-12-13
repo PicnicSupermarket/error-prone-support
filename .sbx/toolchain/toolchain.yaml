@@ -17,9 +17,9 @@ capabilities:
         `.sbx/toolchain/setup.sh` to install the versions they require.
 
         The sandbox only allows network access to known hosts. If a blocked
-        host, a missing tool or another limitation of the sandbox gets in your
-        way, a reasonable workaround is fine, but do tell the user what you
-        would ideally need and why, so that they can extend the sandbox.
+        host, a missing tool or another limitation of the sandbox is in the
+        way, a reasonable workaround is fine, but do tell the user what would
+        ideally be needed and why, so that they can extend the sandbox.
   - type: com.docker.sandbox/network-policy@1
     config:
       install:

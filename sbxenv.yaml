@@ -1,5 +1,5 @@
-# A Docker Sandboxes environment for running an agent on this repository. See
-# `.sbx/README.md`.
+# Defines a Docker Sandboxes environment that runs an agent on this repository.
+# See `.sbx/README.md`.
 schemaVersion: "1"
 agent: pi
 kits:
@@ -9,19 +9,19 @@ workspace:
   path: .
   clone: true
 # Lets the sandbox use the optional GitHub Packages token of
-# `.sbx/toolchain/toolchain.yaml`, if you stored one.
+# `.sbx/toolchain/toolchain.yaml`, if one was stored.
 bindings:
   github-package-download-token:
     apiKey:
       domains:
         - maven.pkg.github.com
-# Sandboxed processes cannot write the host clipboard, so Pi copies text through
-# the terminal instead, using OSC 52 escape sequences.
+# Makes Pi copy text through the terminal, using OSC 52 escape sequences, as
+# sandboxed processes cannot write the host clipboard.
 env:
   PI_CLIPBOARD_OSC52: "1"
-# Runs the agent in a tmux session, so that it keeps working after you detach.
-# Extended keys let it receive modified keys such as Shift+Enter, and
-# `set-clipboard` lets its OSC 52 sequences reach your terminal.
+# Runs the agent in a tmux session, so that it keeps working after detaching.
+# Enables extended keys, so that the agent receives modified keys such as
+# Shift+Enter, and `set-clipboard`, so that OSC 52 sequences reach the terminal.
 entrypoint:
   - tmux
   - set
