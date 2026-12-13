@@ -46,8 +46,6 @@ git clone https://github.com/PicnicSupermarket/error-prone-support.git error-pro
 - `sbx env run sbxenv.yaml` does the same, then attaches to the agent's `tmux`
   session, and starts the agent if it is not running.
 - `Ctrl-b d` detaches; the agent keeps working.
-- `sbx exec pi-error-prone-support-sandbox pkill -CONT -x pi` restores Pi's
-  screen after `Ctrl-z`, which hides it but does not stop it.
 - `sbx stop <name>` stops the sandbox, which `sbx` names after the agent and
   the clone's directory: `pi-error-prone-support-sandbox` for the clone above.
   After the next start, Pi's `/resume` command reopens earlier sessions.

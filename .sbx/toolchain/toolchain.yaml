@@ -57,6 +57,12 @@ capabilities:
             && apt-get install -y --no-install-recommends zip
           user: root
           description: Install zip, which the SDKMAN! installer requires
+        # Without a shell to resume it, Ctrl-z would only hide Pi's screen.
+        - command: >-
+            mkdir -p "${HOME}/.pi/agent"
+            && echo '{"app.suspend": []}' > "${HOME}/.pi/agent/keybindings.json"
+          user: agent
+          description: Disable Pi's Ctrl-z suspend key
         - command: '"${WORKSPACE_DIR}/.sbx/toolchain/setup.sh"'
           user: agent
           env:
