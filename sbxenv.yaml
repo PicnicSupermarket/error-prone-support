@@ -15,8 +15,13 @@ bindings:
     apiKey:
       domains:
         - maven.pkg.github.com
+# Sandboxed processes cannot write the host clipboard, so Pi copies text through
+# the terminal instead, using OSC 52 escape sequences.
+env:
+  PI_CLIPBOARD_OSC52: "1"
 # Runs the agent in a tmux session, so that it keeps working after you detach.
-# Extended keys let it receive modified keys such as Shift+Enter.
+# Extended keys let it receive modified keys such as Shift+Enter, and
+# `set-clipboard` lets its OSC 52 sequences reach your terminal.
 entrypoint:
   - tmux
   - set
@@ -26,6 +31,10 @@ entrypoint:
   - set
   - extended-keys-format
   - csi-u
+  - ";"
+  - set
+  - set-clipboard
+  - "on"
   - ";"
   - new-session
   - -A

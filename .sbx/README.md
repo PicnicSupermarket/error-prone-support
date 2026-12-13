@@ -55,6 +55,10 @@ git clone https://github.com/PicnicSupermarket/error-prone-support.git error-pro
 Pass the same files to every `sbx env` command. `sbx` applies kits only when
 it creates the sandbox, but `cmd` and `env` on every run.
 
+Pi copies text, such as with its `/copy` command or a mouse selection, through
+your terminal. This requires a terminal that supports OSC 52 clipboard writes;
+some terminals ask you to allow them first.
+
 Pi needs a model provider. Store a key for a provider that `sbx` supports,
 such as with `sbx secret set anthropic`, or configure one as described below.
 Do not use Pi's `/login` command: it stores the credential inside the sandbox.
