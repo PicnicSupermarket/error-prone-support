@@ -17,6 +17,8 @@ import com.google.errorprone.CodeTransformer;
 import com.google.errorprone.CompositeCodeTransformer;
 import com.google.errorprone.DescriptionListener;
 import com.google.errorprone.ErrorProneOptions;
+import com.google.errorprone.ErrorProneOptions.SeverityOverride;
+import com.google.errorprone.ErrorProneOptions.SeverityOverride.BulkOverride;
 import com.google.errorprone.matchers.Description;
 import com.sun.source.util.TreePath;
 import com.sun.tools.javac.util.Context;
@@ -126,9 +128,12 @@ public record AnnotatedCompositeCodeTransformer(
   }
 
   private static SeverityLevel overrideSeverity(SeverityLevel severity, Context context) {
-    ErrorProneOptions options = context.get(ErrorProneOptions.class);
-    SeverityLevel minSeverity = options.isSuggestionsAsWarnings() ? WARNING : SUGGESTION;
-    SeverityLevel maxSeverity = options.isDropErrorsToWarnings() ? WARNING : ERROR;
+    ImmutableList<SeverityOverride> severityOverrides =
+        context.get(ErrorProneOptions.class).severityOverrides();
+    SeverityLevel minSeverity =
+        severityOverrides.contains(BulkOverride.ALL_SUGGESTIONS_AS_WARNINGS) ? WARNING : SUGGESTION;
+    SeverityLevel maxSeverity =
+        severityOverrides.contains(BulkOverride.ALL_ERRORS_AS_WARNINGS) ? WARNING : ERROR;
 
     return Comparators.max(Comparators.min(severity, minSeverity), maxSeverity);
   }

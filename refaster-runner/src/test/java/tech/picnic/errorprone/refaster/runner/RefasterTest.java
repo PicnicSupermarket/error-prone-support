@@ -78,9 +78,15 @@ final class RefasterTest {
     return Stream.of(
         arguments(
             ImmutableList.of(), ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
+        arguments(
+            ImmutableList.of("-XepIgnoreUnknownCheckNames", "-Xep:Other:ERROR"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
         arguments(ImmutableList.of("-Xep:Refaster:OFF"), ImmutableList.of()),
         arguments(
             ImmutableList.of("-Xep:Refaster:DEFAULT"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:ERROR", "-Xep:Refaster:DEFAULT"),
             ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
         arguments(
             ImmutableList.of("-Xep:Refaster:WARN"),
@@ -101,6 +107,9 @@ final class RefasterTest {
         arguments(
             ImmutableList.of("-Xep:Refaster:ERROR", "-XepAllErrorsAsWarnings"),
             ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
+            ImmutableList.of("-XepAllErrorsAsWarnings", "-Xep:Refaster:ERROR"),
+            ImmutableList.of(ERROR, ERROR, ERROR, ERROR)),
         arguments(
             ImmutableList.of("-XepAllSuggestionsAsWarnings"),
             ImmutableList.of(WARNING, WARNING, ERROR, WARNING)),
@@ -134,7 +143,11 @@ final class RefasterTest {
         arguments(
             ImmutableList.of(
                 "-Xep:Refaster:ERROR", "-XepAllErrorsAsWarnings", "-XepAllSuggestionsAsWarnings"),
-            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)));
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:ERROR", "-XepDisableAllChecks", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)));
   }
 
   /**

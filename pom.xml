@@ -193,9 +193,10 @@
         one place. We use these to keep dependencies in sync. Version numbers
         that need to be referenced only once should *not* be listed here. -->
         <version.auto-service>1.1.1</version.auto-service>
+        <version.commonmark>0.33.0</version.commonmark>
         <version.error-prone>${version.error-prone-orig}</version.error-prone>
         <version.error-prone-fork>${version.error-prone-orig}-picnic-1</version.error-prone-fork>
-        <version.error-prone-orig>2.53.0</version.error-prone-orig>
+        <version.error-prone-orig>2.54.0</version.error-prone-orig>
         <version.google-java-format>2.0.0</version.google-java-format>
         <version.jdk>21</version.jdk>
         <version.maven>3.10.2</version.maven>
@@ -429,6 +430,16 @@
                 <version>3.27.7</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.commonmark</groupId>
+                <artifactId>commonmark</artifactId>
+                <version>${version.commonmark}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.commonmark</groupId>
+                <artifactId>commonmark-ext-gfm-tables</artifactId>
+                <version>${version.commonmark}</version>
             </dependency>
             <dependency>
                 <groupId>org.hamcrest</groupId>

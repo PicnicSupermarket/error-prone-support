@@ -35,9 +35,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
 import tech.picnic.errorprone.refaster.annotation.Severity;
 
-// XXX: Test the `ErrorProneOptions`-based severity override logic. (Right now that logic is tested
-// through `RefasterTest`, but ideally it is covered by tests in this class, closer to the code that
-// implements the relevant logic.) See the comment in `#context()` below.
 final class AnnotatedCompositeCodeTransformerTest {
   private static final ErrorPronePosition DUMMY_POSITION = mock();
   private static final Fix DUMMY_FIX = mock();
@@ -105,7 +102,21 @@ final class AnnotatedCompositeCodeTransformerTest {
                         + SIMPLE_CLASS_NAME
                         + "/SomeInnerClass.NestedEvenDeeper"),
                 SUGGESTION,
-                "Overriding description")));
+                "Overriding description")),
+        arguments(
+            context("-XepAllErrorsAsWarnings"),
+            DEFAULT_PACKAGE,
+            SIMPLE_CLASS_NAME,
+            ImmutableSet.of(new SeverityAnnotation(ERROR)),
+            ImmutableSet.of(),
+            description(SIMPLE_CLASS_NAME, Optional.empty(), WARNING, "Refactoring opportunity")),
+        arguments(
+            context("-XepAllSuggestionsAsWarnings"),
+            DEFAULT_PACKAGE,
+            SIMPLE_CLASS_NAME,
+            ImmutableSet.of(),
+            ImmutableSet.of(),
+            description(SIMPLE_CLASS_NAME, Optional.empty(), WARNING, "Refactoring opportunity")));
   }
 
   @MethodSource("applyTestCases")
@@ -129,6 +140,7 @@ final class AnnotatedCompositeCodeTransformerTest {
     codeTransformer.apply(DUMMY_PATH, context, collected::add);
     assertThat(collected)
         .satisfiesExactly(actual -> {
+          assertThat(actual.severity()).isEqualTo(expectedDescription.severity());
           assertThat(actual.position).isEqualTo(expectedDescription.position);
           assertThat(actual.checkName).isEqualTo(expectedDescription.checkName);
           assertThat(actual.fixes).containsExactlyElementsOf(expectedDescription.fixes);
@@ -178,11 +190,9 @@ final class AnnotatedCompositeCodeTransformerTest {
         .build();
   }
 
-  private static Context context() {
-    // XXX: Use `ErrorProneOptions#processArgs` to test the
-    // `AnnotatedCompositeCodeTransformer#overrideSeverity` logic.
+  private static Context context(String... arguments) {
     Context context = mock();
-    when(context.get(ErrorProneOptions.class)).thenReturn(ErrorProneOptions.empty());
+    when(context.get(ErrorProneOptions.class)).thenReturn(ErrorProneOptions.processArgs(arguments));
     return context;
   }
 

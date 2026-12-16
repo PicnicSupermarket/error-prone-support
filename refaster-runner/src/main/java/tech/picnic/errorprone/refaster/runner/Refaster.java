@@ -3,9 +3,7 @@ package tech.picnic.errorprone.refaster.runner;
 import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.collect.ImmutableRangeSet.toImmutableRangeSet;
 import static com.google.errorprone.BugPattern.LinkType.NONE;
-import static com.google.errorprone.BugPattern.SeverityLevel.ERROR;
 import static com.google.errorprone.BugPattern.SeverityLevel.SUGGESTION;
-import static com.google.errorprone.BugPattern.SeverityLevel.WARNING;
 import static com.google.errorprone.BugPattern.StandardTags.SIMPLIFICATION;
 import static java.util.function.Predicate.not;
 
@@ -24,6 +22,8 @@ import com.google.errorprone.CodeTransformer;
 import com.google.errorprone.CompositeCodeTransformer;
 import com.google.errorprone.ErrorProneFlags;
 import com.google.errorprone.ErrorProneOptions.Severity;
+import com.google.errorprone.ErrorProneOptions.SeverityOverride.BulkOverride;
+import com.google.errorprone.ErrorProneOptions.SeverityOverride.CheckSeverity;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.bugpatterns.BugChecker;
@@ -128,18 +128,24 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
     }
   }
 
+  /**
+   * Returns this bug checker's severity, if explicitly configured.
+   *
+   * <p>The severity is explicitly configured if the last {@code -Xep:Refaster:<severity>} flag
+   * specifies a severity other than {@code DEFAULT}, and is not followed by {@code
+   * -XepDisableAllChecks}. Error Prone itself accounts for any other bulk severity flags.
+   */
   private Optional<SeverityLevel> getSeverityOverride(VisitorState state) {
-    return Optional.ofNullable(state.errorProneOptions().getSeverityMap().get(canonicalName()))
-        .flatMap(Refaster::toSeverityLevel);
-  }
-
-  private static Optional<SeverityLevel> toSeverityLevel(Severity severity) {
-    return switch (severity) {
-      case DEFAULT -> Optional.empty();
-      case WARN -> Optional.of(WARNING);
-      case ERROR -> Optional.of(ERROR);
-      default -> throw new IllegalStateException("Unsupported severity='%s'".formatted(severity));
-    };
+    return state.errorProneOptions().severityOverrides().reverse().stream()
+        .filter(override ->
+            override == BulkOverride.DISABLE_ALL_CHECKS
+                || (override instanceof CheckSeverity checkSeverity
+                    && checkSeverity.checkName().equals(canonicalName())))
+        .findFirst()
+        .filter(override ->
+            override instanceof CheckSeverity checkSeverity
+                && checkSeverity.severity() != Severity.DEFAULT)
+        .map(override -> state.severityMap().get(canonicalName()));
   }
 
   /**
