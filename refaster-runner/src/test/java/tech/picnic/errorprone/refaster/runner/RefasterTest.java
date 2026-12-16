@@ -102,6 +102,9 @@ final class RefasterTest {
             ImmutableList.of("-Xep:Refaster:DEFAULT", "-XepAllErrorsAsWarnings"),
             ImmutableList.of(defaultSeverity, WARNING, WARNING, SUGGESTION)),
         arguments(
+            ImmutableList.of("-XepAllErrorsAsWarnings", "-Xep:Refaster:DEFAULT"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
+        arguments(
             ImmutableList.of("-Xep:Refaster:WARN", "-XepAllErrorsAsWarnings"),
             ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
         arguments(
@@ -119,6 +122,9 @@ final class RefasterTest {
         arguments(
             ImmutableList.of("-Xep:Refaster:DEFAULT", "-XepAllSuggestionsAsWarnings"),
             ImmutableList.of(WARNING, WARNING, ERROR, WARNING)),
+        arguments(
+            ImmutableList.of("-XepAllSuggestionsAsWarnings", "-Xep:Refaster:DEFAULT"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
         arguments(
             ImmutableList.of("-Xep:Refaster:WARN", "-XepAllSuggestionsAsWarnings"),
             ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
@@ -145,9 +151,113 @@ final class RefasterTest {
                 "-Xep:Refaster:ERROR", "-XepAllErrorsAsWarnings", "-XepAllSuggestionsAsWarnings"),
             ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
         arguments(
+            ImmutableList.of("-XepDisableAllWarnings"),
+            ImmutableList.of(defaultSeverity, ERROR, SUGGESTION)),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:OFF", "-XepDisableAllWarnings"), ImmutableList.of()),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:DEFAULT", "-XepDisableAllWarnings"),
+            ImmutableList.of(defaultSeverity, ERROR, SUGGESTION)),
+        arguments(
+            ImmutableList.of("-XepDisableAllWarnings", "-Xep:Refaster:DEFAULT"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:WARN", "-XepDisableAllWarnings"), ImmutableList.of()),
+        arguments(
+            ImmutableList.of("-XepDisableAllWarnings", "-Xep:Refaster:WARN"),
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:ERROR", "-XepDisableAllWarnings"),
+            ImmutableList.of(ERROR, ERROR, ERROR, ERROR)),
+        arguments(
+            ImmutableList.of("-XepDisableAllWarnings", "-Xep:Refaster:ERROR"),
+            ImmutableList.of(ERROR, ERROR, ERROR, ERROR)),
+        arguments(
+            ImmutableList.of("-XepAllErrorsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of(defaultSeverity, SUGGESTION)),
+        arguments(
+            ImmutableList.of("-XepDisableAllWarnings", "-XepAllErrorsAsWarnings"),
+            ImmutableList.of(defaultSeverity, WARNING, SUGGESTION)),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:OFF", "-XepAllErrorsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of()),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:DEFAULT", "-XepAllErrorsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of(defaultSeverity, SUGGESTION)),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:WARN", "-XepAllErrorsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of()),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:ERROR", "-XepAllErrorsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of()),
+        // XXX: Ideally `ERROR`-level Refaster rules are still reported here, but Error Prone
+        // disables the `Refaster` check altogether, as `-XepAllSuggestionsAsWarnings` first raises
+        // its severity to `WARNING`.
+        arguments(
+            ImmutableList.of("-XepAllSuggestionsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of()),
+        arguments(
+            ImmutableList.of("-XepDisableAllWarnings", "-XepAllSuggestionsAsWarnings"),
+            ImmutableList.of(WARNING, ERROR, WARNING)),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:OFF", "-XepAllSuggestionsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of()),
+        // XXX: As above, ideally `ERROR`-level Refaster rules are still reported here.
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:DEFAULT", "-XepAllSuggestionsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of()),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:WARN", "-XepAllSuggestionsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of()),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:ERROR", "-XepAllSuggestionsAsWarnings", "-XepDisableAllWarnings"),
+            ImmutableList.of(ERROR, ERROR, ERROR, ERROR)),
+        arguments(
+            ImmutableList.of("-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:OFF", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:DEFAULT", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:WARN", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
+            ImmutableList.of("-Xep:Refaster:ERROR", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(ERROR, ERROR, ERROR, ERROR)),
+        arguments(
+            ImmutableList.of("-XepDisableAllChecks", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:OFF", "-XepDisableAllChecks", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:DEFAULT", "-XepDisableAllChecks", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
+            ImmutableList.of(
+                "-XepDisableAllChecks", "-XepAllDisabledChecksAsWarnings", "-Xep:Refaster:DEFAULT"),
+            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)),
+        arguments(
+            ImmutableList.of(
+                "-Xep:Refaster:WARN", "-XepDisableAllChecks", "-XepAllDisabledChecksAsWarnings"),
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)),
+        arguments(
             ImmutableList.of(
                 "-Xep:Refaster:ERROR", "-XepDisableAllChecks", "-XepAllDisabledChecksAsWarnings"),
-            ImmutableList.of(defaultSeverity, WARNING, ERROR, SUGGESTION)));
+            ImmutableList.of(WARNING, WARNING, WARNING, WARNING)));
   }
 
   /**
@@ -223,6 +333,7 @@ final class RefasterTest {
             "    boolean b2 = \"bar\".toCharArray().length == 1;",
             "    boolean b3 = \"baz\".toCharArray().length == 2;",
             "    boolean b4 = \"qux\".toCharArray().length == 3;",
+            "    boolean b5 = !(\"quux\".toCharArray().length == 0);",
             "  }",
             "}")
         .addOutputLines(
@@ -233,6 +344,7 @@ final class RefasterTest {
             "    boolean b2 = \"bar\".length() == 1;",
             "    boolean b3 = \"baz\".length() == 2;",
             "    boolean b4 = \"qux\".length() == 3;",
+            "    boolean b5 = !\"quux\".isEmpty();",
             "  }",
             "}")
         .doTest();
@@ -261,6 +373,31 @@ final class RefasterTest {
             "    boolean b2 = \"bar\".toCharArray().length == 1;",
             "    boolean b3 = \"baz\".length() == 2;",
             "    boolean b4 = \"qux\".toCharArray().length == 3;",
+            "  }",
+            "}")
+        .doTest();
+  }
+
+  /**
+   * Verifies that matches of disabled Refaster rules do not prevent overlapping matches of enabled
+   * rules from being applied.
+   */
+  @Test
+  void severityRestrictedReplacement() {
+    BugCheckerRefactoringTestHelper.newInstance(Refaster.class, getClass())
+        .setArgs("-XepDisableAllWarnings")
+        .addInputLines(
+            "A.java",
+            "class A {",
+            "  void m() {",
+            "    boolean b = !(\"foo\".toCharArray().length == 0);",
+            "  }",
+            "}")
+        .addOutputLines(
+            "A.java",
+            "class A {",
+            "  void m() {",
+            "    boolean b = !(\"foo\".isEmpty());",
             "  }",
             "}")
         .doTest();

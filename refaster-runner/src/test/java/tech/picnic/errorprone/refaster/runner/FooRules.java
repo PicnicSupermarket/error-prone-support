@@ -43,6 +43,24 @@ final class FooRules {
     }
   }
 
+  /**
+   * A simple rule for testing purposes, matching expressions that enclose those matched by {@link
+   * StringOfSizeZeroRule}, but having a different severity.
+   */
+  @Severity(WARNING)
+  static final class StringOfSizeNonZeroRule {
+    @BeforeTemplate
+    @SuppressWarnings("NotEqualTo" /* Matches must enclose those of `StringOfSizeZeroRule`. */)
+    boolean before(String str) {
+      return !(str.toCharArray().length == 0);
+    }
+
+    @AfterTemplate
+    boolean after(String str) {
+      return !str.isEmpty();
+    }
+  }
+
   /** A simple rule for testing purposes, having several custom annotations. */
   @Description("A custom description about matching single-char strings")
   @OnlineDocumentation

@@ -18,7 +18,6 @@ import com.google.common.collect.Maps;
 import com.google.errorprone.BugPattern.SeverityLevel;
 import com.google.errorprone.CodeTransformer;
 import com.google.errorprone.DescriptionListener;
-import com.google.errorprone.ErrorProneOptions;
 import com.google.errorprone.fixes.ErrorPronePosition;
 import com.google.errorprone.fixes.Fix;
 import com.google.errorprone.matchers.Description;
@@ -39,15 +38,15 @@ final class AnnotatedCompositeCodeTransformerTest {
   private static final ErrorPronePosition DUMMY_POSITION = mock();
   private static final Fix DUMMY_FIX = mock();
   private static final TreePath DUMMY_PATH = mock();
+  private static final Context DUMMY_CONTEXT = mock();
   private static final String DEFAULT_PACKAGE = "";
   private static final String CUSTOM_PACKAGE = "com.example";
   private static final String SIMPLE_CLASS_NAME = "MyRefasterRule";
 
   private static Stream<Arguments> applyTestCases() {
-    /* { context, packageName, ruleName, compositeAnnotations, delegateAnnotations, expectedDescription } */
+    /* { packageName, ruleName, compositeAnnotations, delegateAnnotations, expectedDescription } */
     return Stream.of(
         arguments(
-            context(),
             DEFAULT_PACKAGE,
             SIMPLE_CLASS_NAME,
             ImmutableSet.of(),
@@ -55,7 +54,6 @@ final class AnnotatedCompositeCodeTransformerTest {
             description(
                 SIMPLE_CLASS_NAME, Optional.empty(), SUGGESTION, "Refactoring opportunity")),
         arguments(
-            context(),
             CUSTOM_PACKAGE,
             CUSTOM_PACKAGE + '.' + SIMPLE_CLASS_NAME,
             ImmutableSet.of(
@@ -69,7 +67,6 @@ final class AnnotatedCompositeCodeTransformerTest {
                 ERROR,
                 "Composite description")),
         arguments(
-            context(),
             DEFAULT_PACKAGE,
             SIMPLE_CLASS_NAME,
             ImmutableSet.of(),
@@ -83,7 +80,6 @@ final class AnnotatedCompositeCodeTransformerTest {
                 WARNING,
                 "Rule description")),
         arguments(
-            context(),
             CUSTOM_PACKAGE,
             CUSTOM_PACKAGE + '.' + SIMPLE_CLASS_NAME + ".SomeInnerClass.NestedEvenDeeper",
             ImmutableSet.of(
@@ -102,27 +98,12 @@ final class AnnotatedCompositeCodeTransformerTest {
                         + SIMPLE_CLASS_NAME
                         + "/SomeInnerClass.NestedEvenDeeper"),
                 SUGGESTION,
-                "Overriding description")),
-        arguments(
-            context("-XepAllErrorsAsWarnings"),
-            DEFAULT_PACKAGE,
-            SIMPLE_CLASS_NAME,
-            ImmutableSet.of(new SeverityAnnotation(ERROR)),
-            ImmutableSet.of(),
-            description(SIMPLE_CLASS_NAME, Optional.empty(), WARNING, "Refactoring opportunity")),
-        arguments(
-            context("-XepAllSuggestionsAsWarnings"),
-            DEFAULT_PACKAGE,
-            SIMPLE_CLASS_NAME,
-            ImmutableSet.of(),
-            ImmutableSet.of(),
-            description(SIMPLE_CLASS_NAME, Optional.empty(), WARNING, "Refactoring opportunity")));
+                "Overriding description")));
   }
 
   @MethodSource("applyTestCases")
   @ParameterizedTest
   void apply(
-      Context context,
       String packageName,
       String ruleName,
       ImmutableSet<? extends Annotation> compositeAnnotations,
@@ -132,12 +113,11 @@ final class AnnotatedCompositeCodeTransformerTest {
         new AnnotatedCompositeCodeTransformer(
             packageName,
             ImmutableList.of(
-                delegateCodeTransformer(
-                    delegateAnnotations, context, refasterDescription(ruleName))),
+                delegateCodeTransformer(delegateAnnotations, refasterDescription(ruleName))),
             indexAnnotations(compositeAnnotations));
 
     List<Description> collected = new ArrayList<>();
-    codeTransformer.apply(DUMMY_PATH, context, collected::add);
+    codeTransformer.apply(DUMMY_PATH, DUMMY_CONTEXT, collected::add);
     assertThat(collected)
         .satisfiesExactly(actual -> {
           assertThat(actual.severity()).isEqualTo(expectedDescription.severity());
@@ -156,9 +136,7 @@ final class AnnotatedCompositeCodeTransformerTest {
   }
 
   private static CodeTransformer delegateCodeTransformer(
-      ImmutableSet<? extends Annotation> annotations,
-      Context expectedContext,
-      Description returnedDescription) {
+      ImmutableSet<? extends Annotation> annotations, Description returnedDescription) {
     CodeTransformer codeTransformer = mock();
 
     when(codeTransformer.annotations()).thenReturn(indexAnnotations(annotations));
@@ -168,7 +146,7 @@ final class AnnotatedCompositeCodeTransformerTest {
               return null;
             })
         .when(codeTransformer)
-        .apply(eq(DUMMY_PATH), eq(expectedContext), notNull());
+        .apply(eq(DUMMY_PATH), eq(DUMMY_CONTEXT), notNull());
 
     return codeTransformer;
   }
@@ -188,12 +166,6 @@ final class AnnotatedCompositeCodeTransformerTest {
         .overrideSeverity(severityLevel)
         .addFix(DUMMY_FIX)
         .build();
-  }
-
-  private static Context context(String... arguments) {
-    Context context = mock();
-    when(context.get(ErrorProneOptions.class)).thenReturn(ErrorProneOptions.processArgs(arguments));
-    return context;
   }
 
   private record DescriptionAnnotation(String value, Class<? extends Annotation> annotationType)
