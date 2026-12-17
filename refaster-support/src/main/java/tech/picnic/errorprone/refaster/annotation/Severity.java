@@ -9,9 +9,18 @@ import java.lang.annotation.Target;
 /**
  * Describes the severity of a Refaster rule or group of Refaster rules.
  *
- * <p>The default severity is the severity assigned to the {@code Refaster} bug checker, which may
- * be controlled explicitly by running Error Prone with e.g. {@code -Xep:Refaster:WARN}. Annotations
- * on nested classes override the severity associated with any enclosing class.
+ * <p>In the absence of this annotation, Refaster rules have the default severity of the {@code
+ * Refaster} bug checker. Annotations on nested classes override the severity associated with any
+ * enclosing class.
+ *
+ * <p>Error Prone severity flags apply to each Refaster rule as if it were a separate check with the
+ * annotated severity as its default. So {@code -Xep:Refaster:WARN} overrides the severity of all
+ * Refaster rules, while {@code -XepAllErrorsAsWarnings} affects only {@code ERROR}-level rules.
+ * However, as these flags also apply to the {@code Refaster} bug checker itself, some combinations
+ * disable all Refaster rules at once. For example, {@code -XepAllSuggestionsAsWarnings
+ * -XepDisableAllWarnings} disables even {@code ERROR}-level rules. Likewise, {@code
+ * -XepDisableWarningsInGeneratedCode} disables all Refaster rules in generated code, unless the
+ * {@code Refaster} bug checker itself has severity {@code ERROR}.
  */
 @Retention(RetentionPolicy.SOURCE)
 @Target(ElementType.TYPE)

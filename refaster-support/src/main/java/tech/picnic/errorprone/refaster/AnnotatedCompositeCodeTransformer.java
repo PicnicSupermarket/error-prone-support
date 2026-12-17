@@ -1,14 +1,11 @@
 package tech.picnic.errorprone.refaster;
 
 import static com.google.common.base.Preconditions.checkState;
-import static com.google.errorprone.BugPattern.SeverityLevel.ERROR;
 import static com.google.errorprone.BugPattern.SeverityLevel.SUGGESTION;
-import static com.google.errorprone.BugPattern.SeverityLevel.WARNING;
 import static tech.picnic.errorprone.refaster.annotation.OnlineDocumentation.NESTED_CLASS_URL_PLACEHOLDER;
 import static tech.picnic.errorprone.refaster.annotation.OnlineDocumentation.TOP_LEVEL_CLASS_URL_PLACEHOLDER;
 
 import com.google.common.base.Splitter;
-import com.google.common.collect.Comparators;
 import com.google.common.collect.ImmutableClassToInstanceMap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterators;
@@ -16,7 +13,6 @@ import com.google.errorprone.BugPattern.SeverityLevel;
 import com.google.errorprone.CodeTransformer;
 import com.google.errorprone.CompositeCodeTransformer;
 import com.google.errorprone.DescriptionListener;
-import com.google.errorprone.ErrorProneOptions;
 import com.google.errorprone.matchers.Description;
 import com.sun.source.util.TreePath;
 import com.sun.tools.javac.util.Context;
@@ -54,21 +50,19 @@ public record AnnotatedCompositeCodeTransformer(
       transformer.apply(
           path,
           context,
-          description ->
-              listener.onDescribed(augmentDescription(description, transformer, context)));
+          description -> listener.onDescribed(augmentDescription(description, transformer)));
     }
   }
 
   @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
-  private Description augmentDescription(
-      Description description, CodeTransformer delegate, Context context) {
+  private Description augmentDescription(Description description, CodeTransformer delegate) {
     String shortCheckName = getShortCheckName(description.checkName);
     return Description.builder(
             description.position,
             shortCheckName,
             getLinkPattern(delegate, shortCheckName).orElse(null),
             getDescription(delegate))
-        .overrideSeverity(overrideSeverity(getSeverity(delegate), context))
+        .overrideSeverity(getSeverity(delegate))
         .addAllFixes(description.fixes)
         .build();
   }
@@ -123,13 +117,5 @@ public record AnnotatedCompositeCodeTransformer(
   private static <A extends Annotation> Optional<A> getAnnotationValue(
       CodeTransformer codeTransformer, Class<A> annotation) {
     return Optional.ofNullable(codeTransformer.annotations().getInstance(annotation));
-  }
-
-  private static SeverityLevel overrideSeverity(SeverityLevel severity, Context context) {
-    ErrorProneOptions options = context.get(ErrorProneOptions.class);
-    SeverityLevel minSeverity = options.isSuggestionsAsWarnings() ? WARNING : SUGGESTION;
-    SeverityLevel maxSeverity = options.isDropErrorsToWarnings() ? WARNING : ERROR;
-
-    return Comparators.max(Comparators.min(severity, minSeverity), maxSeverity);
   }
 }
