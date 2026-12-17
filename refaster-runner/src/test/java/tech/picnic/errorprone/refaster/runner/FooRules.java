@@ -50,7 +50,11 @@ final class FooRules {
   @Severity(WARNING)
   static final class StringOfSizeNonZeroRule {
     @BeforeTemplate
-    @SuppressWarnings("NotEqualTo" /* Matches must enclose those of `StringOfSizeZeroRule`. */)
+    @SuppressWarnings({
+      "java:S1940" /* Matches must enclose those of `StringOfSizeZeroRule`. */,
+      "NotEqualTo" /* Matches must enclose those of `StringOfSizeZeroRule`. */,
+      "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
+    })
     boolean before(String str) {
       return !(str.toCharArray().length == 0);
     }
