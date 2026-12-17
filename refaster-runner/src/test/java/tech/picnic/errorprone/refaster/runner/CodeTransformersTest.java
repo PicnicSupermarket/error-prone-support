@@ -15,6 +15,7 @@ final class CodeTransformersTest {
         .containsExactlyInAnyOrder(
             "FooRules$StringOfSizeZeroRule",
             "FooRules$StringOfSizeZeroVerboseRule",
+            "FooRules$StringOfSizeNonZeroRule",
             "FooRules$StringOfSizeOneRule",
             "FooRules$ExtraGrouping$StringOfSizeTwoRule",
             "FooRules$ExtraGrouping$StringOfSizeThreeRule");
