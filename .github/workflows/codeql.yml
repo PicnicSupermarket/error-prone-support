@@ -46,7 +46,7 @@ jobs:
         with:
           java-version: 25.0.5
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
