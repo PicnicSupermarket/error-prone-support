@@ -20,6 +20,7 @@ import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.ModifiersTree;
 import com.sun.source.tree.Tree;
+import com.sun.tools.javac.code.Flags;
 import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.TypeAnnotations.AnnotationType;
 import java.util.Comparator;
@@ -78,6 +79,14 @@ public final class LexicographicalAnnotationListing extends BugChecker
         requireNonNull(
             ASTHelpers.getSymbol(ASTHelpers.findEnclosingNode(state.getPath(), Tree.class)),
             "Cannot find enclosing symbol");
+    if ((symbol.flags() & Flags.MANDATED) != 0) {
+      /*
+       * Skip compiler-mandated declarations, such as compact record constructor parameters, whose
+       * annotations are copied from the record header.
+       */
+      return Description.NO_MATCH;
+    }
+
     Comparator<AnnotationTree> comparator =
         comparing(
                 (AnnotationTree annotation) ->
