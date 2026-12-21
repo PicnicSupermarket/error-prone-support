@@ -115,6 +115,59 @@ jobs:
       pages: write
 ```
 
+## Declare least-privilege cache access
+<!-- check: `cache-mode` is declared at workflow level, unless the workflow must save the cache on a trusted trigger such as `push` -->
+<!-- check: `cache-mode: none` for workflows that do not use the GitHub Actions cache -->
+<!-- check: `cache-mode: read` for workflows that only use caches populated by other workflows -->
+<!-- check: `cache-mode` is never set to `write` or `write-only` -->
+<!-- check: Jobs that may save the cache and install project artifacts remove those artifacts afterwards; other jobs do not -->
+
+Declare [`cache-mode`][cache-mode] at workflow level, overriding it per job
+where needed. Without it, GitHub grants write access to `pull_request` runs and
+to runs with a trusted trigger such as `push` or `schedule`. Entries saved in
+the default branch's scope are restored by all branches, so letting only the
+intended job save them limits the impact of cache poisoning (for example by a
+job that builds third-party code) and ensures that they contain the
+dependencies resolved by that job. It also avoids wasting cache quota.
+
+- Use `none` for workflows that do not use the cache.
+- Use `read` for workflows that only use caches populated by other workflows.
+- Omit `cache-mode` for workflows that must save the cache on a trusted
+  trigger. `cache-mode` does not support expressions, so it cannot vary by
+  trigger.
+- Never declare `write` or `write-only`: this lifts GitHub's read-only default
+  for low-trust triggers such as `issue_comment`, `pull_request_target` and
+  `workflow_run`.
+
+Jobs that may save the cache and install project artifacts into the local Maven
+repository must remove those artifacts afterwards, so that they do not end up
+in the cache. Jobs restricted to `read` access do not need this step.
+
+```yaml
+- name: Remove installed project artifacts
+  run: mvn dependency:purge-local-repository -DmanualInclude='${project.groupId}' -DresolutionFuzziness=groupId
+```
+
+**Do:**
+
+```yaml
+on:
+  pull_request:
+permissions: {}
+cache-mode: read
+```
+
+**Don't:**
+
+```yaml
+on:
+  issue_comment:
+    types: [ created ]
+permissions: {}
+# Lets untrusted pull request code populate the default branch's cache.
+cache-mode: write
+```
+
 ## Use explicit runner versions
 <!-- check: Runner uses explicit version (not `ubuntu-latest`) -->
 
@@ -292,6 +345,16 @@ For workflows that build Java code:
 
 - Use the `s4u/setup-maven-action` for checkout, JDK, and Maven setup in a
   single step.
+- Set `cache-enabled: false` on `s4u/setup-maven-action`, and instead restore
+  the most recent local Maven repository cache entry using
+  `actions/cache/restore` with key `maven-repository-unix-`.
+- Only the `build` job in `build.yml` saves this cache, as it resolves the most
+  complete set of dependencies. Its keys contain `unix` or `windows` (Linux and
+  macOS archives are interchangeable), the ISO week and the `pom.xml` hash, but
+  not the JDK or Maven version. Runs that save the cache fall back only to
+  entries from the same week, bounding how long a poisoned or bloated entry
+  persists; a weekly scheduled run starts each week afresh. Jobs that hold
+  publishing secrets restore exact matches only.
 - Set `MAVEN_ARGS` as an environment variable at the workflow or job level:
   ```yaml
   env:
@@ -333,3 +396,5 @@ branches: [master]
 branches:
   - master
 ```
+
+[cache-mode]: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#controlling-cache-access-with-cache-mode
