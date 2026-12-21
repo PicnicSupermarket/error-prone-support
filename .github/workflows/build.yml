@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: ${{ matrix.os == 'windows-2025' && 30 || 20 }}
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           disable-sudo-and-containers: true
           # XXX: Block mode is not (yet) viable on macOS and Windows. Their
@@ -65,7 +65,7 @@ jobs:
             ${{ matrix.target-jdk }}
             ${{ matrix.build-jdk }}
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
       - name: Build project against vanilla Error Prone, compile Javadoc
         run: mvn install javadoc:jar
       - name: Build project with self-check against Error Prone fork, test using the targeted JDK
@@ -93,7 +93,7 @@ jobs:
     environment: maven-deploy
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -107,7 +107,7 @@ jobs:
         with:
           java-version: 25.0.5
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
       - name: Build and deploy
         env:
           MAVEN_CENTRAL_USER: ${{ secrets.MAVEN_CENTRAL_USER }}

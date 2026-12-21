@@ -4,7 +4,7 @@
 
     <groupId>tech.picnic.error-prone-support</groupId>
     <artifactId>error-prone-support</artifactId>
-    <version>0.31.1-SNAPSHOT</version>
+    <version>0.32.1-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>Picnic :: Error Prone Support</name>
@@ -127,7 +127,7 @@
         <error-prone.self-check-args />
         <!-- The build timestamp is derived from the most recent commit
         timestamp in support of reproducible builds. -->
-        <project.build.outputTimestamp>2026-12-04T20:30:53Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-17T22:28:22Z</project.build.outputTimestamp>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Glob pattern identifying Refaster rule definition files. These
         Java classes don't contain "regular" code, and thus require special
@@ -193,12 +193,13 @@
         one place. We use these to keep dependencies in sync. Version numbers
         that need to be referenced only once should *not* be listed here. -->
         <version.auto-service>1.1.1</version.auto-service>
+        <version.commonmark>0.33.0</version.commonmark>
         <version.error-prone>${version.error-prone-orig}</version.error-prone>
         <version.error-prone-fork>${version.error-prone-orig}-picnic-1</version.error-prone-fork>
-        <version.error-prone-orig>2.53.0</version.error-prone-orig>
+        <version.error-prone-orig>2.54.0</version.error-prone-orig>
         <version.google-java-format>2.0.0</version.google-java-format>
         <version.jdk>21</version.jdk>
-        <version.maven>3.10.2</version.maven>
+        <version.maven>3.10.3</version.maven>
         <version.pitest-git>2.4.1</version.pitest-git>
     </properties>
 
@@ -252,7 +253,7 @@
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
-                <version>2.23.0</version>
+                <version>2.23.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -431,6 +432,16 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
+                <groupId>org.commonmark</groupId>
+                <artifactId>commonmark</artifactId>
+                <version>${version.commonmark}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.commonmark</groupId>
+                <artifactId>commonmark-ext-gfm-tables</artifactId>
+                <version>${version.commonmark}</version>
+            </dependency>
+            <dependency>
                 <groupId>org.hamcrest</groupId>
                 <artifactId>hamcrest-core</artifactId>
                 <version>3.0</version>
@@ -469,7 +480,7 @@
             <dependency>
                 <groupId>org.mongodb</groupId>
                 <artifactId>mongodb-driver-bom</artifactId>
-                <version>5.15.0</version>
+                <version>5.17.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -536,7 +547,7 @@
             <dependency>
                 <groupId>tools.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
-                <version>3.3.0</version>
+                <version>3.3.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -674,7 +685,7 @@
                 <plugin>
                     <groupId>io.github.git-commit-id</groupId>
                     <artifactId>git-commit-id-maven-plugin</artifactId>
-                    <version>10.0.1</version>
+                    <version>10.1.0</version>
                     <configuration>
                         <injectAllReactorProjects>true</injectAllReactorProjects>
                         <runOnlyOnce>true</runOnlyOnce>
@@ -1226,7 +1237,7 @@
                         <dependency>
                             <groupId>org.codehaus.mojo</groupId>
                             <artifactId>extra-enforcer-rules</artifactId>
-                            <version>1.13.0</version>
+                            <version>1.14.0</version>
                         </dependency>
                     </dependencies>
                     <executions>
@@ -1418,7 +1429,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.6.1</version>
+                    <version>3.7.0</version>
                     <configuration>
                         <includes>
                             <include>**/*Test.java</include>
@@ -1478,7 +1489,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>license-maven-plugin</artifactId>
-                    <version>2.10.0</version>
+                    <version>2.10.1</version>
                     <configuration>
                         <includedLicenses>
                             <!-- The SPDX IDs of licenses of third-party
@@ -1606,7 +1617,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>tidy-maven-plugin</artifactId>
-                    <version>1.5.0</version>
+                    <version>1.5.1</version>
                     <executions>
                         <execution>
                             <id>check-pom</id>
@@ -1619,7 +1630,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>versions-maven-plugin</artifactId>
-                    <version>2.25.3</version>
+                    <version>2.26.0</version>
                     <configuration>
                         <ruleSet>
                             <rules>
@@ -1705,7 +1716,7 @@
                 <plugin>
                     <groupId>org.pitest</groupId>
                     <artifactId>pitest-maven</artifactId>
-                    <version>1.30.2</version>
+                    <version>1.31.0</version>
                     <configuration>
                         <excludedClasses>
                             <!-- Refaster rule collections. -->

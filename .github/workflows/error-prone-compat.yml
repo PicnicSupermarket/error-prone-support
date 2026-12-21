@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -45,7 +45,7 @@ jobs:
         with:
           java-version: 25.0.5
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
       - name: Quickly build and install project
         run: mvn install -Dverification.skip
       - name: Build and test project with self-check against the latest Error Prone release
