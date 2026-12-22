@@ -104,7 +104,7 @@ jobs:
           # If someone else already suggested a commit message, then this step
           # makes this workflow's comment (if any) reference that suggestion,
           # and no suggestion is generated. The same holds if someone edited
-          # this workflow's comment, as such edits are never overwritten.
+          # this workflow's comment, as such edits should not be overwritten.
           script: |
             const marker = process.env.COMMENT_MARKER;
             const comments = await github.paginate(github.rest.issues.listComments, {
@@ -405,6 +405,9 @@ jobs:
               return;
             }
 
+            // Update an earlier comment posted by this workflow. This may
+            // overwrite an edit made while Codex was running. Avoiding that
+            // isn't worth duplicating the earlier non-bot modification check.
             await github.rest.issues.updateComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
