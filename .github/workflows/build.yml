@@ -124,7 +124,7 @@ jobs:
     if: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
     needs: build
     permissions:
-      contents: read
+      contents: write # To submit the dependency snapshot.
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     cache-mode: read
@@ -136,6 +136,7 @@ jobs:
           disable-sudo-and-containers: true
           allowed-endpoints: >
             api.adoptium.net:443
+            api.github.com:443
             central.sonatype.com:443
             github.com:443
             release-assets.githubusercontent.com:443
@@ -166,3 +167,22 @@ jobs:
         # include SHA-256 and SHA-512 checksums. For consistency, we configure
         # the same set here.
         run: mvn deploy -s settings.xml -Daether.checksums.uploadChecksumAlgorithms=SHA-512,SHA-256,SHA-1,MD5 -Dmaven.install.skip -DskipTests -Dverification.skip
+      # We do not use GitHub's automatic dependency submission, as it cannot
+      # access the Maven repository cache populated by the `build` job, making
+      # it prone to rate limiting by Maven Central. Dependencies are submitted
+      # only for the default branch; full support for the (currently unused)
+      # `dependency-review-action` would require doing so for pull requests as
+      # well. See
+      # https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-graph-data#the-dependency-submission-api.
+      # XXX: Once
+      # https://github.com/advanced-security/maven-dependency-submission-action/issues/186
+      # is resolved, review whether to use automatic dependency submission.
+      - name: Submit dependency graph
+        uses: advanced-security/maven-dependency-submission-action@a64327a7329c9939cf675e458452febe1894a70c # v6.0.1
+        with:
+          # XXX: The action appends a goal with a hard-coded plugin version. We
+          # instead invoke the version managed by `pom.xml`; the trailing `-D`
+          # causes Maven to interpret the appended goal as a system property.
+          # Drop this workaround once the version is configurable. See
+          # https://github.com/advanced-security/maven-dependency-submission-action/issues/172#issuecomment-7970582591.
+          maven-args: depgraph:graph -D
