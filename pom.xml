@@ -1722,6 +1722,9 @@
                             <!-- Refaster rule collections. -->
                             <excludedClass>*.refaster*.*Rules*</excludedClass>
                         </excludedClasses>
+                        <extraFeatures>
+                            <extraFeature>+parallel_coverage</extraFeature>
+                        </extraFeatures>
                         <failWhenNoMutations>false</failWhenNoMutations>
                         <mutators>
                             <mutator>EXTENDED</mutator>
