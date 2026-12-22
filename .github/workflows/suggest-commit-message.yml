@@ -36,7 +36,7 @@ env:
   # Case-insensitive regular expression identifying a commit message suggestion:
   # a "suggested commit message" phrase followed by a fenced code block. Matches
   # up to and including the suggestion's summary line.
-  SUGGESTION_PATTERN: (?i:suggested\s+commit\s+message[^\n`]*\s*(?:```|~~~).*\r?\n.*\S)
+  SUGGESTION_PATTERN: (?i:suggested\s+commit\s+message[^\n`]*\s*(?:```|~~~).*\r?\n(?!\s*(?:```|~~~)).*\S)
 jobs:
   suggest:
     name: Suggest commit message
