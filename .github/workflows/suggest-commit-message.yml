@@ -78,7 +78,8 @@ jobs:
             });
 
             // Append the PR number to the commit message suggested in the PR
-            // description, if any.
+            // description, if any. This may overwrite a concurrent edit, as
+            // GitHub does not support conditional updates.
             const suggestion = pr.body?.match(process.env.SUGGESTION_PATTERN)?.[0];
             if (suggestion && !/\(#\d+\)$/.test(suggestion)) {
               pr.body = pr.body.replace(suggestion, `$& (#${prNumber})`);
