@@ -52,6 +52,7 @@ local-only commits.
 
 ## Commit body
 <!-- check: Commit body does not repeat or lightly paraphrase the subject line -->
+<!-- check: A single URL is written as `See {URL}`, multiple ones as a `See:` list -->
 
 For commits that introduce or extend Refaster rules or `BugChecker`s, the
 subject line is usually sufficient. Add a body only when the motivation is
@@ -65,9 +66,10 @@ When a commit warrants explanation beyond the subject line:
 - Use `While there,` to describe bundled incidental changes.
 - If multiple disparate things are changed, use `Summary of changes:` followed
   by a bulleted list for complex multipart commits.
-- Use `Resolves #N.` (with period) to close GitHub issues.
-- List URLs last, preceded by `See:` if there is one, and `See:\n` followed by
-  a list of `- URL` items if there are multiple.
+- Use `Resolves #N.` (with period) to close GitHub issues, and `Relates to #N.`
+  for issues that are only partially addressed.
+- List URLs last: a single one as `See {URL}`, multiple ones as `See:` followed
+  by a list of `- URL` items.
 - Never split URLs across lines, even if they exceed 72 characters.
 - Never repeat or lightly paraphrase the subject line in the body.
 
@@ -90,8 +92,8 @@ Rules:
 ## Upgrade commit body: release notes URLs
 <!-- check: Upgrade commits include release notes URLs matching past commit patterns -->
 
-Upgrade commits must include a `See:` section listing release notes URLs.
-Order the entries as follows:
+Upgrade commits must list release notes URLs, formatted as described under
+"Commit body", even where past commits differ. Order the entries as follows:
 
 1. Custom release note documents (wiki, docs, JIRA, changelog). List **all**
    that apply.

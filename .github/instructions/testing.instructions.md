@@ -15,6 +15,27 @@ For domain-specific testing conventions, see also:
 
 ## General conventions
 
+### Hold tests to the same bar as the code under test
+<!-- check: Each new test case is clear and minimal, and covers something no other case does -->
+<!-- check: New tests match existing ones in every aspect, also implicit ones -->
+
+Each test case must be clear and minimal: it covers something that no other
+case does, fails if the logic it covers is removed, and contains nothing that
+can be left out. Before writing one, study the existing tests and match them
+very carefully in every aspect, even (and especially) where the convention they
+follow is written down nowhere.
+
+### Order test cases
+<!-- check: New test cases are inserted where the existing order places them -->
+<!-- check: Ambiguity about the existing test case order is raised for discussion -->
+
+Give test cases a clear order wherever possible. That order is often not
+documented: identify it before adding test cases, then insert each case where
+it belongs instead of at the end. Renumber sequential values, and keep parallel
+groups of cases symmetric. If the existing test cases admit several
+interpretations, follow the most likely one, but raise the ambiguity for
+discussion.
+
 ### Test class structure
 <!-- check: Test classes are `final` and named `{ClassName}Test` -->
 
@@ -40,11 +61,6 @@ When multiple test methods differ only in their input values or configuration,
 use `@ParameterizedTest` with `@MethodSource` or `@ValueSource` instead of
 separate methods. This reduces duplication and makes it easier to add new test
 cases.
-
-### Keep test inputs minimal
-
-Use the simplest possible dummy values in test fixtures. Tests should be easy
-to read and focused on the behavior under test.
 
 ### Use distinct values per test line
 
@@ -73,30 +89,16 @@ ImmutableSet.of(
 
 ### Use metasyntactic variable names
 
-For string test values, use: `"foo"`, `"bar"`, `"baz"`, `"qux"`, `"quux"`,
-`"quuz"`, `"corge"` and other metasyntactic variables, in their canonical
-order. For integers, use `1`, `2`, `3`, etc. For detailed conventions on
-Refaster rule design, see [refaster-rules.instructions.md][refaster-rules].
+For string test values, use `"foo"`, `"bar"`, `"baz"`, `"qux"`, `"quux"`,
+`"corge"`, `"grault"`, `"garply"`, `"waldo"`, `"fred"`, `"plugh"`, `"xyzzy"`
+and `"thud"`, in that order. For integers, use `1`, `2`, `3`, etc.
 
-<!-- XXX: Drop all references to `quuz`. -->
+<!-- XXX: Drop all uses of `quuz` from the tests. -->
 
 ### Format test source strings with Google Java Format
 
 Source code embedded in test strings must follow Google Java Format (2-space
 indentation). Apply the same formatting rules as production code.
-
-## `BugChecker` testing
-
-`BugChecker` tests use a two-phase pattern: identification (does the check flag
-the right code?) and replacement (does the suggested fix produce correct
-output?). For the complete conventions, templates, and examples, see
-[`bug-checkers.instructions.md`][bug-checkers].
-
-## Refaster rule testing
-
-Refaster rules are tested using input/output file pairs. For the complete
-conventions, templates, and examples, see
-[`refaster-rules.instructions.md`][refaster-rules].
 
 ## Utility and matcher testing
 
@@ -116,14 +118,22 @@ final class IsEmptyTest {
     CompilationTestHelper.newInstance(MatcherTestChecker.class, getClass())
         .addSourceLines(
             "A.java",
+            "import com.google.common.collect.ImmutableList;",
+            "",
             "class A {",
-            "  // BUG: Diagnostic contains:",
-            "  Object m() { return ImmutableList.of(); }",
-            "  Object negative() { return ImmutableList.of(1); }",
+            "  Object negative1() {",
+            "    return ImmutableList.of(1);",
+            "  }",
+            "",
+            "  Object positive1() {",
+            "    // BUG: Diagnostic contains:",
+            "    return ImmutableList.of();",
+            "  }",
             "}")
         .doTest();
   }
 
+  /** A {@link BugChecker} that simply delegates to {@link IsEmpty}. */
   @BugPattern(summary = "Flags expressions matched by `IsEmpty`", severity = ERROR)
   private static final class MatcherTestChecker extends AbstractMatcherTestChecker {
     private static final long serialVersionUID = 1L;
@@ -175,12 +185,8 @@ Every mutant that can be killed must be killed. If a surviving mutant indicates
 a gap in test coverage, add a test case; even if the test case seems contrived.
 High mutation test coverage is a hard requirement.
 
-Surviving mutants may also indicate opportunities to simplify production code.
-If a mutation survives because a code path is unreachable, consider removing
-the dead code.
-
 ### Interpreting mutation results
-<!-- check: Mutation test results are analyzed and surviving mutants are addressed -->
+<!-- check: Each condition in a composed `static final` matcher is covered by a test -->
 
 Each line in `mutations.csv` describes a mutation and its status:
 
@@ -189,23 +195,25 @@ Each line in `mutations.csv` describes a mutation and its status:
 - `NO_COVERAGE`: no test covers this line (fix this).
 - `TIMED_OUT`: mutation caused infinite loop (usually acceptable).
 
-Focus on `SURVIVED` and `NO_COVERAGE` entries. For each one, either add a test
-that detects the mutation or verify that the mutated code path is genuinely
-unreachable (and simplify accordingly).
+For each `SURVIVED` and `NO_COVERAGE` entry, add a test that detects the
+mutation, remove the mutated code if it is redundant, or else
+[document][unkillable-mutants] why the mutant cannot be killed.
+
+Pitest does not mutate static initializers, except for the bodies of lambda
+expressions and referenced methods. A clean report thus says nothing about
+matchers composed in `static final` fields, such as `allOf(...)`: check by hand
+that dropping any of their conditions fails a test.
 
 ### Document unkillable mutants
 
-When a surviving mutant is genuinely unkillable (such as a performance
-optimization that does not affect observable behavior), add an `// XXX:`
-comment next to the code explaining why the mutant survives and why the code is
-intentional. This prevents future developers from wasting time trying to kill
-it.
+When a surviving mutant is genuinely unkillable, add an `// XXX:` comment next
+to the code explaining why the mutant survives and why the code is intentional.
 
-A common case is a short-circuit guard that improves performance but is not
-observable in test output. Mark such guards with a `/* Fast path: <reason>. */`
-comment to signal that the early return is intentional and the resulting mutant
-is unkillable.
+Exception: if the code is a short-circuit guard that merely improves
+performance, start the guarded branch with a `/* Fast path: <reason>. */`
+comment instead.
 
 [bug-checkers]: bug-checkers.instructions.md
 [java-style]: java-style.instructions.md
 [refaster-rules]: refaster-rules.instructions.md
+[unkillable-mutants]: #document-unkillable-mutants

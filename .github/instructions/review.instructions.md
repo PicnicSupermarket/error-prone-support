@@ -30,15 +30,22 @@ the files you modified.
 
 ### Checker file structure
 
+- [ ] Checker name describes the flagged code, in line with similar checks
 - [ ] `serialVersionUID = 1L` is present
 - [ ] Public no-arg constructor with Javadoc is present
 - [ ] `SourceCode#treeToString` is used instead of `Tree#toString()`
+- [ ] Class Javadoc starts with "A {@link BugChecker} that"
+- [ ] `@BugPattern` summary is a concise sentence, preferably imperative, without trailing period
 
 ### Test file structure
 
 - [ ] `// BUG: Diagnostic contains:` is on the line before the flagged code
-- [ ] Identification test includes negative (non-flagged) cases listed first
+- [ ] `// BUG: Diagnostic contains:` has no message fragment, unless messages differ between cases
+- [ ] New cases extend the existing `identification()` and `replacement()` methods where possible
 - [ ] `identification()` test cases follow checker validation logic
+- [ ] `identification()` lists the negative cases of each checker validation step before its positive ones
+- [ ] Removing any single condition from the checker causes a test to fail
+- [ ] `replacement()` exercises each distinct way of rewriting code once
 
 ### Avoid suggesting breaking changes in fixes
 
@@ -61,6 +68,7 @@ the files you modified.
 ### Commit body
 
 - [ ] Commit body does not repeat or lightly paraphrase the subject line
+- [ ] A single URL is written as `See {URL}`, multiple ones as a `See:` list
 
 ### Upgrade commit body: release notes URLs
 
@@ -89,6 +97,10 @@ the files you modified.
 - [ ] Link reference definitions are at the bottom of the file
 - [ ] Link reference definitions are in lexicographic order
 - [ ] Link reference names follow the naming convention
+
+### Describe the current state
+
+- [ ] Text describes the current state, not how it changed
 
 ### Single space after sentences
 
@@ -175,6 +187,10 @@ the files you modified.
 
 ## Instruction File Conventions (`instructions.instructions.md`)
 
+### Instruction files serve all agents and humans
+
+- [ ] Each instruction is needed, concise, and stated in one place
+
 ### `applyTo` frontmatter
 
 - [ ] `applyTo` frontmatter is present and targets the right files
@@ -227,12 +243,9 @@ the files you modified.
 - [ ] Prefer `instanceof` pattern matching over `Tree#getKind()`
 - [ ] Compose matchers with `allOf()`, `anyOf()`, `not()`
 - [ ] Use `ASTHelpers` qualified, not statically imported
-- [ ] Shared utilities from `error-prone-utils` are used rather than reimplemented
 - [ ] Use guard clauses for `Description.NO_MATCH`
 - [ ] Avoid `compilesWithFix` in `BugChecker` implementations
 - [ ] `VisitorState` comes last in method signatures
-- [ ] `@BugPattern` summary should not end with a period
-- [ ] BugChecker Javadoc: first line is a `{@link}` to the replaced/flagged element
 
 ### Imports and formatting
 
@@ -244,6 +257,7 @@ the files you modified.
 - [ ] Use `{@code}` and `{@link}` in Javadoc
 - [ ] Use `<p>` for paragraph breaks
 - [ ] Apply `@SuppressWarnings` to the smallest possible scope
+- [ ] Use `/* ... */` for explanatory comments
 - [ ] Use `// XXX:` for future work, not `// TODO:`
 - [ ] Javadoc sentences must end with a period
 - [ ] Always include `@param`, `@return`, and `@throws` tags
@@ -253,15 +267,16 @@ the files you modified.
 
 - [ ] Prefer `final` classes and minimal visibility
 - [ ] Fields are ordered: static final, static non-final, instance final, instance non-final
+- [ ] Constants precede matchers, each group sorted lexicographically unless there is a clear alternative logical ordering, or a dependency forces another order
 - [ ] Methods are ordered: constructors, static factory methods, overrides, then by usage order: first instance, then static
 - [ ] No empty first line inside a class body
-- [ ] Keep lists and members sorted lexicographically
+- [ ] Lists and members are sorted lexicographically, unless they clearly follow another order
 - [ ] Utility classes are `final` with a private constructor
 - [ ] Class and method names follow project naming conventions
 
 ### Java language features
 
-- [ ] Use text blocks for multi-line strings
+- [ ] Multi-line strings use text blocks, except for sources passed as varargs in tests
 - [ ] Use `instanceof` pattern matching
 - [ ] Use switch expressions
 - [ ] Use records for immutable data carriers
@@ -297,8 +312,13 @@ the files you modified.
 ### Description format
 
 - [ ] PR description contains a suggested commit message in a fenced code block
+- [ ] PR description has no other text, unless reviewers need information that does not belong in the commit message
 
 ## Refaster Rule Conventions (`refaster-rules.instructions.md`)
+
+### Refaster rule or `BugChecker`
+
+- [ ] Refaster is used where it expresses the issue reliably, unless a `BugChecker` is clearly more concise
 
 ### Choosing the collection
 
@@ -312,6 +332,7 @@ the files you modified.
 - [ ] `@BeforeTemplate`s use already-rewritten sub-expressions
 - [ ] New rule has distinct `@AfterTemplate`
 - [ ] New rule does not make existing rules redundant
+- [ ] Sibling APIs are covered, or listed in an `XXX` comment
 - [ ] Parameter names follow type-based naming conventions
 - [ ] Rule class name is derived *only* from `@AfterTemplate` identifiers
 - [ ] `@SuppressWarnings` entries have explanatory comments
@@ -393,9 +414,12 @@ the files you modified.
 
 ### General conventions
 
+- [ ] Each new test case is clear and minimal, and covers something no other case does
+- [ ] New tests match existing ones in every aspect, also implicit ones
+- [ ] New test cases are inserted where the existing order places them
+- [ ] Ambiguity about the existing test case order is raised for discussion
 - [ ] Test classes are `final` and named `{ClassName}Test`
 - [ ] Prefer parameterized tests over multiple similar test methods
-- [ ] Keep test inputs minimal
 - [ ] Use distinct values per test line
 - [ ] Use metasyntactic variable names
 - [ ] Format test source strings with Google Java Format
@@ -410,5 +434,5 @@ the files you modified.
 
 - [ ] Run mutation tests
 - [ ] Kill every killable mutant
-- [ ] Mutation test results are analyzed and surviving mutants are addressed
+- [ ] Each condition in a composed `static final` matcher is covered by a test
 - [ ] Document unkillable mutants

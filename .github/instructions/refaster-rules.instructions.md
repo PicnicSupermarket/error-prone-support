@@ -19,6 +19,14 @@ conventions, see [`testing.instructions.md`][testing].
 matches a code pattern; the `@AfterTemplate` specifies its replacement. Rules
 are grouped into topic-based _collections_ (e.g., `BigDecimalRules`).
 
+## Refaster rule or `BugChecker`
+<!-- check: Refaster is used where it expresses the issue reliably, unless a `BugChecker` is clearly more concise -->
+
+If Refaster can express an issue reliably and accurately, write a Refaster
+rule; otherwise write a [`BugChecker`][bug-checkers]. Brevity and complexity
+matter too: many similar rules should be replaced with one `BugChecker` once
+that is more concise.
+
 ## Choosing the collection
 <!-- check: Rules live in the collection matching their `@AfterTemplate` target -->
 
@@ -216,8 +224,8 @@ as if all other rules have already been applied. Follow these two principles:
 <!-- check: `@BeforeTemplate`s use already-rewritten sub-expressions -->
 
 When writing a `@BeforeTemplate`, check whether any sub-expression in it is
-matched by another existing rule. If so, use the *after-template* (rewritten)
-form of that sub-expression, not the *before-template* form.
+rewritten by another rule or by a check, including Error Prone's own. If so,
+use the rewritten form of that sub-expression, not the original one.
 
 **Why:** The other rule will have already simplified that sub-expression. If
 you use the original (pre-rewrite) form, your rule will never match real code.
@@ -264,13 +272,6 @@ static final class BigDecimalSignumIsZero {
 `collection.stream().findFirst().orElseThrow()`, because that form has already
 been rewritten.
 
-**Checklist:**
-- For each sub-expression in your `@BeforeTemplate`, search the codebase for
-  existing rules that rewrite it (look in other rules' `@AfterTemplate`
-  methods).
-- If found, replace the sub-expression with the other rule's `@AfterTemplate`
-  output.
-
 #### New rule has distinct `@AfterTemplate`
 
 Before creating a new rule, check whether an existing rule already has the same
@@ -289,7 +290,15 @@ fully redundant:
 - Search for your new rule's `@BeforeTemplate` expression in other rules'
   `@AfterTemplate` methods; those rules may now be redundant.
 
-Update or remove affected rules as needed.
+Update or remove affected rules as needed, provided that no functionality is
+lost.
+
+#### New rule covers sibling APIs
+<!-- check: Sibling APIs are covered, or listed in an `XXX` comment -->
+
+Also cover analogous cases, such as other overloads, negations, primitive
+variants, and `Mono` next to `Flux`. List any that are left out in an `// XXX:`
+comment.
 
 #### Exception: collapsing passes
 <!-- check: skip -->
@@ -635,8 +644,7 @@ additional method.
 <!-- check: skip -->
 
 When a rule matches structurally different patterns that cannot be combined
-using `Refaster.anyOf`, define multiple `@BeforeTemplate` methods named
-`before`, `before2`, `before3`, etc.:
+using `Refaster.anyOf`, define multiple `@BeforeTemplate` methods:
 
 ```java
 static final class CollectionAddAllBlock<T, S extends T> {
@@ -858,10 +866,9 @@ Conventions:
 - In case more than one expression matches, return an `ImmutableSet<SomeType>`,
   with the expressions nested inside `return ImmutableSet.of(...)`. (Unless the
   matched expressions are of type `void`, of course.)
-- Keep test expressions as simple as possible. Try not to repeat dummy
-  sub-expressions unless required. For integers, use 1, 2, 3, etc. For strings
-  use "foo", "bar", "baz", "qux", "quux", "corge", "grault", "garply", "waldo",
-  "fred", "plugh", "xyzzy", "thud". For functional types use method references
+- Keep test expressions as simple as possible, using the canonical
+  [dummy values][testing] for integers and strings. Try not to repeat dummy
+  sub-expressions unless required. For functional types use method references
   such as `Object::toString` or lambda expressions such as `() -> {}` and `()
   -> "foo"`. For `Throwable`, use `IllegalArgumentException` and
   `IllegalStateException`.
@@ -927,7 +934,7 @@ no parameters).
 **Do:**
 
 ```java
-Optional<String> testOptionalIsEmpty() {
+boolean testOptionalIsEmpty() {
   return Optional.of("foo").filter(String::isEmpty).isPresent();
 }
 ```
@@ -935,7 +942,7 @@ Optional<String> testOptionalIsEmpty() {
 **Don't:**
 
 ```java
-Optional<String> testOptionalIsEmpty() {
+boolean testOptionalIsEmpty() {
   Optional<String> opt = Optional.of("foo");
   return opt.filter(String::isEmpty).isPresent();
 }
@@ -1039,6 +1046,7 @@ The `unmigratedMethods` list in `@TypeMigration` is managed by the
 | `ReturnsMono` | Expression returns `Mono<T>` |
 | `ThrowsCheckedException` | Expression may throw a checked exception |
 
+[bug-checkers]: bug-checkers.instructions.md
 [java-style]: java-style.instructions.md
 [refaster]: https://errorprone.info/docs/refaster
 [refaster-rules-test]: ../../error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java

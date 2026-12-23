@@ -20,6 +20,9 @@ Error Prone with additional checkers for code quality, maintainability, and
 consistency. See Error Prone's [criteria for new checks][error-prone-criteria]
 for general guidance; this project additionally focuses on style enforcement.
 
+Note that a [Refaster rule][refaster-rule-or-bugchecker] may be more practical
+than a `BugChecker`.
+
 ## File locations
 <!-- check: Checker is in the correct module (contrib vs experimental vs guidelines) -->
 
@@ -40,9 +43,12 @@ Where `{module}` is one of:
 The same conventions apply to all three modules.
 
 ## Checker file structure
+<!-- check: Checker name describes the flagged code, in line with similar checks -->
 <!-- check: `serialVersionUID = 1L` is present -->
 <!-- check: Public no-arg constructor with Javadoc is present -->
 <!-- check: `SourceCode#treeToString` is used instead of `Tree#toString()` -->
+<!-- check: Class Javadoc starts with "A {@link BugChecker} that" -->
+<!-- check: `@BugPattern` summary is a concise sentence, preferably imperative, without trailing period -->
 
 Checker files are placed in the appropriate module's `bugpatterns/` directory as
 `{CheckName}.java`. A complete checker looks like this:
@@ -90,11 +96,14 @@ public final class {CheckName} extends BugChecker implements XxxTreeMatcher {
 ```
 
 Conventions:
+- **Name**: Concisely describe the code that is flagged, in line with similar
+  checks. For example, `ClassCastLambdaUsage` follows `IsInstanceLambdaUsage`.
 - **Class-level Javadoc**: `/** A {@link BugChecker} that flags {description}. */`
 - **`@AutoService(BugChecker.class)`**: Provides auto-registration on the
   classpath (no manual registration step needed, unlike Refaster rules).
 - **`@BugPattern` fields**:
-  - `summary`: An imperative sentence (e.g., "Prefer X over Y").
+  - `summary`: A concise sentence, preferably imperative, without trailing
+    period (e.g., "Prefer X over Y"). This is the message shown to users.
   - `link`: Always `BUG_PATTERNS_BASE_URL + "{CheckName}"`.
     `BUG_PATTERNS_BASE_URL` is defined in
     [`Documentation.java`][documentation-java].
@@ -109,49 +118,8 @@ Conventions:
 - **`matchXxx()` return values**: `Description.NO_MATCH` for non-matches, and
   generally `describeMatch(tree, fix)` for matches.
 
-### Real example: `IsInstanceLambdaUsage`
-<!-- check: skip -->
-
-This is just about the simplest complete checker with a fix:
-
-```java
-/**
- * A {@link BugChecker} that flags lambda expressions that can be replaced with a method reference
- * of the form {@code T.class::isInstance}.
- */
-@AutoService(BugChecker.class)
-@BugPattern(
-    summary = "Prefer `Class::isInstance` method reference over equivalent lambda expression",
-    link = BUG_PATTERNS_BASE_URL + "IsInstanceLambdaUsage",
-    linkType = CUSTOM,
-    severity = SUGGESTION,
-    tags = SIMPLIFICATION)
-public final class IsInstanceLambdaUsage extends BugChecker
-    implements LambdaExpressionTreeMatcher {
-  private static final long serialVersionUID = 1L;
-
-  /** Instantiates a new {@link IsInstanceLambdaUsage} instance. */
-  public IsInstanceLambdaUsage() {}
-
-  @Override
-  public Description matchLambdaExpression(LambdaExpressionTree tree, VisitorState state) {
-    if (tree.getParameters().size() != 1
-        || !(tree.getBody() instanceof InstanceOfTree instanceOf)) {
-      return Description.NO_MATCH;
-    }
-
-    VariableTree param = Iterables.getOnlyElement(tree.getParameters());
-    if (!ASTHelpers.getSymbol(param).equals(ASTHelpers.getSymbol(instanceOf.getExpression()))) {
-      return Description.NO_MATCH;
-    }
-
-    return describeMatch(
-        tree,
-        SuggestedFix.replace(
-            tree, SourceCode.treeToString(instanceOf.getType(), state) + ".class::isInstance"));
-  }
-}
-```
+For a small but complete example, see
+[`IsInstanceLambdaUsage`][is-instance-lambda-usage].
 
 ## Advanced patterns
 
@@ -216,6 +184,8 @@ return buildDescription(tree)
     .build();
 ```
 
+Add the preferred fix first: that is the one `-XepPatchChecks` applies.
+
 ### `@SuppressWarnings` on the checker class
 <!-- check: skip -->
 
@@ -260,7 +230,8 @@ if (!ThirdPartyLibrary.GUAVA.isIntroductionAllowed(state)) {
 
 ## Test file structure
 <!-- check: `// BUG: Diagnostic contains:` is on the line before the flagged code -->
-<!-- check: Identification test includes negative (non-flagged) cases listed first -->
+<!-- check: `// BUG: Diagnostic contains:` has no message fragment, unless messages differ between cases -->
+<!-- check: New cases extend the existing `identification()` and `replacement()` methods where possible -->
 
 Test files are placed in the corresponding module's test `bugpatterns/`
 directory as `{CheckName}Test.java`. A complete test class looks like this:
@@ -279,11 +250,9 @@ final class {CheckName}Test {
         .addSourceLines(
             "A.java",
             "class A {",
-            "  void negative() {",
-            "    // Code that should NOT be flagged.",
-            "  }",
+            "  void m() {",
+            "    compliantCode();",
             "",
-            "  void positive() {",
             "    // BUG: Diagnostic contains:",
             "    flaggedCode();",
             "  }",
@@ -318,19 +287,15 @@ Conventions:
   infrastructure.
 - **`identification()` test**: Uses `CompilationTestHelper`. Include both
   positive and negative cases. Use `// BUG: Diagnostic contains:` on the line
-  **before** the flagged code. Optionally include a message fragment: `// BUG:
-  Diagnostic contains: exact text`. The substring variant is useful for checks
-  with dynamic diagnostic messages and for reducing duplication between
-  `identification()` and `replacement()` tests by matching against the
-  suggested replacement code. When using this approach, ensure that enough
-  replacement cases remain to validate that the suggested fix compiles.
+  **before** the flagged code. Append a message fragment (`// BUG: Diagnostic
+  contains: exact text`) only if the message differs between cases.
 - **`replacement()` test**: Uses `BugCheckerRefactoringTestHelper` with
   `.doTest()`.
-- **Prefer single test files**: Prefer a single `identification()` and
-  `replacement()` test method per test class. Prefer a single `A.java` test
-  file per test. Introduce additional test methods or files only when required
-  (e.g., to test different flag configurations or multi-file scenarios). Inline
-  source as varargs strings.
+- **Extend existing tests**: Use a single `identification()` and
+  `replacement()` method per test class, each with a single `A.java` file that
+  declares one top-level class. Add new cases to these. Introduce additional
+  methods or files only when required (e.g., to test different flag
+  configurations or multi-file scenarios). Inline source as varargs strings.
 
 ### Testing multiple suggested fixes
 <!-- check: skip -->
@@ -387,138 +352,25 @@ Diagnostic contains:`).
 
 ### Test ordering and completeness
 <!-- check: `identification()` test cases follow checker validation logic -->
+<!-- check: `identification()` lists the negative cases of each checker validation step before its positive ones -->
+<!-- check: Removing any single condition from the checker causes a test to fail -->
+<!-- check: `replacement()` exercises each distinct way of rewriting code once -->
 
-The `identification()` test should structurally list both compliant
-(not-flagged) and non-compliant (flagged) code examples, ordered to follow the
-checker's validation logic, starting with early exits and progressing through
-the decision pipeline. List non-violating (negative) cases before violating
-(positive) cases. Code without a `// BUG:` comment is implicitly a negative
-case. Where multiple examples exercise the same logic path, list them from
-simple to complex. A human reviewer should be able to walk through the checker
-source and test source in tandem and verify that all cases are covered.
+Order the `identification()` cases by the checker's validation logic, from
+early exits to the final decision, so that a reviewer can walk through checker
+and test in tandem. Within each step, list negative (non-flagged) cases before
+positive (flagged) ones, and simple cases before complex ones. Code without a
+`// BUG:` comment is implicitly a negative case.
 
-The `identification()` test should cover all edge cases, including negative
-cases and all supported code patterns. The `replacement()` test only needs to
-verify that the fix transformation is correct and yields valid code in all
-relevant cases; it does not need to repeat all edge cases from
-`identification()`. Within `replacement()`, follow the same structural
-ordering, with one test case per distinct fix pattern.
+The `identification()` test covers all supported code patterns and edge cases.
+Each condition in the checker needs its own negative case: one that meets all
+other conditions, so that removing this one makes the test fail. For example, a
+checker that flags `Optional#get` invocations needs an `AtomicInteger#get`
+invocation (only the type differs) and an `Optional#isPresent` invocation (only
+the method name differs).
 
-When tests are structured this way, high mutation test coverage follows
-naturally. Regardless, always ensure maximal test coverage by running
-`./run-branch-mutation-tests.sh` and adding additional test cases to address
-surviving mutants. Such additional test cases must be placed appropriately
-based on the specified guidelines.
-
-### Real example: `IsInstanceLambdaUsageTest`
-<!-- check: skip -->
-
-```java
-final class IsInstanceLambdaUsageTest {
-  @Test
-  void identification() {
-    CompilationTestHelper.newInstance(IsInstanceLambdaUsage.class, getClass())
-        .addSourceLines(
-            "A.java",
-            "import java.util.stream.Stream;",
-            "",
-            "class A {",
-            "  void m() {",
-            "    Stream.of(0).map(i -> i);",
-            "    Stream.of(1).filter(Integer.class::isInstance);",
-            "",
-            "    // BUG: Diagnostic contains:",
-            "    Stream.of(2).filter(i -> i instanceof Integer);",
-            "  }",
-            "}")
-        .doTest();
-  }
-
-  @Test
-  void replacement() {
-    BugCheckerRefactoringTestHelper.newInstance(IsInstanceLambdaUsage.class, getClass())
-        .addInputLines(
-            "A.java",
-            "import java.util.stream.Stream;",
-            "",
-            "class A {",
-            "  void m() {",
-            "    Stream.of(1).filter(i -> i instanceof Integer);",
-            "  }",
-            "}")
-        .addOutputLines(
-            "A.java",
-            "import java.util.stream.Stream;",
-            "",
-            "class A {",
-            "  void m() {",
-            "    Stream.of(1).filter(Integer.class::isInstance);",
-            "  }",
-            "}")
-        .doTest();
-  }
-}
-```
-
-### Real example: `AutowiredConstructorTest`
-<!-- check: skip -->
-
-```java
-final class AutowiredConstructorTest {
-  @Test
-  void identification() {
-    CompilationTestHelper.newInstance(AutowiredConstructor.class, getClass())
-        .addSourceLines(
-            "Container.java",
-            "import org.springframework.beans.factory.annotation.Autowired;",
-            "",
-            "interface Container {",
-            "  class A {",
-            "    A() {}",
-            "  }",
-            "",
-            "  class B {",
-            "    // BUG: Diagnostic contains:",
-            "    @Autowired",
-            "    B() {}",
-            "  }",
-            "",
-            "  class C {",
-            "    @Autowired",
-            "    C() {}",
-            "",
-            "    C(String x) {}",
-            "  }",
-            "}")
-        .doTest();
-  }
-
-  @Test
-  void replacement() {
-    BugCheckerRefactoringTestHelper.newInstance(AutowiredConstructor.class, getClass())
-        .addInputLines(
-            "Container.java",
-            "import org.springframework.beans.factory.annotation.Autowired;",
-            "",
-            "interface Container {",
-            "  class A {",
-            "    @Autowired",
-            "    A(String x) {}",
-            "  }",
-            "}")
-        .addOutputLines(
-            "Container.java",
-            "import org.springframework.beans.factory.annotation.Autowired;",
-            "",
-            "interface Container {",
-            "  class A {",
-            "    A(String x) {}",
-            "  }",
-            "}")
-        .doTest();
-  }
-}
-```
+The `replacement()` test only verifies that fixes are correct and yield valid
+code. Include each distinct way of rewriting code once, in the same order.
 
 ## Verification
 
@@ -551,26 +403,23 @@ There are many more matcher interfaces; one for each Java AST node type.
 
 ## Reference: `error-prone-utils` utilities
 
-Key methods from the `error-prone-utils` module
-(`tech.picnic.errorprone.utils`):
+The [`error-prone-utils`][error-prone-utils] module
+(`tech.picnic.errorprone.utils`) provides these classes:
 
-| Class | Method | Purpose |
-|-------|--------|---------|
-| `SourceCode` | `treeToString(tree, state)` | Original source representation of a tree node |
-| `SourceCode` | `deleteWithTrailingWhitespace(tree, state)` | `SuggestedFix` that deletes a node and trailing whitespace |
-| `SourceCode` | `unwrapMethodInvocation(tree, state)` | `SuggestedFix` replacing `m(arg)` with `arg` |
-| `SourceCode` | `toStringConstantExpression(value, state)` | Converts a value to a string constant expression |
-| `MoreASTHelpers` | `findMethods(name, state)` | Finds methods by name in the enclosing class |
-| `MoreASTHelpers` | `findMethodExitedOnReturn(state)` | Finds the method exited by a `return` statement |
-| `MoreASTHelpers` | `findResultExpressions(tree)` | Finds the result expressions of a lambda expression or method |
-| `MoreASTHelpers` | `findBranchExpressions(tree)` | Finds the branches that may provide an expression's value |
-| `MoreASTHelpers` | `areSameType(treeA, treeB, state)` | Checks whether two trees have the same type |
-| `MoreMatchers` | `isSubTypeOf(type)` | Matches trees whose type is a subtype of the given type |
-| `ThirdPartyLibrary` | `X.isIntroductionAllowed(state)` | Checks whether a third-party library dependency is acceptable |
-| `Flags` | `getList(flags, name)` | Parses a comma-separated flag value into a list |
-| `Flags` | `getSet(flags, name)` | Parses a comma-separated flag value into a set |
-| `ConflictDetection` | `findMethodRenameBlocker(...)` | Validates that a method rename does not introduce conflicts |
-| `MoreJUnitMatchers` | `TEST_METHOD` | Matches JUnit test methods |
+| Class | Use for |
+|-------|---------|
+| `AnnotationAttributeMatcher` | Matching configurable sets of annotation attributes |
+| `ConflictDetection` | Detecting conflicts that a fix would cause |
+| `Documentation` | The base URL of check documentation |
+| `Flags` | Reading list and set flag values |
+| `MethodMatcherFactory` | Matching methods specified as signature strings |
+| `MoreASTHelpers` | AST helpers beyond `com.google.errorprone.util.ASTHelpers` |
+| `MoreJUnitMatchers` | JUnit-specific matchers and helpers |
+| `MoreMatchers` | Matchers beyond `com.google.errorprone.matchers.Matchers` |
+| `MoreTypePredicates` | Type predicates beyond `com.google.errorprone.predicates.TypePredicates` |
+| `MoreTypes` | Composing `Supplier<Type>`s that describe (generic) types |
+| `SourceCode` | Reading source code and building fixes from it |
+| `ThirdPartyLibrary` | Deciding whether a fix may use a library |
 
 ## Avoid suggesting breaking changes in fixes
 <!-- check: Suggested fixes do not introduce compilation errors -->
@@ -583,5 +432,8 @@ a fix, or introduce a flag to control behavior.
 [bug-checker]: https://errorprone.info/docs/plugins
 [documentation-java]: ../../error-prone-utils/src/main/java/tech/picnic/errorprone/utils/Documentation.java
 [error-prone-criteria]: https://errorprone.info/docs/criteria
+[error-prone-utils]: ../../error-prone-utils/src/main/java/tech/picnic/errorprone/utils
+[is-instance-lambda-usage]: ../../error-prone-contrib/src/main/java/tech/picnic/errorprone/bugpatterns/IsInstanceLambdaUsage.java
 [java-style]: java-style.instructions.md
+[refaster-rule-or-bugchecker]: refaster-rules.instructions.md#refaster-rule-or-bugchecker
 [testing]: testing.instructions.md

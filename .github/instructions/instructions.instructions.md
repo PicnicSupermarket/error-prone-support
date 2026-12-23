@@ -11,6 +11,7 @@ All instruction files must also follow the writing conventions in
 [`documentation.instructions.md`][documentation].
 
 ## Instruction files serve all agents and humans
+<!-- check: Each instruction is needed, concise, and stated in one place -->
 
 Instruction files are the canonical reference for coding conventions in this
 project. They are designed to be consulted by:
@@ -20,8 +21,10 @@ project. They are designed to be consulted by:
   models).
 - Human contributors.
 
-Write rules clearly and unambiguously. Use concrete **Do**/**Don't** examples.
-Avoid jargon that assumes familiarity with a specific agent platform.
+State only what readers are otherwise likely to get wrong, concisely and in one
+place. Prefer rewriting an existing section over adding one. Write rules
+clearly and unambiguously. Use concrete **Do**/**Don't** examples. Avoid jargon
+that assumes familiarity with a specific agent platform.
 
 ## `applyTo` frontmatter
 <!-- check: `applyTo` frontmatter is present and targets the right files -->

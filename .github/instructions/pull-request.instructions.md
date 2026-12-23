@@ -45,20 +45,26 @@ ready for review (see [Draft status](#draft-status)).
 
 ## Description format
 <!-- check: PR description contains a suggested commit message in a fenced code block -->
+<!-- check: PR description has no other text, unless reviewers need information that does not belong in the commit message -->
 
-Use the following format:
+The description consists of the suggested commit message and, generally,
+nothing else:
 
 ~~~
 Suggested commit message:
 ```
 {full commit message, initially without the (#N) suffix}
 ```
-
-{Optional additional context not covered by the commit message.}
 ~~~
+
+Only if reviewers need information that does not belong in the commit message,
+which is uncommon, add it below the code block.
 
 The [commit message suggestion workflow][suggest-commit-message-workflow] adds
 the ` (#N)` suffix once the PR is created. For PRs from forks, add it manually.
+
+If later changes affect the PR's scope, update its title and suggested commit
+message.
 
 [assign-milestone-workflow]: ../workflows/assign-milestone.yml
 [codeowners]: ../CODEOWNERS
