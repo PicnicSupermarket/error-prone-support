@@ -143,6 +143,13 @@ jobs:
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
             results-receiver.actions.githubusercontent.com:443
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-Linux-
       - name: Check out code and set up JDK and Maven
         uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
@@ -153,11 +160,6 @@ jobs:
           java-distribution: temurin
           maven-version: 3.10.3
           cache-enabled: false
-      - name: Restore local Maven repository
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository
-          key: maven-repository-unix-
       - name: Install project to local Maven repository
         run: mvn install -DskipTests -Dverification.skip
       - name: Apply patches
@@ -215,6 +217,13 @@ jobs:
         with:
           name: "integration-test-patch-${{ matrix.integration-test }}"
           path: "${{ runner.temp }}/artifacts"
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-Linux-
       - name: Check out code and set up JDK and Maven
         uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
@@ -225,11 +234,6 @@ jobs:
           java-distribution: temurin
           maven-version: 3.10.3
           cache-enabled: false
-      - name: Restore local Maven repository
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository
-          key: maven-repository-unix-
       - name: Install project to local Maven repository
         run: mvn install -DskipTests -Dverification.skip
       - name: Validate patched code

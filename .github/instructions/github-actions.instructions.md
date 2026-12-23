@@ -346,15 +346,16 @@ For workflows that build Java code:
 - Use the `s4u/setup-maven-action` for checkout, JDK, and Maven setup in a
   single step.
 - Set `cache-enabled: false` on `s4u/setup-maven-action`, and instead restore
-  the most recent local Maven repository cache entry using
-  `actions/cache/restore` with key `maven-repository-unix-`.
+  the most recent Maven distribution and local Maven repository cache entry
+  using `actions/cache/restore` with key `maven-repository-Linux-`. Do so
+  _before_ invoking `s4u/setup-maven-action`, as it downloads Maven if absent.
 - Only the `build` job in `build.yml` saves this cache, as it resolves the most
-  complete set of dependencies. Its keys contain `unix` or `windows` (Linux and
-  macOS archives are interchangeable), the ISO week and the `pom.xml` hash, but
-  not the JDK or Maven version. Runs that save the cache fall back only to
-  entries from the same week, bounding how long a poisoned or bloated entry
-  persists; a weekly scheduled run starts each week afresh. Jobs that hold
-  publishing secrets restore exact matches only.
+  complete set of dependencies. On Linux it also runs `dependency:go-offline`,
+  to cover plugins used only by other jobs. Its keys contain the OS, the ISO
+  week and the `pom.xml` hash, but not the JDK or Maven version. Runs that save
+  the cache fall back only to entries from the same week, bounding how long a
+  poisoned or bloated entry persists; a weekly scheduled run starts each week
+  afresh. Jobs that hold publishing secrets restore exact matches only.
 - Set `MAVEN_ARGS` as an environment variable at the workflow or job level:
   ```yaml
   env:
