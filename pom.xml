@@ -1727,6 +1727,9 @@
                             <!-- Refaster rule collections. -->
                             <excludedClass>*.refaster*.*Rules*</excludedClass>
                         </excludedClasses>
+                        <extraFeatures>
+                            <extraFeature>+parallel_coverage</extraFeature>
+                        </extraFeatures>
                         <failWhenNoMutations>false</failWhenNoMutations>
                         <mutators>
                             <mutator>EXTENDED</mutator>
@@ -1748,7 +1751,7 @@
                         <dependency>
                             <groupId>com.arcmutate</groupId>
                             <artifactId>base</artifactId>
-                            <version>1.7.3</version>
+                            <version>1.8.0</version>
                         </dependency>
                         <dependency>
                             <groupId>com.arcmutate</groupId>
