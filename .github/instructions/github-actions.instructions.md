@@ -356,6 +356,10 @@ For workflows that build Java code:
   the cache fall back only to entries from the same week, bounding how long a
   poisoned or bloated entry persists; a weekly scheduled run starts each week
   afresh. Jobs that hold publishing secrets restore exact matches only.
+- The integration tests additionally cache the dependencies of the projects
+  they build. As those builds execute third-party code, they run with
+  `cache-mode: read`, and pass resolved dependencies as an artifact to a
+  separate job that saves the cache without executing any such code.
 - Set `MAVEN_ARGS` as an environment variable at the workflow or job level:
   ```yaml
   env:
