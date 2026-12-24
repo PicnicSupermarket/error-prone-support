@@ -14,7 +14,6 @@ import com.google.errorprone.refaster.RefasterRuleIndex;
 import com.google.errorprone.refaster.RefasterRuleIndex.RuleEntry;
 import com.sun.source.util.TreePath;
 import com.sun.tools.javac.util.Context;
-import java.io.Serializable;
 import java.lang.annotation.Annotation;
 import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
 
@@ -23,18 +22,13 @@ import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
  * CodeTransformer}s in sequence, but that uses a {@link RefasterRuleIndex} to match all Refaster
  * rules in a single pass over the code.
  */
-final class IndexedCodeTransformer implements CodeTransformer, Serializable {
-  private static final long serialVersionUID = 1L;
-
-  private final ImmutableList<CodeTransformer> transformers;
-  private final transient RefasterRuleIndex<RuleKey> index;
-  private final transient ImmutableMap<Integer, CodeTransformer> unindexedTransformers;
+final class IndexedCodeTransformer implements CodeTransformer {
+  private final RefasterRuleIndex<RuleKey> index;
+  private final ImmutableMap<Integer, CodeTransformer> unindexedTransformers;
 
   private IndexedCodeTransformer(
-      ImmutableList<CodeTransformer> transformers,
       RefasterRuleIndex<RuleKey> index,
       ImmutableMap<Integer, CodeTransformer> unindexedTransformers) {
-    this.transformers = transformers;
     this.index = index;
     this.unindexedTransformers = unindexedTransformers;
   }
@@ -51,6 +45,8 @@ final class IndexedCodeTransformer implements CodeTransformer, Serializable {
     ImmutableMap.Builder<Integer, CodeTransformer> unindexedTransformers = ImmutableMap.builder();
     for (int i = 0; i < allTransformers.size(); i++) {
       CodeTransformer transformer = allTransformers.get(i);
+      // XXX: Indexing is purely a performance optimization, so mutants that cause a
+      // `CodeTransformer` not to be indexed survive.
       if (transformer instanceof AnnotatedCompositeCodeTransformer composite
           && composite.transformers().stream().allMatch(RefasterRule.class::isInstance)) {
         for (CodeTransformer delegate : composite.transformers()) {
@@ -63,18 +59,15 @@ final class IndexedCodeTransformer implements CodeTransformer, Serializable {
     }
 
     return new IndexedCodeTransformer(
-        allTransformers,
-        RefasterRuleIndex.create(ruleEntries.build()),
-        unindexedTransformers.buildOrThrow());
+        RefasterRuleIndex.create(ruleEntries.build()), unindexedTransformers.buildOrThrow());
   }
 
   @Override
   public void apply(TreePath path, Context context, DescriptionListener listener) {
     /*
-     * The index reports matches in the order in which they appear in the code. We group them by
-     * `CodeTransformer`, such that the order in which matches are reported does not depend on
-     * whether the index is used. This matters if there are multiple equally suitable replacements
-     * for the same piece of code.
+     * The index reports matches in source code order. By instead reporting them in
+     * `CodeTransformer` order, `Refaster` consistently selects the same match if multiple rules
+     * suggest an equally suitable replacement of the same code.
      */
     ListMultimap<Integer, Description> matches =
         MultimapBuilder.treeKeys().arrayListValues().build();
@@ -92,11 +85,6 @@ final class IndexedCodeTransformer implements CodeTransformer, Serializable {
   @Override
   public ImmutableClassToInstanceMap<Annotation> annotations() {
     return ImmutableClassToInstanceMap.of();
-  }
-
-  /** Recreates the index, as {@link RefasterRuleIndex} is not {@link Serializable}. */
-  private Object readResolve() {
-    return create(transformers);
   }
 
   private record RuleKey(
