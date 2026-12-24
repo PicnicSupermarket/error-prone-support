@@ -189,7 +189,9 @@ the files you modified.
 
 ### Instruction files serve all agents and humans
 
-- [ ] Each instruction is needed, concise, and stated in one place
+- [ ] Each instruction is needed
+- [ ] Each instruction is concise
+- [ ] Each instruction is stated in one place
 
 ### `applyTo` frontmatter
 
@@ -415,8 +417,11 @@ the files you modified.
 ### General conventions
 
 - [ ] Each new test case is clear and minimal, and covers something no other case does
+- [ ] Each new test case fails if the logic it covers is removed
 - [ ] New tests match existing ones in every aspect, also implicit ones
 - [ ] New test cases are inserted where the existing order places them
+- [ ] Sequential values are renumbered after inserting a test case
+- [ ] Parallel groups of test cases are kept symmetric
 - [ ] Ambiguity about the existing test case order is raised for discussion
 - [ ] Test classes are `final` and named `{ClassName}Test`
 - [ ] Prefer parameterized tests over multiple similar test methods

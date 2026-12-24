@@ -11,7 +11,9 @@ All instruction files must also follow the writing conventions in
 [`documentation.instructions.md`][documentation].
 
 ## Instruction files serve all agents and humans
-<!-- check: Each instruction is needed, concise, and stated in one place -->
+<!-- check: Each instruction is needed -->
+<!-- check: Each instruction is concise -->
+<!-- check: Each instruction is stated in one place -->
 
 Instruction files are the canonical reference for coding conventions in this
 project. They are designed to be consulted by:

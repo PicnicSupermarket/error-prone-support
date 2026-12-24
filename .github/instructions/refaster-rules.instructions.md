@@ -32,8 +32,8 @@ that is more concise.
 
 A rule's collection is determined by its `@AfterTemplate` code (the preferred
 alternative), not by the `@BeforeTemplate` pattern it replaces. This mirrors
-the [rule naming convention](#rule-named-after-aftertemplate-content): both a
-rule's name and its home are anchored to the code it rewrites _to_.
+the [rule naming convention][rule-naming-convention]: both a rule's name and
+its home are anchored to the code it rewrites _to_.
 
 - **Do**: place a rule whose `@AfterTemplate` calls `String.join` in
   `StringRules`.
@@ -110,7 +110,7 @@ Conventions:
 - Every rule has a Javadoc comment of the form `/** Prefer X over Y. */`, where
   `X` is generally a Javadoc link ({@link ...}) to the preferred alternative,
   and `Y` is a qualifier describing the before-template code. See [Javadoc
-  conventions](#javadoc-conventions) below for how to choose the right
+  conventions][javadoc-conventions] below for how to choose the right
   qualifier.
 - Use `{@link ClassName#method(ArgumentTypes)}` or `{@link ClassName#CONSTANT}`
   for after-template expressions with a single method invocation or field
@@ -1047,7 +1047,9 @@ The `unmigratedMethods` list in `@TypeMigration` is managed by the
 | `ThrowsCheckedException` | Expression may throw a checked exception |
 
 [bug-checkers]: bug-checkers.instructions.md
+[javadoc-conventions]: #javadoc-conventions
 [java-style]: java-style.instructions.md
 [refaster]: https://errorprone.info/docs/refaster
 [refaster-rules-test]: ../../error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java
+[rule-naming-convention]: #rule-named-after-aftertemplate-content
 [testing]: testing.instructions.md

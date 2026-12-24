@@ -20,7 +20,7 @@ the full diff, as if all changes were part of a single commit.
 When an AI agent opens the pull request, open it as a draft (e.g. `gh pr create
 --draft`). The agent's owner reviews the changes and confirms that all checks
 pass, then marks the PR ready for review. Only at that point are reviewers
-requested (see [Reviewers](#reviewers)) and maintainers expected to take a
+requested (see [Reviewers][reviewers]) and maintainers expected to take a
 look.
 
 ## Label
@@ -41,7 +41,7 @@ Assign the nearest upcoming open milestone. For dependency upgrade PRs with the
 
 Do not assign reviewers manually. [`CODEOWNERS`][codeowners] causes GitHub to
 automatically request a review from the relevant owners once the PR is marked
-ready for review (see [Draft status](#draft-status)).
+ready for review (see [Draft status][draft-status]).
 
 ## Description format
 <!-- check: PR description contains a suggested commit message in a fenced code block -->
@@ -69,5 +69,7 @@ message.
 [assign-milestone-workflow]: ../workflows/assign-milestone.yml
 [codeowners]: ../CODEOWNERS
 [commit-message]: commit-message.instructions.md
+[draft-status]: #draft-status
 [github-release]: ../release.yml
+[reviewers]: #reviewers
 [suggest-commit-message-workflow]: ../workflows/suggest-commit-message.yml

@@ -15,7 +15,7 @@ maintainability, consistency, and avoidance of common pitfalls.
 - **License**: MIT
 - **Docs**: https://error-prone.picnic.tech
 
-See the [task-specific instructions](#task-specific-instructions) below and the
+See the [task-specific instructions][task-specific-instructions] below and the
 files in `.github/instructions/` for detailed conventions.
 [CONTRIBUTING.md][contributing] provides additional context for human
 contributors (bug reporting, PR process, module overview).
@@ -89,7 +89,7 @@ those, add `-am -Dsurefire.failIfNoSpecifiedTests=false`.
 
 Implementation tasks must adhere to the following procedure:
 
-1.  Read the [task-specific instructions](#task-specific-instructions) for the
+1.  Read the [task-specific instructions][task-specific-instructions] for the
     files you will change.
     * Before adding a check or Refaster rule, search Error Prone's checks, this
       repository's code, and its issues and pull requests (including closed
@@ -253,4 +253,5 @@ label, milestone, reviewer, and description conventions.
 [skill-write-github-actions-workflow]: .agents/skills/write-github-actions-workflow/SKILL.md
 [skill-write-java-code]: .agents/skills/write-java-code/SKILL.md
 [skill-write-shell-script]: .agents/skills/write-shell-script/SKILL.md
+[task-specific-instructions]: #task-specific-instructions
 [testing]: .github/instructions/testing.instructions.md

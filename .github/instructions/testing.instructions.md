@@ -17,6 +17,7 @@ For domain-specific testing conventions, see also:
 
 ### Hold tests to the same bar as the code under test
 <!-- check: Each new test case is clear and minimal, and covers something no other case does -->
+<!-- check: Each new test case fails if the logic it covers is removed -->
 <!-- check: New tests match existing ones in every aspect, also implicit ones -->
 
 Each test case must be clear and minimal: it covers something that no other
@@ -27,6 +28,8 @@ follow is written down nowhere.
 
 ### Order test cases
 <!-- check: New test cases are inserted where the existing order places them -->
+<!-- check: Sequential values are renumbered after inserting a test case -->
+<!-- check: Parallel groups of test cases are kept symmetric -->
 <!-- check: Ambiguity about the existing test case order is raised for discussion -->
 
 Give test cases a clear order wherever possible. That order is often not
