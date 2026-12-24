@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.common.collect.ImmutableList;
 import com.google.errorprone.BugPattern;
+import com.google.errorprone.BugPattern.SeverityLevel;
 import com.google.errorprone.CodeTransformer;
 import com.google.errorprone.CompilationTestHelper;
 import com.google.errorprone.CompositeCodeTransformer;
@@ -17,6 +18,7 @@ import com.sun.source.tree.CompilationUnitTree;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
 
@@ -74,7 +76,7 @@ final class IndexedCodeTransformerTest {
       }
 
       return buildDescription(tree.getTypeDecls().getFirst())
-          .setMessage("Found %s matches".formatted(matches.size()))
+          .setMessage("Found %s matches", matches.size())
           .build();
     }
 
@@ -113,6 +115,6 @@ final class IndexedCodeTransformerTest {
     }
 
     private record Match(
-        int position, BugPattern.SeverityLevel severity, String link, String message) {}
+        int position, SeverityLevel severity, @Nullable String link, String message) {}
   }
 }
