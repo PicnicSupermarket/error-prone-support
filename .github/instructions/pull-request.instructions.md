@@ -57,10 +57,11 @@ Suggested commit message:
 {Optional additional context not covered by the commit message.}
 ~~~
 
-After the PR is created and the PR number is known, edit the description to add
-the ` (#N)` suffix to the summary line inside the code block.
+The [commit message suggestion workflow][suggest-commit-message-workflow] adds
+the ` (#N)` suffix once the PR is created. For PRs from forks, add it manually.
 
 [assign-milestone-workflow]: ../workflows/assign-milestone.yml
 [codeowners]: ../CODEOWNERS
 [commit-message]: commit-message.instructions.md
 [github-release]: ../release.yml
+[suggest-commit-message-workflow]: ../workflows/suggest-commit-message.yml
