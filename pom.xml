@@ -1787,7 +1787,21 @@
                     <groupId>org.sonatype.central</groupId>
                     <artifactId>central-publishing-maven-plugin</artifactId>
                     <version>0.12.0</version>
-                    <extensions>true</extensions>
+                    <!-- The plugin's `publish` goal is explicitly bound to the
+                    `deploy` phase, rather than by enabling the plugin's build
+                    extension: with Maven 4 that extension disables the
+                    `maven-deploy-plugin` without causing the `publish` goal to
+                    be executed, such that releases are silently not
+                    published. -->
+                    <executions>
+                        <execution>
+                            <id>publish-to-maven-central</id>
+                            <goals>
+                                <goal>publish</goal>
+                            </goals>
+                            <phase>deploy</phase>
+                        </execution>
+                    </executions>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -2283,6 +2297,11 @@
         <profile>
             <!-- This profile is activated when performing a release. -->
             <id>release</id>
+            <properties>
+                <!-- Releases are published using the
+                `central-publishing-maven-plugin` instead. -->
+                <maven.deploy.skip>true</maven.deploy.skip>
+            </properties>
             <build>
                 <plugins>
                     <plugin>
