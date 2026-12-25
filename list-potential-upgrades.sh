@@ -8,7 +8,7 @@
 
 set -e -u -o pipefail
 
-settings="$(dirname "${0}")/.mvn/settings.xml"
+settings="$(dirname "${0}")/settings.xml"
 
 mvn -N -U \
   -s "${settings}" \

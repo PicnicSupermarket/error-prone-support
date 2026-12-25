@@ -25,7 +25,7 @@ function patch() {
   local current_diff="${1}"
 
   ${mvn} clean test-compile fmt:format \
-    -s "$(dirname "${0}")/.mvn/settings.xml" \
+    -s "$(dirname "${0}")/settings.xml" \
     -T 1.0C \
     -Perror-prone \
     -Perror-prone-fork \

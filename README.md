@@ -215,7 +215,7 @@ Relevant Maven build parameters:
   fork][error-prone-fork-repo], hosted using [GitHub
   Packages][error-prone-fork-packages]. This fork generally contains a few
   changes on top of the latest Error Prone release. Using this profile
-  generally requires passing `-s .mvn/settings.xml`, with [suitably
+  generally requires passing `-s settings.xml`, with [suitably
   configured][github-packages-auth] `GITHUB_ACTOR` and `GITHUB_TOKEN`
   environment variables.
 - `-Pself-check` runs the checks defined by this project against itself.

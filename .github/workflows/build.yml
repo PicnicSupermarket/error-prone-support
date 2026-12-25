@@ -110,7 +110,7 @@ jobs:
         # would cause e.g. some filesystem ACL settings to behave differently.
         # Note that `matrix.target-jdk` is controlled by this workflow, so this
         # compromise is safe.
-        run: mvn clean verify -s .mvn/settings.xml -Perror-prone-fork -Pself-check '-Dsurefire.jdk-toolchain-version=${{ matrix.target-jdk }}'
+        run: mvn clean verify -s settings.xml -Perror-prone-fork -Pself-check '-Dsurefire.jdk-toolchain-version=${{ matrix.target-jdk }}'
       # Non-`pull_request` runs for which no exactly matching cache entry exists
       # create and save one. (Entries saved by `pull_request` runs would be
       # usable only by that same pull request.) The Linux entry is also used by
@@ -183,7 +183,7 @@ jobs:
         # releases published using the `central-publishing-maven-plugin` also
         # include SHA-256 and SHA-512 checksums. For consistency, we configure
         # the same set here.
-        run: mvn deploy -s .mvn/settings.xml -Daether.checksums.uploadChecksumAlgorithms=SHA-512,SHA-256,SHA-1,MD5 -Dmaven.install.skip -DskipTests -Dverification.skip
+        run: mvn deploy -s settings.xml -Daether.checksums.uploadChecksumAlgorithms=SHA-512,SHA-256,SHA-1,MD5 -Dmaven.install.skip -DskipTests -Dverification.skip
       # We do not use GitHub's automatic dependency submission, as it cannot
       # access the Maven repository cache populated by the `build` job, making
       # it prone to rate limiting by Maven Central. Dependencies are submitted
