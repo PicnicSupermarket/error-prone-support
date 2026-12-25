@@ -40,9 +40,8 @@ interpretations, follow the most likely one, but raise the ambiguity for
 discussion.
 
 ### Test class structure
-<!-- check: Test classes are `final` and named `{ClassName}Test` -->
+<!-- check: Test classes are named `{ClassName}Test` -->
 
-- All test classes must be `final`.
 - Test class naming: `{ClassName}Test`.
 - Use JUnit 5 (`@Test`, `@ParameterizedTest`, `@ValueSource`, `@MethodSource`).
 - Avoid `@BeforeEach` / `@AfterEach` lifecycle methods; prefer self-contained
@@ -97,11 +96,6 @@ For string test values, use `"foo"`, `"bar"`, `"baz"`, `"qux"`, `"quux"`,
 and `"thud"`, in that order. For integers, use `1`, `2`, `3`, etc.
 
 <!-- XXX: Drop all uses of `quuz` from the tests. -->
-
-### Format test source strings with Google Java Format
-
-Source code embedded in test strings must follow Google Java Format (2-space
-indentation). Apply the same formatting rules as production code.
 
 ## Utility and matcher testing
 

@@ -812,8 +812,6 @@ static final class SomeStrictRule {
 ```
 
 ## Test input file
-<!-- check: Test method names match inner class names exactly (`testFooBar` for `FooBar`) -->
-<!-- check: Test class is named `{Topic}RulesTest` (not `*TestInput`/`*TestOutput`) -->
 <!-- check: Dummy values follow canonical order: integers `1`, `2`, `3`, ...; strings `"foo"`, `"bar"`, `"baz"`, ... -->
 
 The test input file `{Topic}RulesTestInput.java` is placed in
@@ -975,7 +973,6 @@ Conventions:
 
 ## Collection registration
 <!-- check: Collection is registered in `RefasterRulesTest.java` `@ValueSource` -->
-<!-- check: `@ValueSource` entries are in alphabetical order -->
 
 New rule collections are registered in the `@ValueSource` annotation in
 [`RefasterRulesTest.java`][refaster-rules-test]. Entries are listed in

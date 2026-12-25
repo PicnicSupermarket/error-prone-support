@@ -258,12 +258,6 @@ All steps must include a `name:` field. Use imperative form for step names.
 - run: mvn clean verify
 ```
 
-## Use explicit `uses:` key
-<!-- check: Steps use `- uses:` syntax (not shorthand) -->
-
-Always write `- uses: action@hash`. Do not use the shorthand form `-
-action@hash`.
-
 ## Wrap `if:` expressions in `${{ }}`
 <!-- check: All `if:` conditions use `${{ }}` wrapping -->
 

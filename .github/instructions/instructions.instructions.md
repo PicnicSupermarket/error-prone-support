@@ -11,7 +11,7 @@ All instruction files must also follow the writing conventions in
 [`documentation.instructions.md`][documentation].
 
 ## Instruction files serve all agents and humans
-<!-- check: Each instruction is needed -->
+<!-- check: Each instruction is needed, and not already enforced automatically -->
 <!-- check: Each instruction is concise -->
 <!-- check: Each instruction is stated in one place -->
 
@@ -24,9 +24,10 @@ project. They are designed to be consulted by:
 - Human contributors.
 
 State only what readers are otherwise likely to get wrong, concisely and in one
-place. Prefer rewriting an existing section over adding one. Write rules
-clearly and unambiguously. Use concrete **Do**/**Don't** examples. Avoid jargon
-that assumes familiarity with a specific agent platform.
+place. Omit rules that are enforced automatically. Prefer rewriting an existing
+section over adding one. Write rules clearly and unambiguously. Use concrete
+**Do**/**Don't** examples. Avoid jargon that assumes familiarity with a
+specific agent platform.
 
 ## `applyTo` frontmatter
 <!-- check: `applyTo` frontmatter is present and targets the right files -->

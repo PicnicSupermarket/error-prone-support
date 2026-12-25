@@ -9,10 +9,6 @@ in this repository, for both AI coding agents and human contributors. It covers
 conventions that are specific to this project and not common Java idioms that
 developers or agents would follow by default.
 
-The project's self-check (`./apply-error-prone-suggestions.sh`) will auto-fix
-many style violations, but writing clean code from the start avoids unnecessary
-churn. Follow these conventions so that first drafts require minimal cleanup.
-
 ## Collections and immutability
 
 ### Use Guava immutable collections
@@ -214,11 +210,6 @@ ModifiersTree modifiers =
 // No message, not statically imported.
 Objects.requireNonNull(ASTHelpers.getModifiers(tree));
 ```
-
-### Use `requireNonNullElse` instead of Guava's `firstNonNull`
-
-Use `Objects.requireNonNullElse()` or `Objects.requireNonNullElseGet()` instead
-of `MoreObjects.firstNonNull()` or `Optional.ofNullable(...).orElse(...)`.
 
 ## Functional style
 
@@ -466,32 +457,10 @@ private static boolean isRelevant(
 }
 ```
 
-### Prefer `instanceof` pattern matching over `Tree#getKind()`
+### Prefer pattern matching over `Tree#getKind()`
 
-Use `instanceof` with pattern matching for tree type checks. Use `getKind()`
-only when checking tree kind enums that do not correspond to distinct tree
-types (e.g., `Kind.PLUS`).
-
-**Do:**
-
-```java
-if (!(tree instanceof MethodInvocationTree methodInvocation)) {
-  return Optional.empty();
-}
-if (!(methodInvocation.getMethodSelect()
-    instanceof MemberSelectTree memberSelect)) {
-  return Optional.empty();
-}
-```
-
-**Don't:**
-
-```java
-if (tree.getKind() != Tree.Kind.METHOD_INVOCATION) {
-  return Optional.empty();
-}
-MethodInvocationTree methodInvocation = (MethodInvocationTree) tree;
-```
+Use `getKind()` only for tree kinds that do not correspond to distinct tree
+types (e.g. `Kind.PLUS`).
 
 ### Compose matchers with `allOf()`, `anyOf()`, `not()`
 
@@ -514,27 +483,6 @@ private static final Matcher<ExpressionTree> MOCKITO_MOCK =
         staticMethod()
             .onClass("org.mockito.Mockito")
             .namedAnyOf("mock", "spy"));
-```
-
-### Use `ASTHelpers` qualified, not statically imported
-
-Always call `ASTHelpers` methods with the class qualifier. This is a universal
-convention in the codebase.
-
-**Do:**
-
-```java
-MethodSymbol method = ASTHelpers.getSymbol(tree);
-Type type = ASTHelpers.getType(expression);
-ExpressionTree receiver = ASTHelpers.getReceiver(invocation);
-```
-
-**Don't:**
-
-```java
-import static com.google.errorprone.util.ASTHelpers.getSymbol;
-
-MethodSymbol method = getSymbol(tree);
 ```
 
 ### Use guard clauses for `Description.NO_MATCH`
@@ -570,10 +518,6 @@ parameter. This rule may be deviated from only if Error Prone's
 `InconsistentOverloads` rule requires it.
 
 ## Imports and formatting
-
-### No wildcard imports
-
-Never use wildcard imports. Always import specific classes.
 
 ### Google Java Format
 <!-- check: Code formatted with `mvn fmt:format` -->
@@ -666,10 +610,10 @@ comments inside block or Javadoc comments.
 Every Javadoc sentence (including the summary line, `@param` descriptions, and
 `@return` descriptions) must end with a period.
 
-### Always include `@param`, `@return`, and `@throws` tags
+### Document exceptions using `@throws`
 
-Include these tags on all public methods, even if obvious. (Checkstyle enforces
-their presence on public types and type members.)
+Document all exceptions that a public method may throw, including unchecked
+ones, even if obvious.
 
 ### Private methods generally do not need Javadoc
 
@@ -743,10 +687,9 @@ calls.
 **Inner classes** go at the bottom of the enclosing class, even if they are
 referenced earlier.
 
-### No empty first line inside a class body
+### No empty first line inside a type body
 
-Do not add a blank line between the class declaration and the first member. The
-first field or method should immediately follow the opening brace.
+The first member of a type immediately follows the opening brace.
 
 ### Keep lists and members sorted lexicographically
 <!-- check: Lists and members are sorted lexicographically, unless they clearly follow another order -->
@@ -759,20 +702,9 @@ More generally, any enumeration that can be reordered without impacting
 semantics should be ordered lexicographically, unless its existing elements
 clearly follow another order (e.g., `Mono` before `Flux`).
 
-### Utility class pattern
-<!-- check: Utility classes are `final` with a private constructor -->
+### Utility classes are `final` with a private constructor
 
-Utility classes must be `final` with a private no-arg constructor.
-
-**Do:**
-
-```java
-public final class MoreASTHelpers {
-  private MoreASTHelpers() {}
-
-  public static ImmutableList<MethodTree> findMethods(...) { ... }
-}
-```
+This prevents their instantiation and extension.
 
 ### Naming conventions
 <!-- check: Class and method names follow project naming conventions -->
@@ -795,22 +727,6 @@ public final class MoreASTHelpers {
 Use text blocks (`"""`) for multi-line string literals, such as long
 `@BugPattern` summaries. Exception: if a test helper accepts source code as
 varargs, pass one string per line.
-
-### Use `instanceof` pattern matching
-
-Prefer `instanceof` with a binding variable over a separate `instanceof` check
-and cast. This also applies to negated patterns.
-
-**Do:**
-
-```java
-if (tree instanceof MethodInvocationTree invocation) {
-  ...
-}
-if (!(tree instanceof TryTree tryTree)) {
-  return;
-}
-```
 
 ### Use switch expressions
 

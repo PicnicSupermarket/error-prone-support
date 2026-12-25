@@ -44,8 +44,8 @@ The same conventions apply to all three modules.
 
 ## Checker file structure
 <!-- check: Checker name describes the flagged code, in line with similar checks -->
-<!-- check: `serialVersionUID = 1L` is present -->
-<!-- check: Public no-arg constructor with Javadoc is present -->
+<!-- check: `serialVersionUID` is `1L` -->
+<!-- check: Constructor Javadoc follows the documented format -->
 <!-- check: `SourceCode#treeToString` is used instead of `Tree#toString()` -->
 <!-- check: Class Javadoc starts with "A {@link BugChecker} that" -->
 <!-- check: `@BugPattern` summary is a concise sentence, preferably imperative, without trailing period -->

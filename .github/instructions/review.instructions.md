@@ -31,8 +31,8 @@ the files you modified.
 ### Checker file structure
 
 - [ ] Checker name describes the flagged code, in line with similar checks
-- [ ] `serialVersionUID = 1L` is present
-- [ ] Public no-arg constructor with Javadoc is present
+- [ ] `serialVersionUID` is `1L`
+- [ ] Constructor Javadoc follows the documented format
 - [ ] `SourceCode#treeToString` is used instead of `Tree#toString()`
 - [ ] Class Javadoc starts with "A {@link BugChecker} that"
 - [ ] `@BugPattern` summary is a concise sentence, preferably imperative, without trailing period
@@ -158,10 +158,6 @@ the files you modified.
 
 - [ ] All steps have a `name:` field
 
-### Use explicit `uses:` key
-
-- [ ] Steps use `- uses:` syntax (not shorthand)
-
 ### Wrap `if:` expressions in `${{ }}`
 
 - [ ] All `if:` conditions use `${{ }}` wrapping
@@ -189,7 +185,7 @@ the files you modified.
 
 ### Instruction files serve all agents and humans
 
-- [ ] Each instruction is needed
+- [ ] Each instruction is needed, and not already enforced automatically
 - [ ] Each instruction is concise
 - [ ] Each instruction is stated in one place
 
@@ -225,7 +221,6 @@ the files you modified.
 - [ ] Prefer `Optional` over `@Nullable`
 - [ ] Use JSpecify `@Nullable` and `@NullMarked`
 - [ ] Use `requireNonNull` with a descriptive message
-- [ ] Use `requireNonNullElse` instead of Guava's `firstNonNull`
 
 ### Functional style
 
@@ -242,16 +237,14 @@ the files you modified.
 - [ ] New logic maximally reuses existing APIs
 - [ ] Define matchers as `private static final` fields
 - [ ] Prefer static `Matcher` fields over manual boolean predicate methods
-- [ ] Prefer `instanceof` pattern matching over `Tree#getKind()`
+- [ ] Prefer pattern matching over `Tree#getKind()`
 - [ ] Compose matchers with `allOf()`, `anyOf()`, `not()`
-- [ ] Use `ASTHelpers` qualified, not statically imported
 - [ ] Use guard clauses for `Description.NO_MATCH`
 - [ ] Avoid `compilesWithFix` in `BugChecker` implementations
 - [ ] `VisitorState` comes last in method signatures
 
 ### Imports and formatting
 
-- [ ] No wildcard imports
 - [ ] Code formatted with `mvn fmt:format`
 
 ### Javadoc and comments
@@ -262,7 +255,7 @@ the files you modified.
 - [ ] Use `/* ... */` for explanatory comments
 - [ ] Use `// XXX:` for future work, not `// TODO:`
 - [ ] Javadoc sentences must end with a period
-- [ ] Always include `@param`, `@return`, and `@throws` tags
+- [ ] Document exceptions using `@throws`
 - [ ] Private methods generally do not need Javadoc
 
 ### Class structure and naming
@@ -271,7 +264,7 @@ the files you modified.
 - [ ] Fields are ordered: static final, static non-final, instance final, instance non-final
 - [ ] Constants precede matchers, each group sorted lexicographically unless there is a clear alternative logical ordering, or a dependency forces another order
 - [ ] Methods are ordered: constructors, static factory methods, overrides, then by usage order: first instance, then static
-- [ ] No empty first line inside a class body
+- [ ] No empty first line inside a type body
 - [ ] Lists and members are sorted lexicographically, unless they clearly follow another order
 - [ ] Utility classes are `final` with a private constructor
 - [ ] Class and method names follow project naming conventions
@@ -279,7 +272,6 @@ the files you modified.
 ### Java language features
 
 - [ ] Multi-line strings use text blocks, except for sources passed as varargs in tests
-- [ ] Use `instanceof` pattern matching
 - [ ] Use switch expressions
 - [ ] Use records for immutable data carriers
 - [ ] Do not use `var`
@@ -349,8 +341,6 @@ the files you modified.
 
 ### Test input file
 
-- [ ] Test method names match inner class names exactly (`testFooBar` for `FooBar`)
-- [ ] Test class is named `{Topic}RulesTest` (not `*TestInput`/`*TestOutput`)
 - [ ] Dummy values follow canonical order: integers `1`, `2`, `3`, ...; strings `"foo"`, `"bar"`, `"baz"`, ...
 - [ ] `elidedTypesAndStaticImports()` lists all replaced types/imports
 - [ ] `elidedTypesAndStaticImports()` is omitted when there are no identifiers to list
@@ -358,7 +348,6 @@ the files you modified.
 ### Collection registration
 
 - [ ] Collection is registered in `RefasterRulesTest.java` `@ValueSource`
-- [ ] `@ValueSource` entries are in alphabetical order
 
 ## Shell Script Conventions (`scripts.instructions.md`)
 
@@ -423,11 +412,10 @@ the files you modified.
 - [ ] Sequential values are renumbered after inserting a test case
 - [ ] Parallel groups of test cases are kept symmetric
 - [ ] Ambiguity about the existing test case order is raised for discussion
-- [ ] Test classes are `final` and named `{ClassName}Test`
+- [ ] Test classes are named `{ClassName}Test`
 - [ ] Prefer parameterized tests over multiple similar test methods
 - [ ] Use distinct values per test line
 - [ ] Use metasyntactic variable names
-- [ ] Format test source strings with Google Java Format
 
 ### Documentation module testing
 
