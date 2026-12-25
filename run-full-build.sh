@@ -9,7 +9,7 @@ TARGET_JDK=21
 
 set -e -u -o pipefail
 
-settings="$(dirname "${0}")/settings.xml"
+settings="$(dirname "${0}")/.mvn/settings.xml"
 toolchains="${HOME}/.m2/toolchains.xml"
 
 if ! grep -q "<version>${TARGET_JDK}</version>" "${toolchains}"; then
