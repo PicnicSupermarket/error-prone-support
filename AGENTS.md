@@ -98,6 +98,13 @@ Implementation tasks must adhere to the following procedure:
     * Look for generalizations too: an existing rule or check that could be
       extended to cover the case, or a broader one that would subsume both the
       new idea and existing code.
+    * For any non-trivial design choice that this repository's conventions do
+      not settle, weigh the alternatives. Look up how other well-maintained
+      open source projects solve the problem, and consult primary sources
+      (documentation, source code, issue trackers) for best practices and
+      pitfalls. Judge each option on its merits, not its popularity. If none is
+      clearly best, present the trade-offs to the user, with links, before
+      implementing one.
 2.  Implement the desired changes and associated tests. When creating
     new files that must ultimately be committed, stage them immediately
     using `git add <file>`.
