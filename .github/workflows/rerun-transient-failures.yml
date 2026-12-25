@@ -37,7 +37,7 @@ jobs:
             // any workflow command (such as `##[error]`) in it. "Unresolveable
             // build extension" (sic) is all that Maven reports if it fails to
             // download one.
-            const transientFailure = /exceeded the maximum execution time|lost communication|not acquired by Runner|received a shutdown signal|Failed to connect to|(Connect(ion)?|Read|Socket) (refused|reset|timed out)|ECONN(REFUSED|RESET)|ETIMEDOUT|Could not resolve host|nodename nor servname|Name or service not known|Temporary failure in name resolution|(HTTP (response|status):|status code:?|returned error:|Error) (429|5\d{2})\b|\(HTTP (429|5\d{2})\)|Too Many Requests|download failed after (attempts|\d+ retries)|Unresolveable build extension/gi;
+            const transientFailure = /exceeded the maximum execution time|lost communication|not acquired by Runner|received a shutdown signal|Failed to connect to|(Connect(ion)?|Read|Socket) (refused|reset|timed out)|ECONN(REFUSED|RESET)|ETIMEDOUT|Could not resolve host|nodename nor servname|Name or service not known|Temporary failure in name resolution|(HTTP (response|status):|status code:?|returned error:|Error) (429|5\d{2})\b|\(HTTP (429|5\d{2})\)|Too Many Requests|temporarily offline|download failed after (attempts|\d+ retries)|Unresolveable build extension/gi;
             // Runs are cancelled by a user, by a newer run, or because a job
             // timed out. Only a timeout warrants a re-run.
             const pattern = run.conclusion === 'cancelled' ? /exceeded the maximum execution time/g : transientFailure;
