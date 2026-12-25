@@ -1,0 +1,104 @@
+# Re-runs failed jobs of workflow runs that appear to have failed for a
+# transient reason, such as throttling by Maven Central. Stops after a run's
+# third attempt, also counting manual re-runs.
+name: Rerun transient failures
+on:
+  workflow_run:
+    workflows: [ '*' ]
+    types: [ completed ]
+permissions: {}
+cache-mode: none
+jobs:
+  rerun:
+    name: Rerun failed jobs after transient failure
+    if: ${{ contains(fromJSON('["cancelled", "failure"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt < 3 }}
+    permissions:
+      actions: write # To read the logs of the run and to re-run its failed jobs.
+      checks: read # To read the annotations of failed jobs.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+      - name: Rerun failed jobs if the failure looks transient
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+
+            // Determine the pattern that identifies logs of
+            // possibly-transiently failed jobs. Logs may include source code,
+            // so avoid phrases that plausibly occur in code. Matches are
+            // printed, so avoid matching arbitrary text: GitHub would execute
+            // any workflow command (such as `##[error]`) in it. "Unresolveable
+            // build extension" (sic) is all that Maven reports if it fails to
+            // download one.
+            const transientFailure = /exceeded the maximum execution time|lost communication|not acquired by Runner|received a shutdown signal|Failed to connect to|(Connect(ion)?|Read|Socket) (refused|reset|timed out)|ECONN(REFUSED|RESET)|ETIMEDOUT|Could not resolve host|nodename nor servname|Name or service not known|Temporary failure in name resolution|(HTTP (response|status):|status code:?|returned error:|Error) (429|5\d{2})\b|\(HTTP (429|5\d{2})\)|Too Many Requests|temporarily offline|download failed after (attempts|\d+ retries)|Unresolveable build extension/gi;
+            // Runs are cancelled by a user, by a newer run, or because a job
+            // timed out. Only a timeout warrants a re-run.
+            const pattern = run.conclusion === 'cancelled' ? /exceeded the maximum execution time/g : transientFailure;
+
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
+              ...context.repo,
+              run_id: run.id,
+              attempt_number: run.run_attempt,
+              per_page: 100,
+            });
+
+            const matches = new Set();
+            for (const job of jobs.filter((j) => ['cancelled', 'failure'].includes(j.conclusion))) {
+              // GitHub reports timeouts and lost runners using annotations.
+              const annotations = await github.paginate(github.rest.checks.listAnnotations, {
+                ...context.repo,
+                check_run_id: job.id,
+                per_page: 100,
+              });
+              const messages = annotations.filter((a) => a.annotation_level === 'failure').map((a) => a.message);
+
+              // If a job's runner was lost then there may be no log, in which
+              // case only the annotations are considered.
+              const log = await github.rest.actions
+                .downloadJobLogsForWorkflowRun({ ...context.repo, job_id: job.id })
+                .then((response) => response.data)
+                .catch((error) => {
+                  if (error.status !== 404) {
+                    throw error;
+                  }
+                  return '';
+                });
+
+              // Warnings are ignored, as they may concern issues that did not
+              // cause the failure, such as requests that were retried.
+              const lines = log.split('\n').filter((l) => !/warning/i.test(l));
+              [...messages, ...lines].flatMap((l) => l.match(pattern) ?? []).forEach((m) => matches.add(m));
+            }
+
+            if (matches.size === 0) {
+              core.info('No transient failure found.');
+              return;
+            }
+
+            // Re-running a superseded run could cancel the newer run, or
+            // replace its published results with older ones. Runs triggered by
+            // e.g. a comment are not checked, as their branch does not identify
+            // the PR. Forks may have equally named branches.
+            if (['pull_request', 'push'].includes(run.event)) {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo,
+                workflow_id: run.workflow_id,
+                event: run.event,
+                branch: run.head_branch,
+                per_page: 100,
+              });
+              if (data.workflow_runs.some((r) => r.run_number > run.run_number && r.head_repository?.id === run.head_repository?.id)) {
+                core.info('Superseded by a newer run; not re-running.');
+                return;
+              }
+            }
+
+            core.info(['Re-running failed jobs, due to:', ...matches].join('\n- '));
+            await github.rest.actions.reRunWorkflowFailedJobs({ ...context.repo, run_id: run.id });
