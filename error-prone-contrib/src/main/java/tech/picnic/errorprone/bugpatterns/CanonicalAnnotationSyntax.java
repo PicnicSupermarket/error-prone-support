@@ -114,8 +114,8 @@ public final class CanonicalAnnotationSyntax extends BugChecker implements Annot
     List<SuggestedFix.Builder> fixes = new ArrayList<>();
     for (ExpressionTree arg : tree.getArguments()) {
       /*
-       * We'll try to simplify each assignment's RHS; for non-assignment we'll try to simplify
-       * the expression as a whole.
+       * We'll try to simplify each assignment's RHS; for non-assignment we'll try to simplify the
+       * expression as a whole.
        */
       ExpressionTree value =
           (arg instanceof AssignmentTree assignment) ? assignment.getExpression() : arg;

@@ -1,0 +1,116 @@
+name: Validate formatting
+on:
+  pull_request:
+  push:
+    branches: [master]
+  # Each month, populate the formatter cache from scratch. On Mondays this
+  # happens after `build.yml` populated the Maven repository cache.
+  schedule:
+    - cron: '30 3 1 * *'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
+permissions: {}
+env:
+  MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
+jobs:
+  validate:
+    name: Check for drift
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, macos-26, windows-2025]
+    permissions:
+      contents: read
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        # By default Windows runners use PowerShell.
+        shell: bash
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          # XXX: Block mode is not (yet) viable on macOS and Windows. See
+          # `build.yml`.
+          egress-policy: ${{ matrix.os == 'ubuntu-26.04' && 'block' || 'audit' }}
+          allowed-endpoints: >
+            api.adoptium.net:443
+            github.com:443
+            index.rubygems.org:443
+            objects.githubusercontent.com:443
+            registry.npmjs.org:443
+            release-assets.githubusercontent.com:443
+            repo.maven.apache.org:443
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-${{ runner.os }}-
+      - name: Check out code and set up JDK and Maven
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
+        with:
+          java-version: 25.0.5
+          java-distribution: temurin
+          maven-version: 3.10.3
+          cache-enabled: false
+      - name: Determine formatter cache key prefix
+        id: formatter-cache
+        run: echo "prefix=formatters-${RUNNER_OS}-$(date -u +%Y-%m)-" >> "${GITHUB_OUTPUT}"
+      - name: Restore formatters
+        id: restore-formatters
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools
+            node_modules
+          key: ${{ steps.formatter-cache.outputs.prefix }}${{ hashFiles('format.sh', 'package-lock.json') }}
+          # In the absence of an exact match, restore the formatters most
+          # recently cached this month, such that only those that were since
+          # upgraded must be downloaded. The monthly reset prevents obsolete
+          # versions from piling up.
+          restore-keys: ${{ steps.formatter-cache.outputs.prefix }}
+      - name: Format code
+        run: ./format.sh --force
+      - name: Save formatters
+        if: ${{ github.event_name != 'pull_request' && steps.restore-formatters.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools
+            node_modules
+          key: ${{ steps.restore-formatters.outputs.cache-primary-key }}
+      - name: Check for drift
+        # XXX: Consider also posting a PR comment, to be updated by subsequent
+        # runs. This requires write access, which PRs from forks do not have.
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { stdout } = await exec.getExecOutput('git', [
+              'diff',
+              '--unified=0',
+            ]);
+            if (!stdout) {
+              return;
+            }
+
+            // Annotate the first unformatted line of each file. Do so for only
+            // one OS, to avoid duplicate annotations.
+            if (process.env.RUNNER_OS === 'Linux') {
+              for (const [, file, line] of stdout.matchAll(
+                /^--- a\/(.*)\n.*\n@@ -(\d+)/gm,
+              )) {
+                core.error('This file is not formatted.', {
+                  file,
+                  startLine: Number(line),
+                });
+              }
+            }
+            core.setFailed(
+              'Some files are not formatted. Run `./format.sh --force` and commit the result.',
+            );

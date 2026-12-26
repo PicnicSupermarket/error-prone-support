@@ -14,7 +14,7 @@ checklist. Then:
 
 1. **Determine applicable sections** by identifying which file types were
    changed (Java, workflows, scripts, documentation, etc.).
-   * Any `*.md` changes always require checking the _Documentation Conventions_
+   - Any `*.md` changes always require checking the _Documentation Conventions_
      section.
 2. **First pass, correctness**: Walk through each applicable checklist item.
    Flag and fix violations.

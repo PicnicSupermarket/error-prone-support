@@ -33,6 +33,7 @@ import tech.picnic.errorprone.documentation.BugPatternTestExtractor.BugPatternTe
  * BugChecker}.
  */
 // XXX: Handle other methods from `{BugCheckerRefactoring,Compilation}TestHelper`:
+//
 // - Indicate which custom arguments are specified, if any.
 // - For replacement tests, indicate which `FixChooser` is used.
 // - ... (We don't use all optional features; TBD what else to support.)

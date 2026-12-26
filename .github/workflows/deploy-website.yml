@@ -2,7 +2,7 @@ name: Update website
 on:
   pull_request:
   push:
-    branches: [ master, website ]
+    branches: [master, website]
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -67,7 +67,11 @@ jobs:
         working-directory: ./website
         # XXX: Drop `--disable-external` once we fully adopted the "Refaster
         # rules" terminology on our website and in the code.
-        run: bundle exec htmlproofer --disable-external --no-check-external-hash ./_site
+        run: |
+          bundle exec htmlproofer \
+            --disable-external \
+            --no-check-external-hash \
+            ./_site
       - name: Upload website as artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

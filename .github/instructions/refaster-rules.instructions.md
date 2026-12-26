@@ -1,5 +1,5 @@
 ---
-applyTo: "**/refasterrules/**"
+applyTo: '**/refasterrules/**'
 ---
 
 # Refaster Rule Conventions
@@ -20,6 +20,7 @@ matches a code pattern; the `@AfterTemplate` specifies its replacement. Rules
 are grouped into topic-based _collections_ (e.g., `BigDecimalRules`).
 
 ## Refaster rule or `BugChecker`
+
 <!-- check: Refaster is used where it expresses the issue reliably, unless a `BugChecker` is clearly more concise -->
 
 If Refaster can express an issue reliably and accurately, write a Refaster
@@ -28,6 +29,7 @@ matter too: many similar rules should be replaced with one `BugChecker` once
 that is more concise.
 
 ## Choosing the collection
+
 <!-- check: Rules live in the collection matching their `@AfterTemplate` target -->
 
 A rule's collection is determined by its `@AfterTemplate` code (the preferred
@@ -42,8 +44,8 @@ its home are anchored to the code it rewrites _to_.
   expression.
 
 If the `@AfterTemplate` references more than one type, the collection follows
-the _subject_ of the rewritten expression rather than the type wrapping it.
-For example, `CollectionRules.OptionalOfNullableQueuePeek`, which rewrites to
+the _subject_ of the rewritten expression rather than the type wrapping it. For
+example, `CollectionRules.OptionalOfNullableQueuePeek`, which rewrites to
 `Optional.ofNullable(queue.peek())`, belongs in `CollectionRules` rather than
 `OptionalRules`.
 
@@ -52,14 +54,15 @@ Exception: migration collections (annotated with `@TypeMigration`, such as
 
 ## File locations
 
-| Purpose | Path |
-|---------|------|
-| Rule source | `error-prone-contrib/src/main/java/tech/picnic/errorprone/refasterrules/{Topic}Rules.java` |
-| Test input | `error-prone-contrib/src/test/resources/tech/picnic/errorprone/refasterrules/{Topic}RulesTestInput.java` |
-| Test output | `error-prone-contrib/src/test/resources/tech/picnic/errorprone/refasterrules/{Topic}RulesTestOutput.java` |
-| Test registration | `error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java` |
+| Purpose           | Path                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| Rule source       | `error-prone-contrib/src/main/java/tech/picnic/errorprone/refasterrules/{Topic}Rules.java`                |
+| Test input        | `error-prone-contrib/src/test/resources/tech/picnic/errorprone/refasterrules/{Topic}RulesTestInput.java`  |
+| Test output       | `error-prone-contrib/src/test/resources/tech/picnic/errorprone/refasterrules/{Topic}RulesTestOutput.java` |
+| Test registration | `error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java`           |
 
 ## Rule file structure
+
 <!-- check: Rule classes use `static final class` (not `abstract`) unless `@Placeholder` is needed -->
 
 Rule collections are defined in `{Topic}Rules.java` files. A new collection
@@ -94,17 +97,19 @@ final class {Topic}Rules {
 ```
 
 Conventions:
+
 - The outer class is `final`, annotated with `@OnlineDocumentation`, and has a
   `private` no-arg constructor.
 - The outer class's Javadoc follows one of these patterns:
-  - For AssertJ assertion collections: `Refaster rules related to AssertJ
-    assertions over {topic}s.` (use the concrete subject type, e.g. `{@link
-    BigDecimal}` or `{@code int}`, not an abstract class such as
-    `AbstractBigDecimalAssert` or `AbstractIntegerAssert`).
-  - For migration collections (annotated with `@TypeMigration`): `Refaster
-    rules that replace {SourceLibrary} APIs with {TargetLibrary} equivalents.`
-  - For other rule collections: `Refaster rules related to expressions dealing
-    with {@link Topic}s.`
+  - For AssertJ assertion collections:
+    `Refaster rules related to AssertJ assertions over {topic}s.` (use the
+    concrete subject type, e.g. `{@link BigDecimal}` or `{@code int}`, not an
+    abstract class such as `AbstractBigDecimalAssert` or
+    `AbstractIntegerAssert`).
+  - For migration collections (annotated with `@TypeMigration`):
+    `Refaster rules that replace {SourceLibrary} APIs with {TargetLibrary} equivalents.`
+  - For other rule collections:
+    `Refaster rules related to expressions dealing with {@link Topic}s.`
 - Each rule is a `static final class` nested inside the outer class.
   (Exception: rules with a `@Placeholder` method have `abstract static class`.)
 - Every rule has a Javadoc comment of the form `/** Prefer X over Y. */`, where
@@ -124,6 +129,7 @@ Conventions:
   in the `@AfterTemplate` method.
 
 ### Javadoc conventions
+
 <!-- check: Javadoc follows "Prefer X over Y" format -->
 <!-- check: Javadoc qualifier is correct (deprecated, less efficient, etc.) -->
 
@@ -147,26 +153,27 @@ Use the qualifier that best describes _why_ the `@AfterTemplate` is preferred.
 Do **not** copy the qualifier from a nearby rule; select it independently based
 on the table below:
 
-| Qualifier | When to use |
-|-----------|-------------|
-| "deprecated" | The before-template uses an API annotated `@Deprecated` |
-| "imprecisely typed" | The before-template returns a broader type that does not communicate a key property (such as immutability, sortedness, or subtype specificity) that the after-template's return type does. For example, `Map.of()` returns `Map` while `ImmutableMap.of()` returns `ImmutableMap`, communicating immutability at the type level |
-| "less efficient" | The after-template avoids unnecessary work that is evident from inspecting the code (no benchmarks required). Look for: (1) unnecessary object allocations, e.g., `str.substring(i).indexOf(ch)` allocates a new string vs. `str.indexOf(ch, i)` which does not; (2) unnecessary intermediate data structures, e.g., materializing a `List` only to stream it; (3) unnecessary serialization/deserialization round-trips; (4) worse algorithmic complexity, e.g., sorting O(n log n) to find a min/max that can be found in O(n); (5) using a general API when a specialized, allocation-free alternative exists, e.g., `str.trim().isEmpty()` vs. `str.isBlank()`, or `BigDecimal.valueOf(0)` vs. the cached `BigDecimal.ZERO`. If in doubt, inspect the implementation of invoked methods |
-| "less explicit" | The after-template conveys the programmer's intent more clearly |
-| "less idiomatic" | A well-known Java or library idiom exists that directly expresses the intent |
-| "less secure" | The before-template creates resources or performs operations with weaker security properties (such as more liberal file permissions) than the after-template |
-| "more contrived" | The before-template takes a needlessly roundabout approach (e.g., converting to a stream and back) **and** you have verified that none of the other categories in this list apply |
-| "more fragile" | The before-template's behavior depends on preconditions (such as non-null intermediate values, specific evaluation order, or exact return value contracts) that may not hold in all contexts, while the after-template handles those edge cases gracefully or does not depend on those preconditions |
-| "more verbose" | The before-template uses more code to express the same thing; the only issue is length |
-| "non-AssertJ" | The before-template uses a non-AssertJ assertion library (e.g., JUnit, TestNG) when an AssertJ equivalent exists |
-| "non-JDK" | The before-template uses a third-party library call when a JDK equivalent exists |
-| "the associated constructor" | The before-template uses `new X(...)` when a static factory method exists |
+| Qualifier                    | When to use                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "deprecated"                 | The before-template uses an API annotated `@Deprecated`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| "imprecisely typed"          | The before-template returns a broader type that does not communicate a key property (such as immutability, sortedness, or subtype specificity) that the after-template's return type does. For example, `Map.of()` returns `Map` while `ImmutableMap.of()` returns `ImmutableMap`, communicating immutability at the type level                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| "less efficient"             | The after-template avoids unnecessary work that is evident from inspecting the code (no benchmarks required). Look for: (1) unnecessary object allocations, e.g., `str.substring(i).indexOf(ch)` allocates a new string vs. `str.indexOf(ch, i)` which does not; (2) unnecessary intermediate data structures, e.g., materializing a `List` only to stream it; (3) unnecessary serialization/deserialization round-trips; (4) worse algorithmic complexity, e.g., sorting O(n log n) to find a min/max that can be found in O(n); (5) using a general API when a specialized, allocation-free alternative exists, e.g., `str.trim().isEmpty()` vs. `str.isBlank()`, or `BigDecimal.valueOf(0)` vs. the cached `BigDecimal.ZERO`. If in doubt, inspect the implementation of invoked methods |
+| "less explicit"              | The after-template conveys the programmer's intent more clearly                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| "less idiomatic"             | A well-known Java or library idiom exists that directly expresses the intent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| "less secure"                | The before-template creates resources or performs operations with weaker security properties (such as more liberal file permissions) than the after-template                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| "more contrived"             | The before-template takes a needlessly roundabout approach (e.g., converting to a stream and back) **and** you have verified that none of the other categories in this list apply                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| "more fragile"               | The before-template's behavior depends on preconditions (such as non-null intermediate values, specific evaluation order, or exact return value contracts) that may not hold in all contexts, while the after-template handles those edge cases gracefully or does not depend on those preconditions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| "more verbose"               | The before-template uses more code to express the same thing; the only issue is length                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| "non-AssertJ"                | The before-template uses a non-AssertJ assertion library (e.g., JUnit, TestNG) when an AssertJ equivalent exists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| "non-JDK"                    | The before-template uses a third-party library call when a JDK equivalent exists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| "the associated constructor" | The before-template uses `new X(...)` when a static factory method exists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 When multiple qualifiers apply (e.g. in case of multiple `@BeforeTemplate`
 methods or `Refaster.anyOf` usage), enumerate all that apply: e.g. "Prefer X
 over less efficient, more fragile or more contrived alternatives".
 
 #### Choosing the right Javadoc qualifier
+
 <!-- check: skip -->
 
 Selecting the wrong qualifier (or defaulting to "more contrived" when a more
@@ -202,18 +209,21 @@ precise one applies) produces misleading documentation. Follow this process:
    step, "less efficient" applies.
 
 #### General Javadoc comment rules
+
 <!-- check: skip -->
 
 - Every rule class Javadoc **must** use the `"Prefer X over Y"` form. Rewrite
   imperative prohibitions like `"Avoid using X"` or `"Don't use X"` into this
   form.
 - Identity rules (e.g. `StringIdentity`) whose `@AfterTemplate` simply returns
-  a parameter as-is should use `"Prefer using {@link X}s as-is over less
-  efficient alternatives."` (adjust the qualifier as appropriate).
-- Use `{@link Foo}s` (appended `s`) for plural forms; **not** `{@link Foo}
-  instances`.
+  a parameter as-is should use
+  `"Prefer using {@link X}s as-is over less efficient alternatives."` (adjust
+  the qualifier as appropriate).
+- Use `{@link Foo}s` (appended `s`) for plural forms; **not**
+  `{@link Foo} instances`.
 
 ### How rules interact with each other
+
 <!-- check: skip -->
 
 All Refaster rules in the project are applied to a codebase repeatedly, until
@@ -221,6 +231,7 @@ no more changes occur. This means that every `@BeforeTemplate` must be written
 as if all other rules have already been applied. Follow these two principles:
 
 #### `@BeforeTemplate`s use already-rewritten expressions
+
 <!-- check: `@BeforeTemplate`s use already-rewritten sub-expressions -->
 
 When writing a `@BeforeTemplate`, check whether any sub-expression in it is
@@ -285,6 +296,7 @@ an additional `@BeforeTemplate` method.
 
 When you add a new rule, check whether it makes any existing rules partially or
 fully redundant:
+
 - Search for your new rule's `@AfterTemplate` expression in other rules'
   `@BeforeTemplate` methods; those rules may now be simplifiable.
 - Search for your new rule's `@BeforeTemplate` expression in other rules'
@@ -294,6 +306,7 @@ Update or remove affected rules as needed, provided that no functionality is
 lost.
 
 #### New rule covers sibling APIs
+
 <!-- check: Sibling APIs are covered, or listed in an `XXX` comment -->
 
 Also cover analogous cases, such as other overloads, negations, primitive
@@ -301,6 +314,7 @@ variants, and `Mono` next to `Flux`. List any that are left out in an `// XXX:`
 comment.
 
 #### Exception: collapsing passes
+
 <!-- check: skip -->
 
 A rule _may_ include pre-rewrite sub-expressions in its `@BeforeTemplate` if
@@ -308,12 +322,14 @@ the rule is a "more specific template" for those expressions. This should only
 be done if the larger match context enables a rewrite that cannot be split up
 into multiple steps, either because such smaller steps are not generally
 applicable, or because a multi-step rewrite would lose relevant context. In
-that case, the rule must add `@SuppressWarnings("OtherRuleName" /* This is a
-more specific template. */)` to prevent the other rule from matching the same
-code. This allows the rule to match code that would otherwise be rewritten in
-multiple passes, collapsing those passes into a single, more targeted rewrite.
+that case, the rule must add
+`@SuppressWarnings("OtherRuleName" /* This is a more specific template. */)` to
+prevent the other rule from matching the same code. This allows the rule to
+match code that would otherwise be rewritten in multiple passes, collapsing
+those passes into a single, more targeted rewrite.
 
 ### Parameter naming conventions
+
 <!-- check: Parameter names follow type-based naming conventions -->
 
 Template method parameters are generally derived from their type name (e.g.
@@ -326,31 +342,33 @@ share a type but play distinct roles, prefer semantic names over numbered
 suffixes (e.g., `addTo`/`elementsToAdd` instead of
 `collection1`/`collection2`). Some examples:
 
-| Parameter type combination | Name |
-|----------------------------|------|
-| `Collection` | `collection` |
-| `Comparator` | `cmp` |
-| Fixed-arity elements | `e1`, `e2`, `e3`, ... |
-| `ImmutableList.Builder` | `builder` |
-| `InputStream` / `OutputStream` | `in` / `out` |
-| `Iterable` and `Collection` and `Iterator` and array | `iterable` |
-| `Iterable` | `iterable` |
-| `Iterator` | `iterator` |
-| `Map.Entry` | `entry` |
-| Map key-value pairs | `k1`, `v1`, `k2`, `v2`, ... |
-| `Map` / `Multimap` | `map`, `multimap` |
-| `Object[]` | `array` |
-| `Set` pairs | `set1`, `set2` |
-| Single key-value pair | `key`, `value` |
-| `Stream` | `stream` |
-| `Table.Cell` | `cell` |
-| `T[]` | `array` |
+| Parameter type combination                           | Name                        |
+| ---------------------------------------------------- | --------------------------- |
+| `Collection`                                         | `collection`                |
+| `Comparator`                                         | `cmp`                       |
+| Fixed-arity elements                                 | `e1`, `e2`, `e3`, ...       |
+| `ImmutableList.Builder`                              | `builder`                   |
+| `InputStream` / `OutputStream`                       | `in` / `out`                |
+| `Iterable` and `Collection` and `Iterator` and array | `iterable`                  |
+| `Iterable`                                           | `iterable`                  |
+| `Iterator`                                           | `iterator`                  |
+| `Map.Entry`                                          | `entry`                     |
+| Map key-value pairs                                  | `k1`, `v1`, `k2`, `v2`, ... |
+| `Map` / `Multimap`                                   | `map`, `multimap`           |
+| `Object[]`                                           | `array`                     |
+| `Set` pairs                                          | `set1`, `set2`              |
+| Single key-value pair                                | `key`, `value`              |
+| `Stream`                                             | `stream`                    |
+| `Table.Cell`                                         | `cell`                      |
+| `T[]`                                                | `array`                     |
 
 ### Rule named after `@AfterTemplate` content
+
 <!-- check: Rule class name is derived *only* from `@AfterTemplate` identifiers -->
 
 Rules are named after the code in their `@AfterTemplate` method, following
 these guidelines:
+
 - The name of a rule class is derived from the `@AfterTemplate` method by
   concatenating all non-variable non-`@Placeholder` identifiers, constants,
   Java keywords (such as `new` and `instanceof`), and operators (such as
@@ -381,28 +399,30 @@ these guidelines:
   rule that returns a `Comparator` parameter).
 
 When the derived name is very long, still follow the convention. For instance,
-a rule whose after-template is `ImmutableTable.of(cell.getRowKey(),
-cell.getColumnKey(), cell.getValue())` is named
-`ImmutableTableOfCellGetRowKeyCellGetColumnKeyCellGetValue`. Do not abbreviate
-or use input-pattern-based names (e.g., do not use `CellToImmutableTable`). If
-the type prefix on an instance method is unambiguous from context (e.g., `Cell`
-instead of `Table.Cell`), the shorter form may be used (as shown).
+a rule whose after-template is
+`ImmutableTable.of(cell.getRowKey(), cell.getColumnKey(), cell.getValue())` is
+named `ImmutableTableOfCellGetRowKeyCellGetColumnKeyCellGetValue`. Do not
+abbreviate or use input-pattern-based names (e.g., do not use
+`CellToImmutableTable`). If the type prefix on an instance method is
+unambiguous from context (e.g., `Cell` instead of `Table.Cell`), the shorter
+form may be used (as shown).
 
 Examples:
 
-| Code | Name |
-|------------|------|
-| `return BigDecimal.ZERO` | `BigDecimalZero` |
-| `return ImmutableList.sortedCopyOf(collection).iterator();` | `ImmutableListSortedCopyOfIterator` |
-| `return ImmutableList.sortedCopyOf(cmp, collection).iterator();` | `ImmutableListSortedCopyOfIterator` or `ImmutableListSortedCopyOfIteratorWithComparator` |
-| `return addTo.addAll(elementsToAdd);` | `CollectionAddAll` or `CollectionAddAllExpression` |
-| `addTo.addAll(elementsToAdd);` | `CollectionAddAll` or `CollectionAddAllBlock` |
-| `return stream.collect(toImmutableMap(e -> keyFunction(e), e -> valueFunction(e)));` | `StreamCollectToImmutableMap` |
-| `return new ArrayList<>(collection);` | `NewArrayList` |
-| `return value1.compareTo(value2) < 0;` | `StringCompareToLessThanZero` or `EnumCompareToLessThanZero` |
-| `return cmp;` | `ComparatorIdentity` |
+| Code                                                                                 | Name                                                                                     |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `return BigDecimal.ZERO`                                                             | `BigDecimalZero`                                                                         |
+| `return ImmutableList.sortedCopyOf(collection).iterator();`                          | `ImmutableListSortedCopyOfIterator`                                                      |
+| `return ImmutableList.sortedCopyOf(cmp, collection).iterator();`                     | `ImmutableListSortedCopyOfIterator` or `ImmutableListSortedCopyOfIteratorWithComparator` |
+| `return addTo.addAll(elementsToAdd);`                                                | `CollectionAddAll` or `CollectionAddAllExpression`                                       |
+| `addTo.addAll(elementsToAdd);`                                                       | `CollectionAddAll` or `CollectionAddAllBlock`                                            |
+| `return stream.collect(toImmutableMap(e -> keyFunction(e), e -> valueFunction(e)));` | `StreamCollectToImmutableMap`                                                            |
+| `return new ArrayList<>(collection);`                                                | `NewArrayList`                                                                           |
+| `return value1.compareTo(value2) < 0;`                                               | `StringCompareToLessThanZero` or `EnumCompareToLessThanZero`                             |
+| `return cmp;`                                                                        | `ComparatorIdentity`                                                                     |
 
 ### Real example: `BigDecimalRules.BigDecimalZero`
+
 <!-- check: skip -->
 
 ```java
@@ -421,6 +441,7 @@ static final class BigDecimalZero {
 ```
 
 ### `@SuppressWarnings` on template methods
+
 <!-- check: `@SuppressWarnings` entries have explanatory comments -->
 
 When a template method triggers a compiler or static-analysis warning, it is
@@ -444,22 +465,23 @@ BigDecimal before(double value) {
 
 Established comment patterns:
 
-| Comment | When used |
-|---------|-----------|
-| `/* This violation will be rewritten. */` | The flagged code is inside a before-template pattern that will be replaced, and the `after-template` code is not similarly flagged |
-| `/* This deprecated API usage will be rewritten. */` | Variant for `"deprecation"` suppressions |
-| `/* This is a more specific template. */` | Suppressing another Refaster rule that would also match |
-| `/* Safe generic array type creation. */` | Suppressing `"unchecked"` for generic array creation |
-| `/* Cast is presumed safe in matched context. */` | Suppressing `"unchecked"` for casts |
-| `/* Parentheses compensate for a Refaster bug. */` | Suppressing `"UnnecessaryParentheses"` |
-| `/* SonarCloud thinks that \`someParameter\` itself is \`@Nullable\`. */` | Suppressing SonarCloud false positive on `Supplier<@Nullable String>` parameters |
-| `/* Each variant requires a separate \`@BeforeTemplate\` method. */` | Rule class exceeds method-count threshold due to per-type overloads |
+| Comment                                                                   | When used                                                                                                                          |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `/* This violation will be rewritten. */`                                 | The flagged code is inside a before-template pattern that will be replaced, and the `after-template` code is not similarly flagged |
+| `/* This deprecated API usage will be rewritten. */`                      | Variant for `"deprecation"` suppressions                                                                                           |
+| `/* This is a more specific template. */`                                 | Suppressing another Refaster rule that would also match                                                                            |
+| `/* Safe generic array type creation. */`                                 | Suppressing `"unchecked"` for generic array creation                                                                               |
+| `/* Cast is presumed safe in matched context. */`                         | Suppressing `"unchecked"` for casts                                                                                                |
+| `/* Parentheses compensate for a Refaster bug. */`                        | Suppressing `"UnnecessaryParentheses"`                                                                                             |
+| `/* SonarCloud thinks that \`someParameter\` itself is \`@Nullable\`. */` | Suppressing SonarCloud false positive on `Supplier<@Nullable String>` parameters                                                   |
+| `/* Each variant requires a separate \`@BeforeTemplate\` method. */`      | Rule class exceeds method-count threshold due to per-type overloads                                                                |
 
-For general `@SuppressWarnings` conventions (smallest-scope principle,
-comment requirements for all Java files), see
+For general `@SuppressWarnings` conventions (smallest-scope principle, comment
+requirements for all Java files), see
 [`java-style.instructions.md`][java-style].
 
 ### Behavior-changing warnings in Javadoc
+
 <!-- check: Behavior-changing rules have `<p><strong>Warning:</strong>` in Javadoc -->
 
 When a rule changes observable behavior (e.g., throws an exception instead of
@@ -469,6 +491,7 @@ silently deduplicating, or changes iteration order), add a
 user-facing and will appear in the generated documentation.
 
 Example:
+
 ```java
 /**
  * Prefer {@link Sets#toImmutableEnumSet()} over less efficient alternatives.
@@ -479,9 +502,11 @@ Example:
 ```
 
 ### `// XXX:` comments
+
 <!-- check: Known limitations are documented with `// XXX:` comments -->
 
 Use class- or method-level `// XXX:` comments to document:
+
 - Known limitations or behavioral differences between the before- and
   after-template (e.g., different exception types, changed null handling, or
   loss of deduplication) that are too minor to be called out in Javadoc.
@@ -489,13 +514,14 @@ Use class- or method-level `// XXX:` comments to document:
 - References to related rules or checks that may overlap.
 
 ### Method and type parameter usage
+
 <!-- check: Type parameters are as wide as possible; wildcard bounds are eliminated -->
 
 Where applicable, make sure that method and type parameters are as wide as
 possible.
 
-For example, when matching invocations of `Stream<T>#forEach(Consumer<? super
-T> action)`:
+For example, when matching invocations of
+`Stream<T>#forEach(Consumer<? super T> action)`:
 
 **Do:**
 
@@ -597,6 +623,7 @@ List<T> after(ImmutableList<T> list) {
 ## Advanced patterns
 
 ### `Refaster.anyOf(...)` for multiple before-patterns
+
 <!-- check: skip -->
 
 Match several syntactically distinct but otherwise equivalent patterns in a
@@ -629,6 +656,7 @@ overloads. Do this even if the expressions use parameters in a different order,
 or if some expressions use only a subset of the parameters.
 
 Multiple `@BeforeTemplate` methods are still necessary when the alternatives:
+
 - have **different parameter types** (e.g., `Collection<T>` vs.
   `ImmutableCollection<T>` vs. `SetView<T>`);
 - are **structurally incompatible** (e.g., a `forEach` call vs. an enhanced
@@ -641,6 +669,7 @@ In general: try hard to use `Refaster.anyOf` instead of multiple
 additional method.
 
 ### Multiple `@BeforeTemplate` overloads
+
 <!-- check: skip -->
 
 When a rule matches structurally different patterns that cannot be combined
@@ -672,6 +701,7 @@ When a rule matches the same conceptual pattern across multiple parameter types
 `@BeforeTemplate` methods in order from widest to narrowest.
 
 ### `@AlsoNegation` for auto-negated variants
+
 <!-- check: skip -->
 
 When `@AlsoNegation` is applied to an `@AfterTemplate`, Refaster automatically
@@ -688,12 +718,13 @@ boolean after(BigDecimal value) {
 
 Use `@AlsoNegation` only if either a `@BeforeTemplate` or `@AfterTemplate`
 method contains an expression whose negation is best expressed not by simply
-prepending a `!`. For example, `a == b` is best negated as `a != b`, and `a <
-b` is best negated as `a >= b`. Do **not** use `@AlsoNegation` when the
+prepending a `!`. For example, `a == b` is best negated as `a != b`, and
+`a < b` is best negated as `a >= b`. Do **not** use `@AlsoNegation` when the
 positive and negative cases have different preferred expressions (e.g.,
 `optional.isEmpty()` vs. `optional.isPresent()`); write separate rules instead.
 
 ### `@Matches` / `@NotMatches` for parameter constraints
+
 <!-- check: skip -->
 
 Constrain which expressions a parameter may match using matchers from
@@ -718,6 +749,7 @@ List<T> before(@NotMatches(IsRefasterAsVarargs.class) T[] array) {
 ```
 
 ### `@Placeholder` with abstract classes
+
 <!-- check: skip -->
 
 Use `@Placeholder` methods to parameterize rule behavior. In this case the rule
@@ -750,6 +782,7 @@ abstract static class StreamCollectToImmutableMap<E, K, V> {
 ```
 
 ### `@Repeated` with `Refaster.asVarargs()`
+
 <!-- check: skip -->
 
 Match varargs parameters:
@@ -773,6 +806,7 @@ When using `@Repeated` parameters, **always** wrap them with
 methods.
 
 ### `@UseImportPolicy(STATIC_IMPORT_ALWAYS)`
+
 <!-- check: skip -->
 
 Force the replacement to use a static import:
@@ -791,6 +825,7 @@ name). When `@UseImportPolicy` is omitted for this reason, add an `// XXX:`
 comment to the rule class explaining the omission.
 
 ### `@Description` and `@Severity`
+
 <!-- check: skip -->
 
 Override the default description or severity for a rule:
@@ -812,6 +847,7 @@ static final class SomeStrictRule {
 ```
 
 ## Test input file
+
 <!-- check: Dummy values follow canonical order: integers `1`, `2`, `3`, ...; strings `"foo"`, `"bar"`, `"baz"`, ... -->
 
 The test input file `{Topic}RulesTestInput.java` is placed in
@@ -831,6 +867,7 @@ final class {Topic}RulesTest implements RefasterRuleCollectionTestCase {
 ```
 
 Conventions:
+
 - The class is named `{Topic}RulesTest` and implements
   `RefasterRuleCollectionTestCase`.
 - Each inner rule class `FooBar` gets a test method named `testFooBar()`.
@@ -864,11 +901,11 @@ Conventions:
 - In case more than one expression matches, return an `ImmutableSet<SomeType>`,
   with the expressions nested inside `return ImmutableSet.of(...)`. (Unless the
   matched expressions are of type `void`, of course.)
-- Keep test expressions as simple as possible, using the canonical
-  [dummy values][testing] for integers and strings. Try not to repeat dummy
+- Keep test expressions as simple as possible, using the canonical [dummy
+  values][testing] for integers and strings. Try not to repeat dummy
   sub-expressions unless required. For functional types use method references
-  such as `Object::toString` or lambda expressions such as `() -> {}` and `()
-  -> "foo"`. For `Throwable`, use `IllegalArgumentException` and
+  such as `Object::toString` or lambda expressions such as `() -> {}` and
+  `() -> "foo"`. For `Throwable`, use `IllegalArgumentException` and
   `IllegalStateException`.
 - Use of canonical dummy values is strictly required. Use them even for
   semantically-awkward cases (e.g. `assertThat(1).isNegative()`), since test
@@ -897,6 +934,7 @@ Conventions:
   always import types.
 
 ### `elidedTypesAndStaticImports()`
+
 <!-- check: `elidedTypesAndStaticImports()` lists all replaced types/imports -->
 <!-- check: `elidedTypesAndStaticImports()` is omitted when there are no identifiers to list -->
 
@@ -922,6 +960,7 @@ If no identifiers are elided, do not override this method. The default
 implementation in `RefasterRuleCollectionTestCase` returns an empty set.
 
 ### Avoid local variables
+
 <!-- check: skip -->
 
 Do not create local variables in Refaster test input/output files. Inline
@@ -948,9 +987,9 @@ boolean testOptionalIsEmpty() {
 
 ## Test output file
 
-The test output file `{Topic}RulesTestOutput.java` is in the same directory.
-It has a structure that is **identical** to the input file but with the
-_expected output_ after the rules are applied:
+The test output file `{Topic}RulesTestOutput.java` is in the same directory. It
+has a structure that is **identical** to the input file but with the _expected
+output_ after the rules are applied:
 
 ```java
 package tech.picnic.errorprone.refasterrules;
@@ -966,12 +1005,14 @@ final class {Topic}RulesTest implements RefasterRuleCollectionTestCase {
 ```
 
 Conventions:
+
 - Same class name, same method signatures, same structure.
 - Only the method _bodies_ differ (they contain the rewritten code).
 - Imports may differ (added as the rules dictate; removals shouldn't happen due
   to `elidedTypesAndStaticImports()` usage).
 
 ## Collection registration
+
 <!-- check: Collection is registered in `RefasterRulesTest.java` `@ValueSource` -->
 
 New rule collections are registered in the `@ValueSource` annotation in
@@ -1010,16 +1051,16 @@ mvn clean install -DskipTests -Dverification.skip
 
 NB: Note that Refaster rules are not mutated by Pitest. As such, contrary to
 any other code change in this project, changes that only introduce or modify
-Refaster rules and associated tests do *not* require follow-up by running
+Refaster rules and associated tests do _not_ require follow-up by running
 `./run-branch-mutation-tests.sh`.
 
 ## Reference: Custom annotations (from `refaster-support`)
 
-| Annotation | Target | Purpose |
-|------------|--------|---------|
-| `@OnlineDocumentation` | Outer collection class | Links to generated documentation on the website |
-| `@Description("...")` | Inner rule class | Overrides the default rule description |
-| `@Severity(SeverityLevel.X)` | Inner rule class | Overrides the default severity level |
+| Annotation                                              | Target                 | Purpose                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@OnlineDocumentation`                                  | Outer collection class | Links to generated documentation on the website                                                                                                                                                                                                           |
+| `@Description("...")`                                   | Inner rule class       | Overrides the default rule description                                                                                                                                                                                                                    |
+| `@Severity(SeverityLevel.X)`                            | Inner rule class       | Overrides the default severity level                                                                                                                                                                                                                      |
 | `@TypeMigration(of=X.class, unmigratedMethods={"..."})` | Outer collection class | Marks a rule collection as part of a type migration. Lists method signatures that cannot yet be migrated, with comments explaining why (e.g., no target equivalent, complex semantics). See `JUnitToAssertJRules` and `TestNGToAssertJRules` for examples |
 
 The `unmigratedMethods` list in `@TypeMigration` is managed by the
@@ -1028,25 +1069,26 @@ The `unmigratedMethods` list in `@TypeMigration` is managed by the
 
 ## Reference: Available matchers (for `@Matches` / `@NotMatches`)
 
-| Matcher | What it checks |
-|---------|---------------|
-| `IsArray` | Expression type is an array |
-| `IsCharacter` | Expression type is `char` or `Character` |
-| `IsEmpty` | Expression is an empty collection, array, string literal or other type of expression considered "empty" |
-| `IsIdentityOperation` | Expression is an identity function (e.g., `x -> x`, `identity()`) |
-| `IsLambdaExpressionOrMethodReference` | Expression is a lambda or method reference |
-| `IsList` | Expression type implements `java.util.List` |
-| `IsMultidimensionalArray` | Expression type is a multidimensional array |
-| `IsNullLiteral` | Expression is the `null` literal |
-| `IsRefasterAsVarargs` | Expression is a `Refaster.asVarargs(...)` call |
-| `RequiresComputation` | Expression is not a simple literal, identifier, or member select |
-| `ReturnsMono` | Expression returns `Mono<T>` |
-| `ThrowsCheckedException` | Expression may throw a checked exception |
+| Matcher                               | What it checks                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `IsArray`                             | Expression type is an array                                                                             |
+| `IsCharacter`                         | Expression type is `char` or `Character`                                                                |
+| `IsEmpty`                             | Expression is an empty collection, array, string literal or other type of expression considered "empty" |
+| `IsIdentityOperation`                 | Expression is an identity function (e.g., `x -> x`, `identity()`)                                       |
+| `IsLambdaExpressionOrMethodReference` | Expression is a lambda or method reference                                                              |
+| `IsList`                              | Expression type implements `java.util.List`                                                             |
+| `IsMultidimensionalArray`             | Expression type is a multidimensional array                                                             |
+| `IsNullLiteral`                       | Expression is the `null` literal                                                                        |
+| `IsRefasterAsVarargs`                 | Expression is a `Refaster.asVarargs(...)` call                                                          |
+| `RequiresComputation`                 | Expression is not a simple literal, identifier, or member select                                        |
+| `ReturnsMono`                         | Expression returns `Mono<T>`                                                                            |
+| `ThrowsCheckedException`              | Expression may throw a checked exception                                                                |
 
 [bug-checkers]: bug-checkers.instructions.md
-[javadoc-conventions]: #javadoc-conventions
 [java-style]: java-style.instructions.md
+[javadoc-conventions]: #javadoc-conventions
 [refaster]: https://errorprone.info/docs/refaster
-[refaster-rules-test]: ../../error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java
+[refaster-rules-test]:
+  ../../error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java
 [rule-naming-convention]: #rule-named-after-aftertemplate-content
 [testing]: testing.instructions.md

@@ -264,8 +264,8 @@ final class CollectionRules {
   }
 
   /** Prefer {@link Set#of(Object[])} over less efficient alternatives. */
-  // XXX: Ideally we rewrite both of these expressions directly to `ImmutableSet.of(..)` (and
-  // locate this rule in `ImmutableSetRules`), but for now this rule is included as-is for use with
+  // XXX: Ideally we rewrite both of these expressions directly to `ImmutableSet.of(..)` (and locate
+  // this rule in `ImmutableSetRules`), but for now this rule is included as-is for use with
   // OpenRewrite.
   // XXX: The replacement code throws `IllegalArgumentException` on duplicate elements, while the
   // original code deduplicates them.
@@ -801,6 +801,6 @@ final class CollectionRules {
     }
   }
 
-  // XXX: collection.stream().noneMatch(e -> e.equals(other))
-  // ^ This is !collection.contains(other). Do we already rewrite variations on this?
+  // XXX: `collection.stream().noneMatch(e -> e.equals(other))` is `!collection.contains(other)`. Do
+  // we already rewrite variations on this?
 }
