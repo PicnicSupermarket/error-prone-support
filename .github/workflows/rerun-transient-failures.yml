@@ -59,6 +59,12 @@ jobs:
               });
               const messages = annotations.filter((a) => a.annotation_level === 'failure').map((a) => a.message);
 
+              // A job may time out before a user cancels the rest of the run.
+              if (messages.some((m) => /^The run was canceled .*by @/.test(m))) {
+                core.info('Cancelled by a user; not re-running.');
+                return;
+              }
+
               // If a job's runner was lost then there may be no log, in which
               // case only the annotations are considered.
               const log = await github.rest.actions
