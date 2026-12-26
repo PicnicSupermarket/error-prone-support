@@ -60,6 +60,8 @@ public record AnnotatedCompositeCodeTransformer(
    * @param description The {@link Description} to augment.
    * @param delegate The wrapped {@link CodeTransformer} that reported the match.
    * @return A non-{@code null} {@link Description}.
+   * @throws IllegalStateException If the matching rule is not located in this {@link
+   *     CodeTransformer}'s package.
    */
   @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
   public Description augmentDescription(Description description, CodeTransformer delegate) {

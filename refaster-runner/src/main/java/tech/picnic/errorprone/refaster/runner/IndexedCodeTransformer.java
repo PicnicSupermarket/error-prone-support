@@ -1,15 +1,12 @@
 package tech.picnic.errorprone.refaster.runner;
 
-import static java.util.Comparator.naturalOrder;
-
 import com.google.common.collect.ImmutableClassToInstanceMap;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableListMultimap;
-import com.google.common.collect.ImmutableMap;
 import com.google.errorprone.CodeTransformer;
+import com.google.errorprone.CompositeCodeTransformer;
 import com.google.errorprone.DescriptionListener;
-import com.google.errorprone.annotations.Var;
 import com.google.errorprone.matchers.Description;
 import com.google.errorprone.refaster.RefasterRule;
 import com.google.errorprone.refaster.RefasterRuleIndex;
@@ -17,24 +14,34 @@ import com.google.errorprone.refaster.RefasterRuleIndex.RuleEntry;
 import com.sun.source.util.TreePath;
 import com.sun.tools.javac.util.Context;
 import java.lang.annotation.Annotation;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
 
 /**
- * A {@link CodeTransformer} that is functionally equivalent to applying each of the given {@link
- * CodeTransformer}s in sequence, but that uses a {@link RefasterRuleIndex} to match Refaster rules
- * in a single pass over the code where possible.
+ * A {@link CodeTransformer} that reports the same matches as the given {@link CodeTransformer}s,
+ * but that uses a {@link RefasterRuleIndex} to match Refaster rules in a single pass over the code
+ * where possible.
+ *
+ * <p>Matches of indexed rules are reported first, in AST traversal order. For any given AST node,
+ * those matches are reported in the order in which the rules were provided.
+ *
+ * @param index The indexed Refaster rules, each with a function that augments its matches.
+ * @param unindexedTransformers Any other {@link CodeTransformer}s, by the function that augments
+ *     their matches.
  */
-final class IndexedCodeTransformer implements CodeTransformer {
-  private final RefasterRuleIndex<RuleKey> index;
-  private final ImmutableMap<Integer, CodeTransformer> unindexedTransformers;
-
-  private IndexedCodeTransformer(
-      RefasterRuleIndex<RuleKey> index,
-      ImmutableMap<Integer, CodeTransformer> unindexedTransformers) {
-    this.index = index;
-    this.unindexedTransformers = unindexedTransformers;
-  }
-
+// XXX: Of any overlapping matches of equal size, `Refaster` selects the first. In practice such
+// matches concern the same AST node, such that rule order is decisive. There are two exceptions:
+// 1. A multi-dimensional array type and its element type have the same source range. If distinct
+//    rules match these types, then the former is selected. This requires a rule that matches
+//    arbitrary expressions of some type, without further constraining their shape.
+// 2. A match of an unindexed `CodeTransformer` is never selected over that of an indexed rule. This
+//    requires a custom `CodeTransformer`, as Refaster rule compilation yields only indexable rules.
+record IndexedCodeTransformer(
+    RefasterRuleIndex<UnaryOperator<Description>> index,
+    ImmutableListMultimap<UnaryOperator<Description>, CodeTransformer> unindexedTransformers)
+    implements CodeTransformer {
   /**
    * Creates an {@link IndexedCodeTransformer} for the given {@link CodeTransformer}s.
    *
@@ -42,45 +49,26 @@ final class IndexedCodeTransformer implements CodeTransformer {
    * @return A non-{@code null} {@link IndexedCodeTransformer}.
    */
   static IndexedCodeTransformer create(ImmutableCollection<CodeTransformer> transformers) {
-    ImmutableList.Builder<RuleEntry<RuleKey>> ruleEntries = ImmutableList.builder();
-    ImmutableMap.Builder<Integer, CodeTransformer> unindexedTransformers = ImmutableMap.builder();
-    @Var int position = 0;
+    ImmutableList.Builder<RuleEntry<UnaryOperator<Description>>> rules = ImmutableList.builder();
+    ImmutableListMultimap.Builder<UnaryOperator<Description>, CodeTransformer>
+        unindexedTransformers = ImmutableListMultimap.builder();
     for (CodeTransformer transformer : transformers) {
-      // XXX: Indexing is purely a performance optimization, so mutants that cause a
-      // `CodeTransformer` not to be indexed survive.
-      if (transformer instanceof AnnotatedCompositeCodeTransformer composite
-          && composite.transformers().stream().allMatch(RefasterRule.class::isInstance)) {
-        for (CodeTransformer delegate : composite.transformers()) {
-          RefasterRule<?, ?> rule = (RefasterRule<?, ?>) delegate;
-          ruleEntries.add(new RuleEntry<>(new RuleKey(position++, composite, rule), rule));
-        }
-      } else {
-        unindexedTransformers.put(position++, transformer);
-      }
+      collect(transformer, UnaryOperator.identity(), rules::add, unindexedTransformers::put);
     }
 
     return new IndexedCodeTransformer(
-        RefasterRuleIndex.create(ruleEntries.build()), unindexedTransformers.buildOrThrow());
+        RefasterRuleIndex.create(rules.build()), unindexedTransformers.build());
   }
 
   @Override
   public void apply(TreePath path, Context context, DescriptionListener listener) {
-    /*
-     * The index reports matches of distinct rules in AST traversal order. Here we restore the order
-     * in which the rules were provided, as `Refaster` uses it to select between otherwise equally
-     * suitable replacements of the same code.
-     */
-    ImmutableListMultimap.Builder<Integer, Description> matches =
-        ImmutableListMultimap.<Integer, Description>builder().orderKeysBy(naturalOrder());
     index.apply(
         path,
         context,
-        (key, description) ->
-            matches.put(
-                key.position(), key.composite().augmentDescription(description, key.rule())));
-    unindexedTransformers.forEach((position, transformer) ->
-        transformer.apply(path, context, description -> matches.put(position, description)));
-    matches.build().values().forEach(listener::onDescribed);
+        (augmenter, description) -> listener.onDescribed(augmenter.apply(description)));
+    unindexedTransformers.forEach((augmenter, transformer) ->
+        transformer.apply(
+            path, context, description -> listener.onDescribed(augmenter.apply(description))));
   }
 
   @Override
@@ -88,6 +76,29 @@ final class IndexedCodeTransformer implements CodeTransformer {
     return ImmutableClassToInstanceMap.of();
   }
 
-  private record RuleKey(
-      int position, AnnotatedCompositeCodeTransformer composite, RefasterRule<?, ?> rule) {}
+  /** Unwraps any composite {@link CodeTransformer}s, such that the rules inside can be indexed. */
+  private static void collect(
+      CodeTransformer transformer,
+      UnaryOperator<Description> augmenter,
+      Consumer<RuleEntry<UnaryOperator<Description>>> ruleSink,
+      BiConsumer<UnaryOperator<Description>, CodeTransformer> unindexedTransformerSink) {
+    switch (transformer) {
+      case RefasterRule<?, ?> rule -> ruleSink.accept(new RuleEntry<>(augmenter, rule));
+      case AnnotatedCompositeCodeTransformer composite -> {
+        for (CodeTransformer delegate : composite.transformers()) {
+          collect(
+              delegate,
+              description -> augmenter.apply(composite.augmentDescription(description, delegate)),
+              ruleSink,
+              unindexedTransformerSink);
+        }
+      }
+      case CompositeCodeTransformer composite -> {
+        for (CodeTransformer delegate : composite.transformers()) {
+          collect(delegate, augmenter, ruleSink, unindexedTransformerSink);
+        }
+      }
+      default -> unindexedTransformerSink.accept(augmenter, transformer);
+    }
+  }
 }
