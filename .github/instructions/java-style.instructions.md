@@ -9,10 +9,6 @@ in this repository, for both AI coding agents and human contributors. It covers
 conventions that are specific to this project and not common Java idioms that
 developers or agents would follow by default.
 
-The project's self-check (`./apply-error-prone-suggestions.sh`) will auto-fix
-many style violations, but writing clean code from the start avoids unnecessary
-churn. Follow these conventions so that first drafts require minimal cleanup.
-
 ## Collections and immutability
 
 ### Use Guava immutable collections
@@ -215,11 +211,6 @@ ModifiersTree modifiers =
 Objects.requireNonNull(ASTHelpers.getModifiers(tree));
 ```
 
-### Use `requireNonNullElse` instead of Guava's `firstNonNull`
-
-Use `Objects.requireNonNullElse()` or `Objects.requireNonNullElseGet()` instead
-of `MoreObjects.firstNonNull()` or `Optional.ofNullable(...).orElse(...)`.
-
 ## Functional style
 
 ### Favour early returns, simplest cases first
@@ -322,8 +313,7 @@ private static void collectReturns(
 ### Prefer streams over imperative loops
 
 Use `Stream` pipelines instead of `for` loops where the result is a
-transformation, filter, or aggregation. This codebase has a roughly 10:1
-stream-to-loop ratio.
+transformation, filter, or aggregation.
 
 **Do:**
 
@@ -342,7 +332,7 @@ List<MethodTree> methods = new ArrayList<>();
 for (Tree member : members) {
   if (member instanceof MethodTree method
       && !method.getName().contentEquals(methodName)) {
-    names.add(method.getName().toString());
+    methods.add(method);
   }
 }
 ```
@@ -392,10 +382,12 @@ to logic in the `error-prone-utils` and `refaster-support` modules.
 <!-- check: New logic maximally reuses existing APIs -->
 
 Before implementing manual `Tree`, symbol, or `Type` logic, search Error Prone
-and this repository for existing matcher, predicate, supplier, and utility
-APIs. Existing `BugChecker` implementations can show useful compositions.
-Prefer an existing API when one fits; fall back to a manual implementation only
-when it is clearer.
+and this repository, in particular [`error-prone-utils`][error-prone-utils],
+for existing matcher, predicate, supplier, and utility APIs. Existing
+`BugChecker` implementations can show useful compositions. Prefer an existing
+API when one fits; fall back to a manual implementation only when it is
+clearer. When the same logic is implemented in multiple places, consider
+extracting it to `error-prone-utils`.
 
 ### Define matchers as `private static final` fields
 
@@ -465,32 +457,10 @@ private static boolean isRelevant(
 }
 ```
 
-### Prefer `instanceof` pattern matching over `Tree#getKind()`
+### Prefer pattern matching over `Tree#getKind()`
 
-Use `instanceof` with pattern matching for tree type checks. Use `getKind()`
-only when checking tree kind enums that do not correspond to distinct tree
-types (e.g., `Kind.PLUS`).
-
-**Do:**
-
-```java
-if (!(tree instanceof MethodInvocationTree methodInvocation)) {
-  return Optional.empty();
-}
-if (!(methodInvocation.getMethodSelect()
-    instanceof MemberSelectTree memberSelect)) {
-  return Optional.empty();
-}
-```
-
-**Don't:**
-
-```java
-if (tree.getKind() != Tree.Kind.METHOD_INVOCATION) {
-  return Optional.empty();
-}
-MethodInvocationTree methodInvocation = (MethodInvocationTree) tree;
-```
+Use `getKind()` only for tree kinds that do not correspond to distinct tree
+types (e.g. `Kind.PLUS`).
 
 ### Compose matchers with `allOf()`, `anyOf()`, `not()`
 
@@ -514,42 +484,6 @@ private static final Matcher<ExpressionTree> MOCKITO_MOCK =
             .onClass("org.mockito.Mockito")
             .namedAnyOf("mock", "spy"));
 ```
-
-### Use `ASTHelpers` qualified, not statically imported
-
-Always call `ASTHelpers` methods with the class qualifier. This is a universal
-convention in the codebase.
-
-**Do:**
-
-```java
-MethodSymbol method = ASTHelpers.getSymbol(tree);
-Type type = ASTHelpers.getType(expression);
-ExpressionTree receiver = ASTHelpers.getReceiver(invocation);
-```
-
-**Don't:**
-
-```java
-import static com.google.errorprone.util.ASTHelpers.getSymbol;
-
-MethodSymbol method = getSymbol(tree);
-```
-
-### Use `error-prone-utils` utilities
-<!-- check: Shared utilities from `error-prone-utils` are used rather than reimplemented -->
-
-Reuse shared utilities from the `error-prone-utils` module instead of
-reimplementing common operations:
-
-- `MoreASTHelpers`: find methods, return statements in enclosing class.
-- `SourceCode.treeToString()`: prefer original source representation.
-- `MoreMatchers`: additional matcher builders.
-- `MoreTypePredicates`: type predicate builders with memoization.
-- `ConflictDetection.findMethodRenameBlocker()`: validate renames.
-- `ThirdPartyLibrary`: guard library-dependent fixes.
-- `Documentation.BUG_PATTERNS_BASE_URL`: documentation link base URL.
-- `Flags.getList()` / `Flags.getSet()`: parse Error Prone flag values.
 
 ### Use guard clauses for `Description.NO_MATCH`
 
@@ -583,30 +517,7 @@ When a method accepts a `VisitorState` parameter, it must always be the last
 parameter. This rule may be deviated from only if Error Prone's
 `InconsistentOverloads` rule requires it.
 
-### `@BugPattern` summary should not end with a period
-
-The `summary` attribute of `@BugPattern` is the user-facing error message. Keep
-it concise and do not end it with a period.
-
-### `BugChecker` class Javadoc format
-<!-- check: BugChecker Javadoc: first line is a `{@link}` to the replaced/flagged element -->
-
-Start `BugChecker` class Javadoc with "A {@link BugChecker} that...".
-
-**Do:**
-
-```java
-/**
- * A {@link BugChecker} that flags AssertJ equality checks on unwrapped
- * {@link Optional} instances.
- */
-```
-
 ## Imports and formatting
-
-### No wildcard imports
-
-Never use wildcard imports. Always import specific classes.
 
 ### Google Java Format
 <!-- check: Code formatted with `mvn fmt:format` -->
@@ -667,6 +578,11 @@ additional
 entry at the end of the list. This self-documenting entry is the only entry
 that must *not* come with a comment.
 
+### Use `/* ... */` for explanatory comments
+
+Comment only on what the code itself cannot express, using full sentences:
+`/* The trees are already sorted. */`. Reserve `//` for `XXX` comments.
+
 ### Use `// XXX:` for future work, not `// TODO:`
 
 Mark known limitations, future improvements, and technical debt with `// XXX:`
@@ -694,10 +610,10 @@ comments inside block or Javadoc comments.
 Every Javadoc sentence (including the summary line, `@param` descriptions, and
 `@return` descriptions) must end with a period.
 
-### Always include `@param`, `@return`, and `@throws` tags
+### Document exceptions using `@throws`
 
-Include these tags on all public methods, even if obvious. (Checkstyle enforces
-their presence on public types and type members.)
+Document all exceptions that a public method may throw, including unchecked
+ones, even if obvious.
 
 ### Private methods generally do not need Javadoc
 
@@ -736,6 +652,7 @@ public class MyChecker extends BugChecker implements MethodTreeMatcher {
 
 ### Class member ordering
 <!-- check: Fields are ordered: static final, static non-final, instance final, instance non-final -->
+<!-- check: Constants precede matchers, each group sorted lexicographically unless there is a clear alternative logical ordering, or a dependency forces another order -->
 <!-- check: Methods are ordered: constructors, static factory methods, overrides, then by usage order: first instance, then static -->
 
 Within a class, order members as follows:
@@ -743,15 +660,17 @@ Within a class, order members as follows:
 **Fields** (in this order):
 
 1. `private static final long serialVersionUID = 1L;` (if applicable).
-2. `private static final` matcher fields.
-3. `private static final` other constants (strings, patterns, sets).
+2. `private static final` constants (strings, patterns, sets, suppliers, type
+   predicates).
+3. `private static final` matcher fields (`Matcher`, `MultiMatcher`).
 4. `static` non-final fields (rare; avoid when possible).
 5. Instance `final` fields.
 6. Instance non-final fields (rare; avoid when possible).
 
 Within each group, list fields that are immediately initialized (at
 declaration) before those initialized by a constructor. Sort fields
-lexicographically within the same initialization category.
+lexicographically within the same initialization category, unless there is a
+clear alternative logical ordering, or a dependency forces another order.
 
 **Methods** (in this order):
 
@@ -768,34 +687,24 @@ calls.
 **Inner classes** go at the bottom of the enclosing class, even if they are
 referenced earlier.
 
-### No empty first line inside a class body
+### No empty first line inside a type body
 
-Do not add a blank line between the class declaration and the first member. The
-first field or method should immediately follow the opening brace.
+The first member of a type immediately follows the opening brace.
 
 ### Keep lists and members sorted lexicographically
+<!-- check: Lists and members are sorted lexicographically, unless they clearly follow another order -->
 
 Sort lists of identifiers, enum constants, map entries, annotation attributes,
 and similar enumerations lexicographically. This includes entries in
 `ImmutableSet.of(...)`, `ImmutableMap.of(...)`, and similar constructs.
 
 More generally, any enumeration that can be reordered without impacting
-semantics should be ordered lexicographically.
+semantics should be ordered lexicographically, unless its existing elements
+clearly follow another order (e.g., `Mono` before `Flux`).
 
-### Utility class pattern
-<!-- check: Utility classes are `final` with a private constructor -->
+### Utility classes are `final` with a private constructor
 
-Utility classes must be `final` with a private no-arg constructor.
-
-**Do:**
-
-```java
-public final class MoreASTHelpers {
-  private MoreASTHelpers() {}
-
-  public static ImmutableList<MethodTree> findMethods(...) { ... }
-}
-```
+This prevents their instantiation and extension.
 
 ### Naming conventions
 <!-- check: Class and method names follow project naming conventions -->
@@ -813,25 +722,11 @@ public final class MoreASTHelpers {
 ## Java language features
 
 ### Use text blocks for multi-line strings
+<!-- check: Multi-line strings use text blocks, except for sources passed as varargs in tests -->
 
-Use text blocks (`"""`) for multi-line string literals, especially in
-`@BugPattern` summaries and test source code.
-
-### Use `instanceof` pattern matching
-
-Prefer `instanceof` with a binding variable over a separate `instanceof` check
-and cast. This also applies to negated patterns.
-
-**Do:**
-
-```java
-if (tree instanceof MethodInvocationTree invocation) {
-  ...
-}
-if (!(tree instanceof TryTree tryTree)) {
-  return;
-}
-```
+Use text blocks (`"""`) for multi-line string literals, such as long
+`@BugPattern` summaries. Exception: if a test helper accepts source code as
+varargs, pass one string per line.
 
 ### Use switch expressions
 
@@ -896,3 +791,5 @@ ImmutableSet<String> combined =
     Sets.union(DEFAULT_NAMES, Flags.getSet(flags, EXTRA_NAMES_FLAG))
         .immutableCopy();
 ```
+
+[error-prone-utils]: bug-checkers.instructions.md#reference-error-prone-utils-utilities
