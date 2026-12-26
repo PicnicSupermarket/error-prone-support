@@ -1,8 +1,9 @@
 {
   "permissions": {
     "allow": [
+      "Bash(.github/instructions/generate-review-checklist.sh)",
       "Bash(./apply-error-prone-suggestions.sh:*)",
-      "Bash(./generate-review-checklist.sh)",
+      "Bash(./format.sh:*)",
       "Bash(./run-branch-mutation-tests.sh:*)",
       "Bash(./run-full-build.sh:*)",
       "Bash(sdk env:*)"

@@ -63,8 +63,9 @@ import java.util.stream.Collectors;
 /** A {@link BugChecker} that flags type members that can and should be statically imported. */
 // XXX: This check is closely linked to `NonStaticImport`. Consider merging the two.
 // XXX: Tricky cases:
-// - `org.springframework.http.HttpStatus` (not always an improvement, and `valueOf` must
-//    certainly be excluded)
+//
+// - `org.springframework.http.HttpStatus` (not always an improvement, and `valueOf` must certainly
+//   be excluded)
 // - `com.google.common.collect.Tables`
 // - `ch.qos.logback.classic.Level.{DEBUG, ERROR, INFO, TRACE, WARN}`
 @AutoService(BugChecker.class)

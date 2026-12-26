@@ -54,6 +54,7 @@ To adopt this setup, the following requirements must be met:
 - Such methods must not match any _other_ Refaster rules.
 
 An example directory structure for such a setup is as follows:
+
 ```
 src/
   main/

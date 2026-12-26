@@ -1,6 +1,7 @@
 # Runs integration tests against the project.
 #
 # The tests run in the following scenarios:
+#
 # - Any time code is pushed to the default branch.
 # - When a trusted user leaves a pull request comment or submits a pull request
 #   review containing the string `/integration-test [name...]`. If no
@@ -15,11 +16,11 @@
 name: Run integration tests
 on:
   issue_comment:
-    types: [ created ]
+    types: [created]
   pull_request_review:
-    types: [ submitted ]
+    types: [submitted]
   push:
-    branches: [ master ]
+    branches: [master]
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.event.issue.number || github.event.pull_request.number }}-${{ github.event_name != 'push' && contains(github.event.comment.body || github.event.review.body, '/integration-test') && contains(' OWNER MEMBER COLLABORATOR ', format(' {0} ', github.event.comment.author_association || github.event.review.author_association)) }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
@@ -65,16 +66,23 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const allTests = fs.readdirSync('integration-tests')
-              .filter(f => f.endsWith('.sh') && f !== 'run-integration-test.sh')
-              .map(f => f.slice(0, -3));
+            const allTests = fs
+              .readdirSync('integration-tests')
+              .filter(
+                (f) => f.endsWith('.sh') && f !== 'run-integration-test.sh',
+              )
+              .map((f) => f.slice(0, -3));
 
             const requestBody = process.env.REQUEST_BODY;
             if (requestBody) {
               const match = requestBody.match(/\/integration-test\s+(.*)/);
               if (match) {
-                const requested = match[1].split(/[\s,]+/).map(s => s.trim());
-                const valid = requested.filter(t => allTests.includes(t)).sort();
+                const requested = match[1]
+                  .split(/[\s,]+/)
+                  .map((s) => s.trim());
+                const valid = requested
+                  .filter((t) => allTests.includes(t))
+                  .sort();
                 if (valid.length > 0) {
                   core.setOutput('matrix', JSON.stringify(valid));
                   return;
@@ -85,7 +93,7 @@ jobs:
             core.setOutput('matrix', JSON.stringify(allTests));
   acknowledge:
     name: Acknowledge request
-    needs: [ matrix ]
+    needs: [matrix]
     if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -112,10 +120,9 @@ jobs:
             const tests = JSON.parse(process.env.MATRIX);
 
             const response = await github.rest.issues.createComment({
+              ...context.repo,
               issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `[Integration tests](${runUrl}) for **${tests.join(', ')}** started. :rocket:`
+              body: `[Integration tests](${runUrl}) for **${tests.join(', ')}** started. :rocket:`,
             });
 
             core.setOutput('commentId', response.data.id);
@@ -123,7 +130,7 @@ jobs:
     name: Apply patches
     # On push events the `acknowledge` job is skipped; `!cancelled()` ensures
     # this job still runs in that case.
-    needs: [ matrix, acknowledge ]
+    needs: [matrix, acknowledge]
     if: ${{ !cancelled() && needs.matrix.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 35
@@ -187,7 +194,7 @@ jobs:
         # project artifacts installed above.
         run: |
           export MAVEN_OPTS="-Dmaven.repo.local=${RUNNER_TEMP}/maven-repository -Dmaven.repo.local.tail=${HOME}/.m2/repository"
-          "./integration-tests/${INTEGRATION_TEST}.sh" --phase=patch "${{ runner.temp }}/artifacts"
+          "./integration-tests/${INTEGRATION_TEST}.sh" --phase=patch "${RUNNER_TEMP}/artifacts"
       # The `validate` job replays the changes recorded here, so these
       # artifacts are uploaded even if this job reported unexpected changes; in
       # that case they are also the primary evidence of what went wrong.
@@ -195,15 +202,15 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: "integration-test-patch-${{ matrix.integration-test }}"
-          path: "${{ runner.temp }}/artifacts"
+          name: 'integration-test-patch-${{ matrix.integration-test }}'
+          path: '${{ runner.temp }}/artifacts'
           if-no-files-found: error
           retention-days: 7
   validate:
     name: Validate patched code
     # Runs even if the `patch` job reported unexpected changes, so that the
     # validation build's result is observed in the same run.
-    needs: [ matrix, patch ]
+    needs: [matrix, patch]
     if: ${{ !cancelled() && needs.matrix.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 25
@@ -238,8 +245,8 @@ jobs:
       - name: Download patch phase artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: "integration-test-patch-${{ matrix.integration-test }}"
-          path: "${{ runner.temp }}/artifacts"
+          name: 'integration-test-patch-${{ matrix.integration-test }}'
+          path: '${{ runner.temp }}/artifacts'
       - name: Restore Maven and local Maven repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -274,14 +281,14 @@ jobs:
         # See the `patch` job for an explanation of the `MAVEN_OPTS` used.
         run: |
           export MAVEN_OPTS="-Dmaven.repo.local=${RUNNER_TEMP}/maven-repository -Dmaven.repo.local.tail=${HOME}/.m2/repository"
-          "./integration-tests/${INTEGRATION_TEST}.sh" --phase=validate "${{ runner.temp }}/artifacts"
+          "./integration-tests/${INTEGRATION_TEST}.sh" --phase=validate "${RUNNER_TEMP}/artifacts"
       # The dependencies resolved by this job are a superset of those resolved
       # by the `patch` job.
       - name: Upload integration test dependencies
         if: ${{ github.event_name == 'push' && steps.restore-dependencies.outputs.cache-hit != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: "integration-test-dependencies-${{ matrix.integration-test }}"
+          name: 'integration-test-dependencies-${{ matrix.integration-test }}'
           path: ${{ runner.temp }}/maven-repository
           if-no-files-found: error
           retention-days: 1
@@ -289,8 +296,8 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: "integration-test-validate-${{ matrix.integration-test }}"
-          path: "${{ runner.temp }}/artifacts"
+          name: 'integration-test-validate-${{ matrix.integration-test }}'
+          path: '${{ runner.temp }}/artifacts'
   # Saves the dependencies resolved by the `validate` job. That job does not do
   # so itself, as it executes third-party code: with write access to the cache,
   # such code could also poison the entries used by other workflows, including
@@ -300,7 +307,7 @@ jobs:
     name: Cache integration test dependencies
     # Runs even if some `validate` jobs failed, so that the dependencies
     # resolved by the others are cached.
-    needs: [ matrix, validate ]
+    needs: [matrix, validate]
     if: ${{ !cancelled() && github.event_name == 'push' && needs.matrix.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -329,7 +336,7 @@ jobs:
         with:
           # Unlike `name`, `pattern` does not cause a failure if the artifact
           # is absent, such as when the associated `validate` job failed.
-          pattern: "integration-test-dependencies-${{ matrix.integration-test }}"
+          pattern: 'integration-test-dependencies-${{ matrix.integration-test }}'
           path: ${{ runner.temp }}/maven-repository
       - name: Save integration test dependencies
         if: ${{ steps.find-dependencies.outputs.cache-hit != 'true' }}
@@ -339,7 +346,7 @@ jobs:
           key: ${{ steps.find-dependencies.outputs.cache-primary-key }}
   report:
     name: Report integration test result
-    needs: [ acknowledge, patch, validate ]
+    needs: [acknowledge, patch, validate]
     # Using `always()` ensures that this job runs even if previous jobs failed
     # or were cancelled.
     if: ${{ always() && needs.acknowledge.outputs.comment_id }}
@@ -365,22 +372,33 @@ jobs:
             const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
             // A phase that has not started by the time the workflow is
             // cancelled is reported as skipped rather than cancelled.
-            const conclusion = process.env.CONCLUSION === 'skipped' ? 'cancelled' : process.env.CONCLUSION;
+            const conclusion =
+              process.env.CONCLUSION === 'skipped'
+                ? 'cancelled'
+                : process.env.CONCLUSION;
 
             let [statusEmoji, message] = (() => {
               switch (conclusion) {
                 case 'success':
-                  return [':white_check_mark:', 'Integration tests passed successfully!'];
+                  return [
+                    ':white_check_mark:',
+                    'Integration tests passed successfully!',
+                  ];
                 case 'cancelled':
-                  return [':stop_sign:', 'The workflow was cancelled or a job timed out.'];
+                  return [
+                    ':stop_sign:',
+                    'The workflow was cancelled or a job timed out.',
+                  ];
                 default:
-                  return [':x:', 'Integration tests failed. Please check the logs.'];
+                  return [
+                    ':x:',
+                    'Integration tests failed. Please check the logs.',
+                  ];
               }
             })();
 
             await github.rest.issues.updateComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              ...context.repo,
               comment_id: Number(process.env.COMMENT_ID),
-              body: `[Integration tests](${runUrl}) completed. ${statusEmoji} ${conclusion.toUpperCase()}: ${message}`
+              body: `[Integration tests](${runUrl}) completed. ${statusEmoji} ${conclusion.toUpperCase()}: ${message}`,
             });

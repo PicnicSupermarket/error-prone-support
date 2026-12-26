@@ -346,9 +346,9 @@ final class StreamRules {
   }
 
   /** Prefer {@link Stream#findAny()} over less efficient alternatives. */
-  // XXX: This rule assumes that any matched `Collector` does not perform any filtering.
-  // (Perhaps we could add a `@Matches` guard that validates that the collector expression does not
-  // contain a `Collectors#filtering` call. That'd still not be 100% accurate, though.)
+  // XXX: This rule assumes that any matched `Collector` does not perform any filtering. (Perhaps we
+  // could add a `@Matches` guard that validates that the collector expression does not contain a
+  // `Collectors#filtering` call. That'd still not be 100% accurate, though.)
   static final class StreamFindAnyIsEmpty<T, K, V, C extends Collection<K>, M extends Map<K, V>> {
     @BeforeTemplate
     Boolean before(Stream<T> stream, Collector<? super T, ?, ? extends C> downstream) {

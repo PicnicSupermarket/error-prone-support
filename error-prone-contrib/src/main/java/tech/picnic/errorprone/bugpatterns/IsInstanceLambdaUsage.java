@@ -51,9 +51,10 @@ public final class IsInstanceLambdaUsage extends BugChecker implements LambdaExp
     Type type = ASTHelpers.getType(instanceOf.getType());
     if (type == null) {
       /*
-       * A record pattern such as `o instanceof R(var i)` does more than test the type of `o`: it also
-       * matches the record's components against nested patterns. A class literal can't express that.
-       * Such a pattern has no type operand, and `InstanceOfTree#getType` returns `null` for it.
+       * A record pattern such as `o instanceof R(var i)` does more than test the type of `o`: it
+       * also matches the record's components against nested patterns. A class literal can't express
+       * that. Such a pattern has no type operand, and `InstanceOfTree#getType` returns `null` for
+       * it.
        */
       return Description.NO_MATCH;
     }

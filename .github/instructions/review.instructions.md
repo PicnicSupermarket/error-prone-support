@@ -2,7 +2,7 @@
 description: >
   Auto-generated review checklist derived from the project's instruction files.
   Do not edit manually; edit the source instruction files instead and then run
-  `./generate-review-checklist.sh` to regenerate.
+  `generate-review-checklist.sh` to regenerate.
 ---
 
 # Review Checklist
@@ -35,15 +35,19 @@ the files you modified.
 - [ ] Constructor Javadoc follows the documented format
 - [ ] `SourceCode#treeToString` is used instead of `Tree#toString()`
 - [ ] Class Javadoc starts with "A {@link BugChecker} that"
-- [ ] `@BugPattern` summary is a concise sentence, preferably imperative, without trailing period
+- [ ] `@BugPattern` summary is a concise sentence, preferably imperative,
+      without trailing period
 
 ### Test file structure
 
 - [ ] `// BUG: Diagnostic contains:` is on the line before the flagged code
-- [ ] `// BUG: Diagnostic contains:` has no message fragment, unless messages differ between cases
-- [ ] New cases extend the existing `identification()` and `replacement()` methods where possible
+- [ ] `// BUG: Diagnostic contains:` has no message fragment, unless messages
+      differ between cases
+- [ ] New cases extend the existing `identification()` and `replacement()`
+      methods where possible
 - [ ] `identification()` test cases follow checker validation logic
-- [ ] `identification()` lists the negative cases of each checker validation step before its positive ones
+- [ ] `identification()` lists the negative cases of each checker validation
+      step before its positive ones
 - [ ] Removing any single condition from the checker causes a test to fail
 - [ ] `replacement()` exercises each distinct way of rewriting code once
 
@@ -59,11 +63,15 @@ the files you modified.
 
 ### Subject line verbs
 
-- [ ] New Refaster rule subjects follow "Introduce `{RuleName}` Refaster rule" pattern
-- [ ] New Refaster collection subjects follow "Introduce `{Topic}Rules` Refaster rule collection" pattern
-- [ ] Refaster rule extension subjects follow "Extend `{RuleName}` Refaster rule" pattern
+- [ ] New Refaster rule subjects follow "Introduce `{RuleName}` Refaster rule"
+      pattern
+- [ ] New Refaster collection subjects follow "Introduce `{Topic}Rules`
+      Refaster rule collection" pattern
+- [ ] Refaster rule extension subjects follow "Extend `{RuleName}` Refaster
+      rule" pattern
 - [ ] New BugChecker subjects follow "Introduce `{CheckerName}` check" pattern
-- [ ] Dependency upgrade subjects follow "Upgrade {Name} {old} -> {new}" pattern
+- [ ] Dependency upgrade subjects follow "Upgrade {Name} {old} -> {new}"
+      pattern
 
 ### Commit body
 
@@ -79,10 +87,6 @@ the files you modified.
 
 ## Documentation Conventions (`documentation.instructions.md`)
 
-### Text width
-
-- [ ] Prose wraps at 79 characters
-
 ### Use only ASCII characters
 
 - [ ] No non-ASCII characters (no em-dashes, special arrows, etc.)
@@ -95,16 +99,11 @@ the files you modified.
 
 - [ ] Links use reference style (`[text][ref]`, not `[text](url)`)
 - [ ] Link reference definitions are at the bottom of the file
-- [ ] Link reference definitions are in lexicographic order
 - [ ] Link reference names follow the naming convention
 
 ### Describe the current state
 
 - [ ] Text describes the current state, not how it changed
-
-### Single space after sentences
-
-- [ ] Single space after sentences (not two)
 
 ### `XXX` comments for future work
 
@@ -118,13 +117,16 @@ the files you modified.
 
 ### Use consistent action versions
 
-- [ ] Newly added actions use the same hash/version as existing usages in the repo
+- [ ] Newly added actions use the same hash/version as existing usages in the
+      repo
 
 ### Include `step-security/harden-runner` in every job
 
 - [ ] `step-security/harden-runner` is the first step of every job
-- [ ] `disable-sudo-and-containers: true` (or `disable-sudo: true` if incompatible)
-- [ ] `egress-policy` is omitted (defaults to `block`; use `audit` only while developing)
+- [ ] `disable-sudo-and-containers: true` (or `disable-sudo: true` if
+      incompatible)
+- [ ] `egress-policy` is omitted (defaults to `block`; use `audit` only while
+      developing)
 
 ### Declare least-privilege permissions
 
@@ -135,11 +137,14 @@ the files you modified.
 
 ### Declare least-privilege cache access
 
-- [ ] `cache-mode` is declared at workflow level, unless the workflow must save the cache on a trusted trigger such as `push`
+- [ ] `cache-mode` is declared at workflow level, unless the workflow must save
+      the cache on a trusted trigger such as `push`
 - [ ] `cache-mode: none` for workflows that do not use the GitHub Actions cache
-- [ ] `cache-mode: read` for workflows that only use caches populated by other workflows
+- [ ] `cache-mode: read` for workflows that only use caches populated by other
+      workflows
 - [ ] `cache-mode` is never set to `write` or `write-only`
-- [ ] Jobs that may save the cache and install project artifacts remove those artifacts afterwards; other jobs do not
+- [ ] Jobs that may save the cache and install project artifacts remove those
+      artifacts afterwards; other jobs do not
 
 ### Use explicit runner versions
 
@@ -148,11 +153,16 @@ the files you modified.
 ### Set a timeout on every job
 
 - [ ] Every job declares `timeout-minutes`, directly below `runs-on`
-- [ ] `timeout-minutes` follows `max(5, roundup5(max(2 * slowest success, 3 * median)))`
-- [ ] The formula is based on at least 20 recent successful runs, excluding queueing time
-- [ ] Jobs that install a toolchain or call a third-party service have a timeout of at least 10 minutes
-- [ ] Matrix jobs use the largest result of the formula across all legs, or a matrix-dependent expression
-- [ ] `if:` conditions and result mappings that distinguish `failure` from `cancelled` handle timed-out jobs deliberately
+- [ ] `timeout-minutes` follows
+      `max(5, roundup5(max(2 * slowest success, 3 * median)))`
+- [ ] The formula is based on at least 20 recent successful runs, excluding
+      queueing time
+- [ ] Jobs that install a toolchain or call a third-party service have a
+      timeout of at least 10 minutes
+- [ ] Matrix jobs use the largest result of the formula across all legs, or a
+      matrix-dependent expression
+- [ ] `if:` conditions and result mappings that distinguish `failure` from
+      `cancelled` handle timed-out jobs deliberately
 
 ### Every step must have a name
 
@@ -174,12 +184,13 @@ the files you modified.
 
 - [ ] Workflow names use imperative form (e.g., "Run mutation tests")
 - [ ] Job IDs are short, lowercase identifiers (e.g., `build`, `validate`)
-- [ ] Every job has a `name:` field, in imperative form, unique across the repository's workflows
+- [ ] Every job has a `name:` field, in imperative form, unique across the
+      repository's workflows
 - [ ] Step names use imperative form (e.g., "Install Harden-Runner")
 
-### YAML formatting
+### Use bracket notation for short YAML arrays
 
-- [ ] Bracket arrays use whitespace padding (`[ a, b ]`)
+- [ ] Short arrays use bracket notation (`[a, b]`)
 
 ## Instruction File Conventions (`instructions.instructions.md`)
 
@@ -195,16 +206,19 @@ the files you modified.
 
 ### Regenerate the review checklist after editing
 
-- [ ] `./generate-review-checklist.sh` executed after instruction file changes
+- [ ] `generate-review-checklist.sh` executed after instruction file changes
 
 ### Section headers must be review-compatible
 
-- [ ] Every section header has an explicit `check:` annotation, or is self-evidently verifiable
-- [ ] `check: skip` is used only for non-verifiable sections (context, background, parent groups)
+- [ ] Every section header has an explicit `check:` annotation, or is
+      self-evidently verifiable
+- [ ] `check: skip` is used only for non-verifiable sections (context,
+      background, parent groups)
 
 ### Bias towards multiple check annotations
 
-- [ ] Sections with multiple verifiable requirements list multiple `check:` annotations
+- [ ] Sections with multiple verifiable requirements list multiple `check:`
+      annotations
 
 ## Java Style Conventions (`java-style.instructions.md`)
 
@@ -243,14 +257,9 @@ the files you modified.
 - [ ] Avoid `compilesWithFix` in `BugChecker` implementations
 - [ ] `VisitorState` comes last in method signatures
 
-### Imports and formatting
-
-- [ ] Code formatted with `mvn fmt:format`
-
 ### Javadoc and comments
 
 - [ ] Use `{@code}` and `{@link}` in Javadoc
-- [ ] Use `<p>` for paragraph breaks
 - [ ] Apply `@SuppressWarnings` to the smallest possible scope
 - [ ] Use `/* ... */` for explanatory comments
 - [ ] Use `// XXX:` for future work, not `// TODO:`
@@ -261,17 +270,23 @@ the files you modified.
 ### Class structure and naming
 
 - [ ] Prefer `final` classes and minimal visibility
-- [ ] Fields are ordered: static final, static non-final, instance final, instance non-final
-- [ ] Constants precede matchers, each group sorted lexicographically unless there is a clear alternative logical ordering, or a dependency forces another order
-- [ ] Methods are ordered: constructors, static factory methods, overrides, then by usage order: first instance, then static
+- [ ] Fields are ordered: static final, static non-final, instance final,
+      instance non-final
+- [ ] Constants precede matchers, each group sorted lexicographically unless
+      there is a clear alternative logical ordering, or a dependency forces
+      another order
+- [ ] Methods are ordered: constructors, static factory methods, overrides,
+      then by usage order: first instance, then static
 - [ ] No empty first line inside a type body
-- [ ] Lists and members are sorted lexicographically, unless they clearly follow another order
+- [ ] Lists and members are sorted lexicographically, unless they clearly
+      follow another order
 - [ ] Utility classes are `final` with a private constructor
 - [ ] Class and method names follow project naming conventions
 
 ### Java language features
 
-- [ ] Multi-line strings use text blocks, except for sources passed as varargs in tests
+- [ ] Multi-line strings use text blocks, except for sources passed as varargs
+      in tests
 - [ ] Use switch expressions
 - [ ] Use records for immutable data carriers
 - [ ] Do not use `var`
@@ -289,7 +304,8 @@ the files you modified.
 
 ### Draft status
 
-- [ ] PR opened by an AI agent is created as a draft, not marked ready for review
+- [ ] PR opened by an AI agent is created as a draft, not marked ready for
+      review
 
 ### Label
 
@@ -306,14 +322,17 @@ the files you modified.
 ### Description format
 
 - [ ] PR description contains a suggested commit message in a fenced code block
-- [ ] PR description has no other text, unless the PR is stacked, or reviewers need information that does not belong in the commit message
-- [ ] Description of a stacked PR starts with `:exclamation: This PR is on top of #{base-pr}. :exclamation:`
+- [ ] PR description has no other text, unless the PR is stacked, or reviewers
+      need information that does not belong in the commit message
+- [ ] Description of a stacked PR starts with
+      `:exclamation: This PR is on top of #{base-pr}. :exclamation:`
 
 ## Refaster Rule Conventions (`refaster-rules.instructions.md`)
 
 ### Refaster rule or `BugChecker`
 
-- [ ] Refaster is used where it expresses the issue reliably, unless a `BugChecker` is clearly more concise
+- [ ] Refaster is used where it expresses the issue reliably, unless a
+      `BugChecker` is clearly more concise
 
 ### Choosing the collection
 
@@ -321,7 +340,8 @@ the files you modified.
 
 ### Rule file structure
 
-- [ ] Rule classes use `static final class` (not `abstract`) unless `@Placeholder` is needed
+- [ ] Rule classes use `static final class` (not `abstract`) unless
+      `@Placeholder` is needed
 - [ ] Javadoc follows "Prefer X over Y" format
 - [ ] Javadoc qualifier is correct (deprecated, less efficient, etc.)
 - [ ] `@BeforeTemplate`s use already-rewritten sub-expressions
@@ -329,7 +349,7 @@ the files you modified.
 - [ ] New rule does not make existing rules redundant
 - [ ] Sibling APIs are covered, or listed in an `XXX` comment
 - [ ] Parameter names follow type-based naming conventions
-- [ ] Rule class name is derived *only* from `@AfterTemplate` identifiers
+- [ ] Rule class name is derived _only_ from `@AfterTemplate` identifiers
 - [ ] `@SuppressWarnings` entries have explanatory comments
 - [ ] Behavior-changing rules have `<p><strong>Warning:</strong>` in Javadoc
 - [ ] Known limitations are documented with `// XXX:` comments
@@ -342,9 +362,11 @@ the files you modified.
 
 ### Test input file
 
-- [ ] Dummy values follow canonical order: integers `1`, `2`, `3`, ...; strings `"foo"`, `"bar"`, `"baz"`, ...
+- [ ] Dummy values follow canonical order: integers `1`, `2`, `3`, ...; strings
+      `"foo"`, `"bar"`, `"baz"`, ...
 - [ ] `elidedTypesAndStaticImports()` lists all replaced types/imports
-- [ ] `elidedTypesAndStaticImports()` is omitted when there are no identifiers to list
+- [ ] `elidedTypesAndStaticImports()` is omitted when there are no identifiers
+      to list
 
 ### Collection registration
 
@@ -361,7 +383,6 @@ the files you modified.
 
 - [ ] Variables use the correct casing convention
 - [ ] All variable expansions are quoted with `"${var}"`
-- [ ] Command substitutions use `$(...)` syntax
 
 ### Functions
 
@@ -373,16 +394,13 @@ the files you modified.
 
 ### Error handling
 
-- [ ] Optional arguments use `${1:-}` and required arguments use `${1:?message}`
+- [ ] Optional arguments use `${1:-}` and required arguments use
+      `${1:?message}`
 - [ ] Error and usage messages use `echo "..." >&2`
 
 ### Temporary files
 
 - [ ] Temporary files use `mktemp -d` with a `trap` cleanup handler
-
-### Formatting
-
-- [ ] Two-space indentation (no tabs)
 
 ## Skill File Conventions (`skills.instructions.md`)
 
@@ -406,7 +424,8 @@ the files you modified.
 
 ### General conventions
 
-- [ ] Each new test case is clear and minimal, and covers something no other case does
+- [ ] Each new test case is clear and minimal, and covers something no other
+      case does
 - [ ] Each new test case fails if the logic it covers is removed
 - [ ] New tests match existing ones in every aspect, also implicit ones
 - [ ] New test cases are inserted where the existing order places them
@@ -420,9 +439,12 @@ the files you modified.
 
 ### Documentation module testing
 
-- [ ] `documentation-support` tests use `Compilation.compileWithDocumentationGenerator()`
-- [ ] `documentation-support` tests verify JSON output with `Json.read()` and AssertJ
-- [ ] `documentation-support` tests use `@TempDir` for temporary output directories
+- [ ] `documentation-support` tests use
+      `Compilation.compileWithDocumentationGenerator()`
+- [ ] `documentation-support` tests verify JSON output with `Json.read()` and
+      AssertJ
+- [ ] `documentation-support` tests use `@TempDir` for temporary output
+      directories
 
 ### Mutation testing
 

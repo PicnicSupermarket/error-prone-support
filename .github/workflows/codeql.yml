@@ -1,12 +1,12 @@
-# Analyzes the code using GitHub's default CodeQL query database.
-# Identified issues are registered with GitHub's code scanning dashboard. When
-# a pull request is analyzed, any offending lines are annotated. See
+# Analyzes the code using GitHub's default CodeQL query database. Identified
+# issues are registered with GitHub's code scanning dashboard. When a pull
+# request is analyzed, any offending lines are annotated. See
 # https://codeql.github.com for details.
 name: Run CodeQL analysis
 on:
   pull_request:
   push:
-    branches: [ master ]
+    branches: [master]
   schedule:
     - cron: '0 4 * * 1'
 concurrency:
@@ -21,8 +21,9 @@ jobs:
   analyze:
     name: Analyze code with CodeQL
     strategy:
+      fail-fast: false
       matrix:
-        language: [ java, ruby ]
+        language: [java, javascript, ruby]
     permissions:
       contents: read
       security-events: write # To upload the analysis results to the code scanning dashboard.

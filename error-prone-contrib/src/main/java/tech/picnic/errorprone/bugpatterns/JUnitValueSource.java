@@ -68,12 +68,12 @@ import tech.picnic.errorprone.utils.SourceCode;
 // XXX: Support inlining of overloaded value factory methods.
 // XXX: Support inlining of value factory methods referenced by multiple `@MethodSource`
 // annotations.
-// XXX: Support value factory return expressions of the form `Stream.of(a, b,
-// c).map(Arguments::argument)`.
+// XXX: Support value factory return expressions of the form
+// `Stream.of(a, b, c).map(Arguments::argument)`.
 // XXX: Support simplification of test methods that accept additional injected parameters such as
 // `TestInfo`; such parameters should be ignored for the purpose of this check.
-// XXX: Support simplification of `argumentSet("name", singleValue)` sequences. Consider making
-// this togglable using a flag, as the removal of test case names may be controversial.
+// XXX: Support simplification of `argumentSet("name", singleValue)` sequences. Consider making this
+// togglable using a flag, as the removal of test case names may be controversial.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Prefer `@ValueSource` over a `@MethodSource` where possible and reasonable",

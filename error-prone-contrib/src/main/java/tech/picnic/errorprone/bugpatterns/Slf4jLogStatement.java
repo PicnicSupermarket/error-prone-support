@@ -66,16 +66,16 @@ public final class Slf4jLogStatement extends BugChecker implements MethodInvocat
     List<? extends ExpressionTree> args = tree.getArguments();
     verify(!args.isEmpty(), "Unexpected invocation of nullary SLF4J log method");
     /*
-     * SLF4J log statements may accept a "marker" as a first argument, before the format string.
-     * We ignore such markers.
+     * SLF4J log statements may accept a "marker" as a first argument, before the format string. We
+     * ignore such markers.
      */
     int lTrim = SLF4J_MARKER.matches(args.getFirst(), state) ? 1 : 0;
     /*
-     * SLF4J treats the final argument to a log statement specially if it is a `Throwabe`: it
-     * will always choose to render the associated stacktrace, even if the argument has a
-     * matching `{}` placeholder. (In this case the `{}` will simply be logged verbatim.) So for
-     * the purpose of matching arguments against format string placeholders a trailing
-     * `Throwable` effectively doesn't exist.
+     * SLF4J treats the final argument to a log statement specially if it is a `Throwable`: it will
+     * always choose to render the associated stacktrace, even if the argument has a matching `{}`
+     * placeholder. (In this case the `{}` will simply be logged verbatim.) So for the purpose of
+     * matching arguments against format string placeholders a trailing `Throwable` effectively
+     * doesn't exist.
      */
     int rTrim = THROWABLE.matches(args.getLast(), state) ? 1 : 0;
     return args.subList(lTrim, args.size() - rTrim);
@@ -112,10 +112,10 @@ public final class Slf4jLogStatement extends BugChecker implements MethodInvocat
     description.setMessage("SLF4J log statement placeholders are of the form `{}`, not `%s`");
     if (tree.getKind() == Kind.STRING_LITERAL) {
       /*
-       * We only suggest string replacement if the format string is a literal argument, cause
-       * if the format string is a string constant defined elsewhere then it is not clear
-       * whether the constant's definition must be updated or whether the constant should be
-       * replaced at this usage site.
+       * We only suggest string replacement if the format string is a literal argument, cause if the
+       * format string is a string constant defined elsewhere then it is not clear whether the
+       * constant's definition must be updated or whether the constant should be replaced at this
+       * usage site.
        */
       description.addFix(
           SuggestedFix.replace(tree, SourceCode.treeToString(tree, state).replace("%s", "{}")));

@@ -1,29 +1,29 @@
 changelog:
   exclude:
     labels:
-      - "ignore-changelog"
+      - 'ignore-changelog'
   categories:
-    - title: ":warning: Update considerations and deprecations"
+    - title: ':warning: Update considerations and deprecations'
       labels:
-        - "breaking change"
-        - "deprecation"
-    - title: ":rocket: New Error Prone checks and Refaster rules"
+        - 'breaking change'
+        - 'deprecation'
+    - title: ':rocket: New Error Prone checks and Refaster rules'
       labels:
-        - "new feature"
-    - title: ":sparkles: Improvements"
+        - 'new feature'
+    - title: ':sparkles: Improvements'
       labels:
-        - "improvement"
-    - title: ":bug: Bug fixes"
+        - 'improvement'
+    - title: ':bug: Bug fixes'
       labels:
-        - "bug"
-        - "bug fix"
-    - title: ":books: Documentation, test and build improvements"
+        - 'bug'
+        - 'bug fix'
+    - title: ':books: Documentation, test and build improvements'
       labels:
-        - "documentation"
-        - "chore"
-    - title: ":chart_with_upwards_trend: Dependency upgrades"
+        - 'documentation'
+        - 'chore'
+    - title: ':chart_with_upwards_trend: Dependency upgrades'
       labels:
-        - "dependencies"
-    - title: "Other changes"
+        - 'dependencies'
+    - title: 'Other changes'
       labels:
-        - "*"
+        - '*'

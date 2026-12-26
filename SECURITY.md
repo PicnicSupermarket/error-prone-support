@@ -19,5 +19,6 @@ advisories][security-advisories] page and click _Report a vulnerability_. We
 will take such reports seriously and work with you to resolve the issue in a
 timely manner.
 
-[security-advisories]: https://github.com/PicnicSupermarket/error-prone-support/security/advisories
+[security-advisories]:
+  https://github.com/PicnicSupermarket/error-prone-support/security/advisories
 [semantic-versioning]: https://semver.org

@@ -52,8 +52,8 @@ abstract class AbstractMatcherTestChecker extends BugChecker implements Compilat
       @Override
       public @Nullable Void visitImport(ImportTree tree, @Nullable Void unused) {
         /*
-         * We're not interested in matching import statements. While components of these
-         * can be `ExpressionTree`s, they will never be matched by Refaster.
+         * We're not interested in matching import statements. While components of these can be
+         * `ExpressionTree`s, they will never be matched by Refaster.
          */
         return null;
       }

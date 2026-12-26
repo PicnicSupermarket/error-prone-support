@@ -55,14 +55,14 @@ mvn clean install -Dverification.skip
 # Build with non-fatal warnings.
 mvn clean install -Dverification.warn
 
-# Format code (google-java-format).
-mvn fmt:format
+# Format all code.
+./format.sh
 
 # Full build: first against vanilla Error Prone, then against Picnic fork with
 # self-check.
 ./run-full-build.sh
 
-# Apply Error Prone auto-fixes to this project (also formats).
+# Apply Error Prone auto-fixes to this project.
 ./apply-error-prone-suggestions.sh
 
 # Run mutation tests on changed code (vs. upstream default branch).
@@ -91,25 +91,26 @@ Implementation tasks must adhere to the following procedure:
 
 1.  Read the [task-specific instructions][task-specific-instructions] for the
     files you will change.
-    * Before adding a check or Refaster rule, search Error Prone's checks, this
+    - Before adding a check or Refaster rule, search Error Prone's checks, this
       repository's code, and its issues and pull requests (including closed
       ones) for the same idea. If Error Prone already covers it, or an earlier
       attempt was rejected, ask the user before implementing it.
-    * Look for generalizations too: an existing rule or check that could be
+    - Look for generalizations too: an existing rule or check that could be
       extended to cover the case, or a broader one that would subsume both the
       new idea and existing code.
-    * For any non-trivial design choice that this repository's conventions do
+    - For any non-trivial design choice that this repository's conventions do
       not settle, weigh the alternatives. Look up how other well-maintained
       open source projects solve the problem, and consult primary sources
       (documentation, source code, issue trackers) for best practices and
       pitfalls. Judge each option on its merits, not its popularity. If none is
       clearly best, present the trade-offs to the user, with links, before
       implementing one.
-2.  Implement the desired changes and associated tests. When creating
-    new files that must ultimately be committed, stage them immediately
-    using `git add <file>`.
+2.  Implement the desired changes and associated tests. When creating new files
+    that must ultimately be committed, stage them immediately using
+    `git add <file>`.
 3.  Run the tests, and iterate until the tests pass.
-4.  Commit your changes. Follow the conventions in
+4.  Commit your changes. Run `./format.sh` before this and every later commit.
+    Follow the conventions in
     [`.github/instructions/commit-message.instructions.md`][commit-message].
 5.  Critically review your changes (both code and tests). Go through the
     applicable sections of
@@ -117,14 +118,14 @@ Implementation tasks must adhere to the following procedure:
     item. Question whether each method, abstraction, and conditional is
     necessary. Simplify aggressively: eliminate redundancy, flatten unnecessary
     complexity, and reduce the code to its minimal correct form.
-    * Use all code review skills available to you. Execute as adversarial
+    - Use all code review skills available to you. Execute as adversarial
       subagents.
 6.  Repeat the previous step, focusing on a different aspect each pass (e.g.
     control flow, then naming, then test coverage). Continue until diminishing
     returns.
 7.  Commit your new changes (if any).
-8.  Run a quick build using `mvn clean install -DskipTests
-    -Dverification.skip`.
+8.  Run a quick build using
+    `mvn clean install -DskipTests -Dverification.skip`.
 9.  Run `./run-branch-mutation-tests.sh` to determine mutation test coverage
     using Pitest (PIT) and resolve all surviving mutants listed in
     `<module>/target/pit-reports/mutations.csv`. See
@@ -253,12 +254,13 @@ label, milestone, reviewer, and description conventions.
 [skill-refaster-rule]: .agents/skills/refaster-rule/SKILL.md
 [skill-review-changes]: .agents/skills/review-changes/SKILL.md
 [skill-run-mutation-tests]: .agents/skills/run-mutation-tests/SKILL.md
-[skills]: .github/instructions/skills.instructions.md
 [skill-upgrade-dependency]: .agents/skills/upgrade-dependency/SKILL.md
 [skill-write-commit-message]: .agents/skills/write-commit-message/SKILL.md
 [skill-write-documentation]: .agents/skills/write-documentation/SKILL.md
-[skill-write-github-actions-workflow]: .agents/skills/write-github-actions-workflow/SKILL.md
+[skill-write-github-actions-workflow]:
+  .agents/skills/write-github-actions-workflow/SKILL.md
 [skill-write-java-code]: .agents/skills/write-java-code/SKILL.md
 [skill-write-shell-script]: .agents/skills/write-shell-script/SKILL.md
+[skills]: .github/instructions/skills.instructions.md
 [task-specific-instructions]: #task-specific-instructions
 [testing]: .github/instructions/testing.instructions.md

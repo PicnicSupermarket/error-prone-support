@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.sh"
+applyTo: '**/*.sh'
 ---
 
 # Shell Script Conventions
@@ -10,6 +10,7 @@ All scripts are written in Bash.
 ## Structure
 
 ### Shebang and safety flags
+
 <!-- check: Script starts with `#!/usr/bin/env bash` and `set -e -u -o pipefail` -->
 
 Every script must start with the portable shebang and strict error handling
@@ -26,6 +27,7 @@ set -e -u -o pipefail
 - `-o pipefail`: propagate failures through pipes.
 
 ### Header comment
+
 <!-- check: Script has a header comment explaining its purpose -->
 
 After the shebang and before `set`, include a comment block explaining what the
@@ -49,6 +51,7 @@ explain _why_, not _what_.
 ## Variables
 
 ### Naming
+
 <!-- check: Variables use the correct casing convention -->
 
 Use `UPPER_CASE` for constants and script-level configuration. Use `lower_case`
@@ -66,6 +69,7 @@ function do_work() {
 ```
 
 ### Quoting
+
 <!-- check: All variable expansions are quoted with `"${var}"` -->
 
 Always quote variable expansions using the `"${var}"` form. This protects
@@ -74,29 +78,17 @@ against word splitting and globbing:
 ```sh
 # Do:
 echo "${PROJECT_ROOT}/file.txt"
-if [ "${#}" -gt 1 ]; then
+[ "${#}" -gt 1 ]
 
 # Don't:
 echo $PROJECT_ROOT/file.txt
-if [ $# -gt 1 ]; then
-```
-
-### Command substitution
-<!-- check: Command substitutions use `$(...)` syntax -->
-
-Always use `$(...)` for command substitution. Never use backticks:
-
-```sh
-# Do:
-root="$(git rev-parse --show-toplevel)"
-
-# Don't:
-root=`git rev-parse --show-toplevel`
+[ $# -gt 1 ]
 ```
 
 ## Functions
 
 ### Declaration
+
 <!-- check: Functions use `function name() {` syntax with `local` for all variables -->
 
 Use the `function` keyword. Declare all function variables with `local`:
@@ -122,11 +114,13 @@ local new_diff="$(might_fail)"
 ```
 
 ### Naming
+
 <!-- check: skip -->
 
 Use `snake_case` for function names.
 
 ## Conditionals and tests
+
 <!-- check: Conditionals use `[ ]` (not `[[ ]]`) -->
 
 Use `[ ]` (POSIX test) for conditionals. Reserve `[[ ]]` for cases that
@@ -144,6 +138,7 @@ fi
 ## Error handling
 
 ### Argument validation
+
 <!-- check: Optional arguments use `${1:-}` and required arguments use `${1:?message}` -->
 
 Validate argument counts early with a usage message:
@@ -159,18 +154,20 @@ Use `${1:-}` for optional arguments and `${1:?Specify a branch}` for required
 arguments.
 
 ### Prerequisite checks
+
 <!-- check: skip -->
 
 Check for required tools before doing work:
 
 ```sh
-if ! command -v pandoc >/dev/null 2>&1; then
-  echo 'This script requires `pandoc`; please install it.' >&2
+if ! command -v jq > /dev/null 2>&1; then
+  echo 'Error: this script requires `jq`; please install it.' >&2
   exit 1
 fi
 ```
 
 ### Output to stderr
+
 <!-- check: Error and usage messages use `echo "..." >&2` -->
 
 Send error and usage messages to stderr:
@@ -182,12 +179,14 @@ echo "Error: file not found." >&2
 Use the `echo "..." >&2` form consistently (not `>&2 echo` or `1>&2`).
 
 ### Exit codes
+
 <!-- check: skip -->
 
 Use `exit 1` for errors. Rely on implicit `exit 0` for success (do not write an
 explicit `exit 0`).
 
 ## Temporary files
+
 <!-- check: Temporary files use `mktemp -d` with a `trap` cleanup handler -->
 
 Use `mktemp -d` for temporary directories (or `mktemp` for temporary files) and
@@ -204,23 +203,19 @@ filename interpretation.
 
 ## Path handling
 
-Prefer `git rev-parse --show-toplevel` for the repository root and `dirname
-"${0}"` for paths relative to the script. Use `git -C` when operating on a Git
-repository in another directory. Avoid bare `cd` in the main script flow; use
-`pushd`/`popd` for temporary directory changes.
+Prefer `git rev-parse --show-toplevel` for the repository root and
+`dirname "${0}"` for paths relative to the script. Use `git -C` when operating
+on a Git repository in another directory. Avoid bare `cd` in the main script
+flow; use `pushd`/`popd` for temporary directory changes.
 
 ## Formatting
 
-### Indentation
-<!-- check: Two-space indentation (no tabs) -->
-
-Use two spaces. Never use tabs.
-
 ### Line continuation
+
 <!-- check: skip -->
 
 Break long commands with backslash continuation. Place each flag/argument on
-its own line, indented:
+its own line:
 
 ```sh
 mvn ${shared_build_flags} \
@@ -229,22 +224,24 @@ mvn ${shared_build_flags} \
 ```
 
 ### Pipe chains
+
 <!-- check: skip -->
 
-For multi-line pipe chains, place `|` at the start of each line:
+Place each command of a multi-line pipe chain on its own line:
 
 ```sh
 find "${INSTRUCTIONS_DIR}" \
-    -name '*.instructions.md' \
-    -not -name 'review.instructions.md' \
+  -name '*.instructions.md' \
+  -not -name 'review.instructions.md' \
   | sort \
   | while read -r src; do
-      process "${src}"
-    done
+    process "${src}"
+  done
 ```
 
 ### Heredocs
+
 <!-- check: skip -->
 
-Use `<< 'EOF'` (single-quoted) when no variable expansion is needed and `<<
-EOF` when expansion is required. Always use `EOF` as the delimiter.
+Use `<< 'EOF'` (single-quoted) when no variable expansion is needed and
+`<< EOF` when expansion is required. Always use `EOF` as the delimiter.

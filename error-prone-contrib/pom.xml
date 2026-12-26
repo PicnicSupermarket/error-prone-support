@@ -337,9 +337,11 @@
                         resources, and thus not subject to the default test
                         compilation step. These two custom compilation steps
                         serve two purposes:
+
                         - To provide early feedback in case of syntax errors.
                         - To enable the `DocumentationGenerator` compiler
-                        plugin to extract documentation metadata from them.
+                          plugin to extract documentation metadata from them.
+
                         Note that the input and output files must be compiled
                         separately and to distinct output directories, as they
                         define the same set of class names. -->

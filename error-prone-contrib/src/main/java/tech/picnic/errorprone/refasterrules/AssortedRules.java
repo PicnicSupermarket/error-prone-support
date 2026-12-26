@@ -136,6 +136,7 @@ final class AssortedRules {
     }
   }
 
+  // ```java
   // /**
   //  * Don't unnecessarily pass a method reference to {@link Supplier#get()} or wrap this method
   //  * in a lambda expression.
@@ -158,4 +159,5 @@ final class AssortedRules {
   //     anyStatement(supplier);
   //   }
   // }
+  // ```
 }

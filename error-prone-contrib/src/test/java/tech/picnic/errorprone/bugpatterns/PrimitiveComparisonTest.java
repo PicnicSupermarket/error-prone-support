@@ -5,6 +5,7 @@ import com.google.errorprone.CompilationTestHelper;
 import org.junit.jupiter.api.Test;
 
 // XXX: There are no tests for multiple replacements within the same expression:
+//
 // - Error Prone doesn't currently support this, it seems.
 // - The `BugCheckerRefactoringTestHelper` throws an exception in this case.
 // - During actual compilation only the first replacement is applied.

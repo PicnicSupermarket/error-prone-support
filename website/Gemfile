@@ -1,3 +1,5 @@
+# XXX: Introduce a `Gemfile.lock` file, such that transitive dependencies are
+# pinned, too.
 ruby File.read(".ruby-version").strip
 
 source "https://rubygems.org"

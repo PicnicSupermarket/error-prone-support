@@ -1,5 +1,5 @@
 ---
-applyTo: "**/bugpatterns/**"
+applyTo: '**/bugpatterns/**'
 ---
 
 # Bug Checker Conventions
@@ -24,25 +24,27 @@ Note that a [Refaster rule][refaster-rule-or-bugchecker] may be more practical
 than a `BugChecker`.
 
 ## File locations
+
 <!-- check: Checker is in the correct module (contrib vs experimental vs guidelines) -->
 
-| Purpose | Path |
-|---------|------|
-| Checker source | `{module}/src/main/java/tech/picnic/errorprone/bugpatterns/{CheckName}.java` |
-| Test class | `{module}/src/test/java/tech/picnic/errorprone/bugpatterns/{CheckName}Test.java` |
-| Package info | `{module}/src/main/java/tech/picnic/errorprone/bugpatterns/package-info.java` (already exists) |
+| Purpose        | Path                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| Checker source | `{module}/src/main/java/tech/picnic/errorprone/bugpatterns/{CheckName}.java`                   |
+| Test class     | `{module}/src/test/java/tech/picnic/errorprone/bugpatterns/{CheckName}Test.java`               |
+| Package info   | `{module}/src/main/java/tech/picnic/errorprone/bugpatterns/package-info.java` (already exists) |
 
 Where `{module}` is one of:
 
-| Module | Use for |
-|--------|---------|
-| `error-prone-contrib` | General-purpose checks applicable to any Java codebase |
-| `error-prone-experimental` | Experimental checks not yet ready for general use |
-| `error-prone-guidelines` | Checks enforcing conventions specific to this project itself |
+| Module                     | Use for                                                      |
+| -------------------------- | ------------------------------------------------------------ |
+| `error-prone-contrib`      | General-purpose checks applicable to any Java codebase       |
+| `error-prone-experimental` | Experimental checks not yet ready for general use            |
+| `error-prone-guidelines`   | Checks enforcing conventions specific to this project itself |
 
 The same conventions apply to all three modules.
 
 ## Checker file structure
+
 <!-- check: Checker name describes the flagged code, in line with similar checks -->
 <!-- check: `serialVersionUID` is `1L` -->
 <!-- check: Constructor Javadoc follows the documented format -->
@@ -50,8 +52,8 @@ The same conventions apply to all three modules.
 <!-- check: Class Javadoc starts with "A {@link BugChecker} that" -->
 <!-- check: `@BugPattern` summary is a concise sentence, preferably imperative, without trailing period -->
 
-Checker files are placed in the appropriate module's `bugpatterns/` directory as
-`{CheckName}.java`. A complete checker looks like this:
+Checker files are placed in the appropriate module's `bugpatterns/` directory
+as `{CheckName}.java`. A complete checker looks like this:
 
 ```java
 package tech.picnic.errorprone.bugpatterns;
@@ -96,9 +98,11 @@ public final class {CheckName} extends BugChecker implements XxxTreeMatcher {
 ```
 
 Conventions:
+
 - **Name**: Concisely describe the code that is flagged, in line with similar
   checks. For example, `ClassCastLambdaUsage` follows `IsInstanceLambdaUsage`.
-- **Class-level Javadoc**: `/** A {@link BugChecker} that flags {description}. */`
+- **Class-level Javadoc**:
+  `/** A {@link BugChecker} that flags {description}. */`
 - **`@AutoService(BugChecker.class)`**: Provides auto-registration on the
   classpath (no manual registration step needed, unlike Refaster rules).
 - **`@BugPattern` fields**:
@@ -113,8 +117,8 @@ Conventions:
     `LIKELY_ERROR`, `PERFORMANCE`, `SIMPLIFICATION`, `STYLE` and `REFACTORING`.
 - **`private static final long serialVersionUID = 1L;`**: Required because
   `BugChecker` is `Serializable`.
-- **Explicit public nullary constructor** with Javadoc: `/** Instantiates a new
-  {@link CheckName} instance. */`
+- **Explicit public nullary constructor** with Javadoc:
+  `/** Instantiates a new {@link CheckName} instance. */`
 - **`matchXxx()` return values**: `Description.NO_MATCH` for non-matches, and
   generally `describeMatch(tree, fix)` for matches.
 
@@ -124,6 +128,7 @@ For a small but complete example, see
 ## Advanced patterns
 
 ### Static `Matcher<>` / `MultiMatcher<>` fields
+
 <!-- check: skip -->
 
 Define static matcher fields to check for AST nodes that represent specific
@@ -135,6 +140,7 @@ private static final MultiMatcher<Tree, AnnotationTree> AUTOWIRED_ANNOTATION =
 ```
 
 ### Multiple matcher interfaces
+
 <!-- check: skip -->
 
 A checker can implement multiple matcher interfaces to visit different node
@@ -152,6 +158,7 @@ public final class MyCheck extends BugChecker implements ClassTreeMatcher, Metho
 ```
 
 ### `SuggestedFix` options
+
 <!-- check: skip -->
 
 Common fix patterns:
@@ -171,6 +178,7 @@ SuggestedFix.builder().merge(fix1).merge(fix2).build();
 ```
 
 ### `buildDescription(tree)` for custom messages or multiple fixes
+
 <!-- check: skip -->
 
 Use the builder API when you need a custom message or want to offer multiple
@@ -187,6 +195,7 @@ return buildDescription(tree)
 Add the preferred fix first: that is the one `-XepPatchChecks` applies.
 
 ### `@SuppressWarnings` on the checker class
+
 <!-- check: skip -->
 
 When the checker class itself triggers a static analysis warning that cannot be
@@ -199,6 +208,7 @@ public final class ConstantNaming extends BugChecker implements VariableTreeMatc
 ```
 
 ### `ErrorProneFlags` for user-configurable behaviour
+
 <!-- check: skip -->
 
 For checkers that accept user-provided flags, use the two-constructor pattern:
@@ -218,6 +228,7 @@ CheckName(ErrorProneFlags flags) {
 Flag-based tests then use `.setArgs("-XepOpt:CheckName:FlagName=value")`.
 
 ### `ThirdPartyLibrary` guard
+
 <!-- check: skip -->
 
 When a fix introduces a dependency on a third-party library, guard it:
@@ -229,6 +240,7 @@ if (!ThirdPartyLibrary.GUAVA.isIntroductionAllowed(state)) {
 ```
 
 ## Test file structure
+
 <!-- check: `// BUG: Diagnostic contains:` is on the line before the flagged code -->
 <!-- check: `// BUG: Diagnostic contains:` has no message fragment, unless messages differ between cases -->
 <!-- check: New cases extend the existing `identification()` and `replacement()` methods where possible -->
@@ -283,12 +295,14 @@ final class {CheckName}Test {
 ```
 
 Conventions:
+
 - **Standalone class**: `final class {CheckName}Test`; no base class or shared
   infrastructure.
 - **`identification()` test**: Uses `CompilationTestHelper`. Include both
   positive and negative cases. Use `// BUG: Diagnostic contains:` on the line
-  **before** the flagged code. Append a message fragment (`// BUG: Diagnostic
-  contains: exact text`) only if the message differs between cases.
+  **before** the flagged code. Append a message fragment
+  (`// BUG: Diagnostic contains: exact text`) only if the message differs
+  between cases.
 - **`replacement()` test**: Uses `BugCheckerRefactoringTestHelper` with
   `.doTest()`.
 - **Extend existing tests**: Use a single `identification()` and
@@ -298,6 +312,7 @@ Conventions:
   configurations or multi-file scenarios). Inline source as varargs strings.
 
 ### Testing multiple suggested fixes
+
 <!-- check: skip -->
 
 When a check provides multiple fix alternatives, use `.setFixChooser()` to
@@ -312,6 +327,7 @@ BugCheckerRefactoringTestHelper.newInstance(MyCheck.class, getClass())
 ```
 
 ### Testing flag-based configuration
+
 <!-- check: skip -->
 
 For `BugChecker`s that accept flags (see the `ErrorProneFlags` section above),
@@ -329,6 +345,7 @@ void replacementWithCustomFlag() {
 ```
 
 ### Diagnostic matching with predicates
+
 <!-- check: skip -->
 
 For checks that produce multiple distinct messages, use `expectErrorMessage()`
@@ -347,10 +364,11 @@ CompilationTestHelper.newInstance(MyCheck.class, getClass())
     .doTest();
 ```
 
-Note the `// BUG: Diagnostic matches: key1` syntax (instead of `// BUG:
-Diagnostic contains:`).
+Note the `// BUG: Diagnostic matches: key1` syntax (instead of
+`// BUG: Diagnostic contains:`).
 
 ### Test ordering and completeness
+
 <!-- check: `identification()` test cases follow checker validation logic -->
 <!-- check: `identification()` lists the negative cases of each checker validation step before its positive ones -->
 <!-- check: Removing any single condition from the checker causes a test to fail -->
@@ -388,16 +406,16 @@ Replace the module (`-pl`) as needed for `error-prone-experimental` or
 
 Common `BugChecker.*Matcher` interfaces and their `matchXxx()` methods:
 
-| Interface | Tree type | Method |
-|-----------|-----------|--------|
-| `AnnotationTreeMatcher` | `AnnotationTree` | `matchAnnotation` |
-| `ClassTreeMatcher` | `ClassTree` | `matchClass` |
-| `CompilationUnitTreeMatcher` | `CompilationUnitTree` | `matchCompilationUnit` |
+| Interface                     | Tree type              | Method                  |
+| ----------------------------- | ---------------------- | ----------------------- |
+| `AnnotationTreeMatcher`       | `AnnotationTree`       | `matchAnnotation`       |
+| `ClassTreeMatcher`            | `ClassTree`            | `matchClass`            |
+| `CompilationUnitTreeMatcher`  | `CompilationUnitTree`  | `matchCompilationUnit`  |
 | `LambdaExpressionTreeMatcher` | `LambdaExpressionTree` | `matchLambdaExpression` |
-| `MemberReferenceTreeMatcher` | `MemberReferenceTree` | `matchMemberReference` |
+| `MemberReferenceTreeMatcher`  | `MemberReferenceTree`  | `matchMemberReference`  |
 | `MethodInvocationTreeMatcher` | `MethodInvocationTree` | `matchMethodInvocation` |
-| `MethodTreeMatcher` | `MethodTree` | `matchMethod` |
-| `VariableTreeMatcher` | `VariableTree` | `matchVariable` |
+| `MethodTreeMatcher`           | `MethodTree`           | `matchMethod`           |
+| `VariableTreeMatcher`         | `VariableTree`         | `matchVariable`         |
 
 There are many more matcher interfaces; one for each Java AST node type.
 
@@ -406,22 +424,23 @@ There are many more matcher interfaces; one for each Java AST node type.
 The [`error-prone-utils`][error-prone-utils] module
 (`tech.picnic.errorprone.utils`) provides these classes:
 
-| Class | Use for |
-|-------|---------|
-| `AnnotationAttributeMatcher` | Matching configurable sets of annotation attributes |
-| `ConflictDetection` | Detecting conflicts that a fix would cause |
-| `Documentation` | The base URL of check documentation |
-| `Flags` | Reading list and set flag values |
-| `MethodMatcherFactory` | Matching methods specified as signature strings |
-| `MoreASTHelpers` | AST helpers beyond `com.google.errorprone.util.ASTHelpers` |
-| `MoreJUnitMatchers` | JUnit-specific matchers and helpers |
-| `MoreMatchers` | Matchers beyond `com.google.errorprone.matchers.Matchers` |
-| `MoreTypePredicates` | Type predicates beyond `com.google.errorprone.predicates.TypePredicates` |
-| `MoreTypes` | Composing `Supplier<Type>`s that describe (generic) types |
-| `SourceCode` | Reading source code and building fixes from it |
-| `ThirdPartyLibrary` | Deciding whether a fix may use a library |
+| Class                        | Use for                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `AnnotationAttributeMatcher` | Matching configurable sets of annotation attributes                      |
+| `ConflictDetection`          | Detecting conflicts that a fix would cause                               |
+| `Documentation`              | The base URL of check documentation                                      |
+| `Flags`                      | Reading list and set flag values                                         |
+| `MethodMatcherFactory`       | Matching methods specified as signature strings                          |
+| `MoreASTHelpers`             | AST helpers beyond `com.google.errorprone.util.ASTHelpers`               |
+| `MoreJUnitMatchers`          | JUnit-specific matchers and helpers                                      |
+| `MoreMatchers`               | Matchers beyond `com.google.errorprone.matchers.Matchers`                |
+| `MoreTypePredicates`         | Type predicates beyond `com.google.errorprone.predicates.TypePredicates` |
+| `MoreTypes`                  | Composing `Supplier<Type>`s that describe (generic) types                |
+| `SourceCode`                 | Reading source code and building fixes from it                           |
+| `ThirdPartyLibrary`          | Deciding whether a fix may use a library                                 |
 
 ## Avoid suggesting breaking changes in fixes
+
 <!-- check: Suggested fixes do not introduce compilation errors -->
 
 Suggested fixes must not introduce compilation errors. If a fix might break
@@ -430,10 +449,14 @@ restrict the check to `private` members only, flag the issue without suggesting
 a fix, or introduce a flag to control behavior.
 
 [bug-checker]: https://errorprone.info/docs/plugins
-[documentation-java]: ../../error-prone-utils/src/main/java/tech/picnic/errorprone/utils/Documentation.java
+[documentation-java]:
+  ../../error-prone-utils/src/main/java/tech/picnic/errorprone/utils/Documentation.java
 [error-prone-criteria]: https://errorprone.info/docs/criteria
-[error-prone-utils]: ../../error-prone-utils/src/main/java/tech/picnic/errorprone/utils
-[is-instance-lambda-usage]: ../../error-prone-contrib/src/main/java/tech/picnic/errorprone/bugpatterns/IsInstanceLambdaUsage.java
+[error-prone-utils]:
+  ../../error-prone-utils/src/main/java/tech/picnic/errorprone/utils
+[is-instance-lambda-usage]:
+  ../../error-prone-contrib/src/main/java/tech/picnic/errorprone/bugpatterns/IsInstanceLambdaUsage.java
 [java-style]: java-style.instructions.md
-[refaster-rule-or-bugchecker]: refaster-rules.instructions.md#refaster-rule-or-bugchecker
+[refaster-rule-or-bugchecker]:
+  refaster-rules.instructions.md#refaster-rule-or-bugchecker
 [testing]: testing.instructions.md
