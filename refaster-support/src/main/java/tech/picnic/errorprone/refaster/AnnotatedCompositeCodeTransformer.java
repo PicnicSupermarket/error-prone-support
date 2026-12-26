@@ -54,8 +54,15 @@ public record AnnotatedCompositeCodeTransformer(
     }
   }
 
+  /**
+   * Augments the given {@link Description} of a match reported by the given delegate.
+   *
+   * @param description The {@link Description} to augment.
+   * @param delegate The wrapped {@link CodeTransformer} that reported the match.
+   * @return A non-{@code null} {@link Description}.
+   */
   @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
-  private Description augmentDescription(Description description, CodeTransformer delegate) {
+  public Description augmentDescription(Description description, CodeTransformer delegate) {
     String shortCheckName = getShortCheckName(description.checkName);
     return Description.builder(
             description.position,
