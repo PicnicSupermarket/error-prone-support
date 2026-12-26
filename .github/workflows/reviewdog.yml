@@ -51,9 +51,9 @@ jobs:
         with:
           reviewdog_version: v0.21.3
       - name: Install project to local Maven repository
-        # XXX: Consider configuring Reviewdog such that it reports build
-        # errors during this step. When doing so, make sure that a nonzero
-        # `mvn` exit code does abort this workflow.
+        # XXX: Consider configuring Reviewdog such that it reports build errors
+        # during this step. When doing so, make sure that a nonzero `mvn` exit
+        # code does abort this workflow.
         run: mvn install -DskipTests -Dverification.skip
       - name: Build project with self-check and report issues
         env:

@@ -8,6 +8,9 @@
 
 set -e -u -o pipefail
 
+# Renovate: maven com.spotify.fmt:fmt-maven-plugin
+FMT_MAVEN_PLUGIN_VERSION=2.29
+
 # Make sure that callers with a customized `MAVEN_ARGS` environment variable do
 # not influence the test result.
 export MAVEN_ARGS=
@@ -105,36 +108,39 @@ case "$(uname -s)" in
     ;;
 esac
 
+error_prone_version="$(
+  mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=version.error-prone -q -DforceStdout
+)"
+error_prone_support_version="$(
+  mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=project.version -q -DforceStdout
+)"
+
 shared_build_flags="
   -T1C
-  -Derror-prone.version=$(
-    mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=version.error-prone -q -DforceStdout
-  )
-  -Derror-prone-support.version=$(
-    mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=project.version -q -DforceStdout
-  )
+  -Derror-prone.version=${error_prone_version}
+  -Derror-prone-support.version=${error_prone_support_version}
   -DadditionalSourceDirectories=${additional_source_directories}
   ${additional_build_flags}
   "
 
-format_goal='com.spotify.fmt:fmt-maven-plugin:2.29:format'
+format_goal="com.spotify.fmt:fmt-maven-plugin:${FMT_MAVEN_PLUGIN_VERSION}:format"
 
 error_prone_patch_flags="${shared_error_prone_flags} -XepPatchLocation:IN_PLACE -XepPatchChecks:$(
-   find "${error_prone_support_root}" \
-      -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
-      -not -path "*/error-prone-experimental/*" \
-      -not -path "*/error-prone-guidelines/*" \
-      -print0 \
+  find "${error_prone_support_root}" \
+    -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
+    -not -path "*/error-prone-experimental/*" \
+    -not -path "*/error-prone-guidelines/*" \
+    -print0 \
     | xargs -0 "${grep_command}" -hoP '[^.]+$' \
     | paste -s -d ',' -
 ) ${patch_error_prone_flags}"
 
 error_prone_validation_flags="${shared_error_prone_flags} -XepDisableAllChecks $(
-   find "${error_prone_support_root}" \
-      -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
-      -not -path "*/error-prone-experimental/*" \
-      -not -path "*/error-prone-guidelines/*" \
-      -print0 \
+  find "${error_prone_support_root}" \
+    -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
+    -not -path "*/error-prone-experimental/*" \
+    -not -path "*/error-prone-guidelines/*" \
+    -print0 \
     | xargs -0 "${grep_command}" -hoP '[^.]+$' \
     | "${sed_command}" -r 's,(.*),-Xep:\1:WARN,' \
     | paste -s -d ' ' -
@@ -158,12 +164,12 @@ else
   #
   # Under certain circumstances this does not cause the relevant tag to be
   # created, so if necessary we manually create it.
-  git -C "${project_root}" checkout --force "${revision}" 2>/dev/null \
+  git -C "${project_root}" checkout --force "${revision}" 2> /dev/null \
     || (
-         git -C "${project_root}" fetch --depth 1 "${repository}" "${revision}" \
-           && git -C "${project_root}" checkout --force FETCH_HEAD \
-           && (git -C "${project_root}" tag "${revision}" || true)
-       )
+      git -C "${project_root}" fetch --depth 1 "${repository}" "${revision}" \
+        && git -C "${project_root}" checkout --force FETCH_HEAD \
+        && (git -C "${project_root}" tag "${revision}" || true)
+    )
 fi
 
 pushd "${project_root}"
@@ -210,9 +216,9 @@ function apply_patch() {
   (
     set -x \
       && mvn ${shared_build_flags} \
-           clean package "${format_goal}" \
-           -Derror-prone.configuration-args="${error_prone_patch_flags}" \
-           -DskipTests
+          clean package "${format_goal}" \
+          -Derror-prone.configuration-args="${error_prone_patch_flags}" \
+          -DskipTests
   )
 
   if ! git diff --exit-code; then
@@ -276,9 +282,9 @@ if [ "${phase}" != 'patch' ]; then
   (
     set -x \
       && mvn ${shared_build_flags} \
-           clean package \
-           -Derror-prone.configuration-args="${error_prone_validation_flags}" \
-           ${validation_build_flags}
+          clean package \
+          -Derror-prone.configuration-args="${error_prone_validation_flags}" \
+          ${validation_build_flags}
   ) | tee "${validation_build_log}" || failure=1
 
   # Collect the warnings reported by Error Prone Support checks.

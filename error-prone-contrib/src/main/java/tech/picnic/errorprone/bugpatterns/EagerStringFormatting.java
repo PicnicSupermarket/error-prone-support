@@ -142,8 +142,8 @@ public final class EagerStringFormatting extends BugChecker implements MethodInv
     if (stringFormat.arguments().stream()
         .anyMatch(EagerStringFormatting::isNonFinalLocalVariable)) {
       /*
-       * The format operation depends on a variable that isn't final or effectively final; moving
-       * it into a lambda expression would cause a compilation error.
+       * The format operation depends on a variable that isn't final or effectively final; moving it
+       * into a lambda expression would cause a compilation error.
        */
       return buildDescription(context)
           .setMessage(message() + " (but this requires introducing an effectively final variable)")

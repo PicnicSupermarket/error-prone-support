@@ -1,5 +1,5 @@
 ---
-applyTo: "**/.agents/skills/**"
+applyTo: '**/.agents/skills/**'
 ---
 
 # Skill File Conventions
@@ -7,6 +7,7 @@ applyTo: "**/.agents/skills/**"
 This document describes how AI agent skill files are organized in this project.
 
 ## Skills are small and reference instruction files
+
 <!-- check: Skill file is small (under 50 lines) and references instruction files -->
 
 Skill files in `.agents/skills/*/SKILL.md` should be thin pointers that tell
@@ -24,7 +25,7 @@ A typical skill file contains:
 
 **Example:**
 
-```markdown
+```md
 ---
 name: write-java-code
 description: >
@@ -45,20 +46,22 @@ workflow in `AGENTS.md`.
 ```
 
 ## Skill naming convention
+
 <!-- check: Skill name matches heading slugified to lowercase kebab-case -->
 
 The skill directory name and frontmatter `name` must be the heading text
-slugified to lowercase kebab-case. For example, a skill with heading `# Write
-Java Code` lives in `.agents/skills/write-java-code/SKILL.md` and has `name:
-write-java-code`.
+slugified to lowercase kebab-case. For example, a skill with heading
+`# Write Java Code` lives in `.agents/skills/write-java-code/SKILL.md` and has
+`name: write-java-code`.
 
 Headings use one of two forms:
 
-- **Imperative verb-object** for action skills: `Write Java Code`, `Review
-  Changes`, `Upgrade Dependency`.
+- **Imperative verb-object** for action skills: `Write Java Code`,
+  `Review Changes`, `Upgrade Dependency`.
 - **Noun phrase** for artifact-type skills: `Bug Checker`, `Refaster Rule`.
 
 ## Skill description determines when the skill triggers
+
 <!-- check: Skill `description` clearly states when to use the skill -->
 
 The `description` field in the frontmatter is used by agent platforms to decide
@@ -66,6 +69,7 @@ when to activate the skill. Write it as a clear trigger condition: "Use this
 skill when..." followed by the specific context.
 
 ## Reference skills by slash-command name
+
 <!-- check: Skill references in prose use `` `/skill-name` `` as link text -->
 
 When prose refers to a skill that a reader can invoke, use the slash-command
@@ -75,14 +79,14 @@ actionable.
 
 **Do:**
 
-```markdown
+```md
 After committing, invoke [`/finalize-changes`][skill-finalize-changes] to run
 the full build.
 ```
 
 **Don't:**
 
-```markdown
+```md
 After committing, invoke finalize-changes to run the full build.
 ```
 

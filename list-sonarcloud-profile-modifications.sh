@@ -17,7 +17,7 @@ function export_profile() {
   local profile="${1}"
 
   curl --fail --silent --user "${SONAR_TOKEN}:" \
-      "https://sonarcloud.io/api/qualityprofiles/export?qualityProfile=${profile}&language=java&organization=picnic-technologies"
+    "https://sonarcloud.io/api/qualityprofiles/export?qualityProfile=${profile}&language=java&organization=picnic-technologies"
 }
 
 function tabulate() {

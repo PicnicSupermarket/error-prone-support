@@ -93,9 +93,9 @@ public final class RefasterRuleModifiers extends BugChecker
 
     if (!HAS_PLACEHOLDER_METHOD.matches(tree, state)) {
       /*
-       * Rules without a `@Placeholder` method should be `final`. Note that Refaster enforces
-       * that `@Placeholder` methods are `abstract`, so rules _with_ such a method will
-       * naturally be `abstract` and non-`final`.
+       * Rules without a `@Placeholder` method should be `final`. Note that Refaster enforces that
+       * `@Placeholder` methods are `abstract`, so rules _with_ such a method will naturally be
+       * `abstract` and non-`final`.
        */
       modifiersToAdd.add(Modifier.FINAL);
       modifiersToRemove.add(Modifier.ABSTRACT);

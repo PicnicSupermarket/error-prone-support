@@ -13,7 +13,7 @@
 name: Check Error Prone compatibility
 on:
   push:
-    branches: [ master ]
+    branches: [master]
   schedule:
     - cron: '0 4 * * *'
 concurrency:
@@ -66,4 +66,10 @@ jobs:
         # don't indicate that Error Prone Support is incompatible with the
         # latest Error Prone release as far as downstream users are concerned.
         # XXX: This use of `error-prone.patch-args` is a bit dodgy...
-        run: mvn clean verify -s settings.xml -Pself-check -Dversion.error-prone=LATEST -Derror-prone.patch-args=-XepIgnoreUnknownCheckNames -Dverification.warn
+        run: |
+          mvn clean verify \
+            -s settings.xml \
+            -Pself-check \
+            -Dversion.error-prone=LATEST \
+            -Derror-prone.patch-args=-XepIgnoreUnknownCheckNames \
+            -Dverification.warn

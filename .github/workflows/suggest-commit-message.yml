@@ -6,7 +6,7 @@ on:
   # to `issue_comment` and `pull_request_review` events, taking into account
   # that these treat secrets and untrusted code differently.
   pull_request:
-    types: [ edited, opened, reopened, synchronize ]
+    types: [edited, opened, reopened, synchronize]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -66,24 +66,32 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const prNumber = Number(context.payload.pull_request?.number ?? context.payload.inputs?.pr_number);
+            const prNumber = Number(
+              context.payload.pull_request?.number ??
+                context.payload.inputs?.pr_number,
+            );
             if (!Number.isFinite(prNumber) || prNumber <= 0) {
               throw new Error('Unable to determine pull request number');
             }
 
             const { data: pr } = await github.rest.pulls.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              ...context.repo,
               pull_number: prNumber,
             });
 
             // Append the PR number to the commit message suggested in the PR
             // description, if any. This may overwrite a concurrent edit, as
             // GitHub does not support conditional updates.
-            const suggestion = pr.body?.match(process.env.SUGGESTION_PATTERN)?.[0];
+            const suggestion = pr.body?.match(
+              process.env.SUGGESTION_PATTERN,
+            )?.[0];
             if (suggestion && !/\(#\d+\)$/.test(suggestion)) {
               pr.body = pr.body.replace(suggestion, `$& (#${prNumber})`);
-              await github.rest.pulls.update({ ...context.repo, pull_number: prNumber, body: pr.body });
+              await github.rest.pulls.update({
+                ...context.repo,
+                pull_number: prNumber,
+                body: pr.body,
+              });
             }
 
             core.setOutput('number', String(pr.number));
@@ -107,34 +115,51 @@ jobs:
           # this workflow's comment, as such edits should not be overwritten.
           script: |
             const marker = process.env.COMMENT_MARKER;
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              ...context.repo,
-              issue_number: process.env.PR_NUMBER,
-              per_page: 100,
-            });
-            const reviews = await github.paginate(github.rest.pulls.listReviews, {
-              ...context.repo,
-              pull_number: process.env.PR_NUMBER,
-              per_page: 100,
-            });
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              {
+                ...context.repo,
+                issue_number: process.env.PR_NUMBER,
+                per_page: 100,
+              },
+            );
+            const reviews = await github.paginate(
+              github.rest.pulls.listReviews,
+              {
+                ...context.repo,
+                pull_number: process.env.PR_NUMBER,
+                per_page: 100,
+              },
+            );
 
             // The latest comment or review containing a suggestion takes
             // precedence over the pull request description.
             const isSuggestion = (text) =>
-              new RegExp(process.env.SUGGESTION_PATTERN).test(text) && !text.includes(marker);
+              new RegExp(process.env.SUGGESTION_PATTERN).test(text) &&
+              !text.includes(marker);
             const latest = [...comments, ...reviews]
               .filter((item) => isSuggestion(item.body))
-              .sort((a, b) => (a.created_at ?? a.submitted_at).localeCompare(b.created_at ?? b.submitted_at))
+              .sort((a, b) =>
+                (a.created_at ?? a.submitted_at).localeCompare(
+                  b.created_at ?? b.submitted_at,
+                ),
+              )
               .at(-1);
             const prUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/pull/${process.env.PR_NUMBER}`;
             const reference = latest
               ? `[this comment](${latest.html_url})`
-              : isSuggestion(process.env.PR_BODY) ? `[the pull request description](${prUrl})` : '';
+              : isSuggestion(process.env.PR_BODY)
+                ? `[the pull request description](${prUrl})`
+                : '';
 
             // Find the comment previously left by the bot, if any.
-            const existing = comments.find((comment) => comment.body?.includes(marker));
-            const commentNode = existing && await github.graphql(
-              `query ($id: ID!) {
+            const existing = comments.find((comment) =>
+              comment.body?.includes(marker),
+            );
+            const commentNode =
+              existing &&
+              (await github.graphql(
+                `query ($id: ID!) {
                  node(id: $id) {
                    ... on IssueComment {
                      editor {
@@ -143,26 +168,40 @@ jobs:
                    }
                  }
                }`,
-              { id: existing.node_id },
-            );
+                { id: existing.node_id },
+              ));
 
             // Determine whether the comment was edited. Note that the `[bot]`
             // suffix is stripped because it does not seem to be present
             // consistently.
-            const lastEditor = commentNode?.node.editor?.login?.replace(/\[bot\]$/, '');
-            const edited = lastEditor && lastEditor !== existing.user.login.replace(/\[bot\]$/, '');
+            const lastEditor = commentNode?.node.editor?.login?.replace(
+              /\[bot\]$/,
+              '',
+            );
+            const edited =
+              lastEditor &&
+              lastEditor !== existing.user.login.replace(/\[bot\]$/, '');
 
-            core.info(`Other suggestion: ${reference || 'none'}; last editor: ${lastEditor ?? 'none'}.`);
+            core.info(
+              `Other suggestion: ${reference || 'none'}; last editor: ${lastEditor ?? 'none'}.`,
+            );
             core.setOutput('generate', !reference && !edited);
 
             const commentBody = `Suggested commit message: see ${reference}\n${marker}\n`;
-            if (reference && existing && !edited && existing.body !== commentBody) {
+            if (
+              reference &&
+              existing &&
+              !edited &&
+              existing.body !== commentBody
+            ) {
               await github.rest.issues.updateComment({
                 ...context.repo,
                 comment_id: existing.id,
                 body: commentBody,
               });
-              core.info(`Updated comment ${existing.id} to reference ${reference}.`);
+              core.info(
+                `Updated comment ${existing.id} to reference ${reference}.`,
+              );
             }
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -197,13 +236,20 @@ jobs:
             const headRef = env.HEAD_REF;
             const headSha = env.HEAD_SHA;
             const commitMessageInstructions = fs
-              .readFileSync('.github/instructions/commit-message.instructions.md', 'utf8')
+              .readFileSync(
+                '.github/instructions/commit-message.instructions.md',
+                'utf8',
+              )
               .trim();
             const reviewInstructions = fs
-              .readFileSync('.github/instructions/review.instructions.md', 'utf8')
+              .readFileSync(
+                '.github/instructions/review.instructions.md',
+                'utf8',
+              )
               .trim();
 
-            const cleanedBody = (body || '').trim() || '<no pull request description>';
+            const cleanedBody =
+              (body || '').trim() || '<no pull request description>';
 
             // Determine whether this is an upgrade PR.
             const upgradeMatch = title?.match(/^Upgrade (.+?) (\S+) -> (\S+)/);
@@ -212,15 +258,38 @@ jobs:
             const upgradeToVersion = upgradeMatch ? upgradeMatch[3] : null;
             const commitMessageReviewSection = reviewInstructions
               .split(/^## /m)
-              .find(section => section.startsWith('Commit Message Conventions '))
+              .find((section) =>
+                section.startsWith('Commit Message Conventions '),
+              )
               ?.trim();
 
             if (!commitMessageReviewSection) {
-              throw new Error('Unable to locate commit message section in review instructions');
+              throw new Error(
+                'Unable to locate commit message section in review instructions',
+              );
             }
 
-            // Extract domain names from list of endpoints to which Harden-Runner will allow access.
-            const allowedDomains = process.env.ALLOWED_ENDPOINTS.split(/\s+/).map(line => line.split(':')[0]).filter(Boolean);
+            // Extract domain names from list of endpoints to which
+            // Harden-Runner will allow access.
+            const allowedDomains = process.env.ALLOWED_ENDPOINTS.split(/\s+/)
+              .map((line) => line.split(':')[0])
+              .filter(Boolean);
+
+            const exampleCommands = upgradeLibrary
+              ? `3. Collect recent upgrade commit messages for ${upgradeLibrary} and compare them with other upgrade commits:
+            \`\`\`
+            git log -P -i --grep '^Upgrade \\Q${upgradeLibrary}\\E' --pretty='format:%h %B%n---' -n 20 ${baseSha}
+            git log -P -i --grep '^Upgrade (?!\\Q${upgradeLibrary}\\E)' --pretty='format:%h %B%n---' -n 150 ${baseSha}
+            \`\`\`
+
+            4. If this library is hosted on GitHub, identify the concrete upstream owner and repository, replace \`OWNER/REPO\`, and fetch published tags:
+            \`\`\`
+            curl -s "https://api.github.com/repos/OWNER/REPO/releases?per_page=100" | jq -r '.[].tag_name' | sort -V | tail -n 50
+            \`\`\``
+              : `3. Get examples of recent non-upgrade commits:
+            \`\`\`
+            git log --grep '^Upgrade' --invert-grep --pretty='format:%h %B%n---' -n 50 ${baseSha}
+            \`\`\``;
 
             const instructions = `
             <task>
@@ -266,22 +335,10 @@ jobs:
             git diff ${baseSha}...${headSha} | head -500
             \`\`\`
 
-            ${upgradeLibrary ? `3. Collect recent upgrade commit messages for ${upgradeLibrary} and compare them with other upgrade commits:
-            \`\`\`
-            git log -P -i --grep '^Upgrade \\Q${upgradeLibrary}\\E' --pretty='format:%h %B%n---' -n 20 ${baseSha}
-            git log -P -i --grep '^Upgrade (?!\\Q${upgradeLibrary}\\E)' --pretty='format:%h %B%n---' -n 150 ${baseSha}
-            \`\`\`
-
-            4. If this library is hosted on GitHub, identify the concrete upstream owner and repository, replace \`OWNER/REPO\`, and fetch published tags:
-            \`\`\`
-            curl -s "https://api.github.com/repos/OWNER/REPO/releases?per_page=100" | jq -r '.[].tag_name' | sort -V | tail -n 50
-            \`\`\`` : `3. Get examples of recent non-upgrade commits:
-            \`\`\`
-            git log --grep '^Upgrade' --invert-grep --pretty='format:%h %B%n---' -n 50 ${baseSha}
-            \`\`\``}
+            ${exampleCommands}
 
             Your network access is limited to:
-            ${allowedDomains.map(domain => `- ${domain}`).join('\n')}
+            ${allowedDomains.map((domain) => `- ${domain}`).join('\n')}
             </commands>
 
             <validation>
@@ -303,7 +360,9 @@ jobs:
             `;
 
             const promptPath = '/tmp/codex-prompt-suggest-commit-message.md';
-            fs.writeFileSync(promptPath, instructions.trim() + '\n', { encoding: 'utf8' });
+            fs.writeFileSync(promptPath, instructions.trim() + '\n', {
+              encoding: 'utf8',
+            });
       - name: Define Codex permission profile
         # Codex' built-in and default `:workspace` profile denies network
         # access, which the agent requires so as to look up e.g. GitHub release
@@ -369,31 +428,42 @@ jobs:
 
             // Write the commit message to a file, so that the next step can
             // attach it as a workflow artifact for debug purposes.
-            fs.writeFileSync('/tmp/suggested-commit-message.txt', commitMessage, { encoding: 'utf8' });
+            fs.writeFileSync(
+              '/tmp/suggested-commit-message.txt',
+              commitMessage,
+              { encoding: 'utf8' },
+            );
 
             // The suggested commit message is derived from untrusted input, so
             // fence its code block with a backtick run longer than any it
             // contains.
-            const backtickRuns = [...commitMessage.matchAll(/`+/g)].map((match) => match[0].length);
-            const fence = '`'.repeat(Math.max(3, ...backtickRuns.map((length) => length + 1)));
+            const backtickRuns = [...commitMessage.matchAll(/`+/g)].map(
+              (match) => match[0].length,
+            );
+            const fence = '`'.repeat(
+              Math.max(3, ...backtickRuns.map((length) => length + 1)),
+            );
 
             // The comment to be upserted includes a hidden marker to identify
             // it.
             const marker = process.env.COMMENT_MARKER;
             const commentBody = `Suggested commit message:\n${marker}\n\n${fence}\n${commitMessage}\n${fence}\n`;
 
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              per_page: 100,
-            });
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              {
+                ...context.repo,
+                issue_number: prNumber,
+                per_page: 100,
+              },
+            );
 
-            const existing = comments.find((comment) => comment.body?.includes(marker));
+            const existing = comments.find((comment) =>
+              comment.body?.includes(marker),
+            );
             if (!existing) {
               await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                ...context.repo,
                 issue_number: prNumber,
                 body: commentBody,
               });
@@ -410,8 +480,7 @@ jobs:
             // overwrite an edit made while Codex was running. Avoiding that
             // isn't worth duplicating the earlier non-bot modification check.
             await github.rest.issues.updateComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              ...context.repo,
               comment_id: existing.id,
               body: commentBody,
             });

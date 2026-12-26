@@ -12,6 +12,7 @@ If you found a bug, feel free to [report the issue][error-prone-support-issues]
 on GitHub.
 
 Before doing so, please:
+
 - Verify that the issue is reproducible against the latest version of the
   project.
 - Search through the existing set of issues to see whether the problem is
@@ -19,6 +20,7 @@ Before doing so, please:
   may have been provided.
 
 When filing a bug report, please include the following:
+
 - Any relevant information about your environment: the operating system, the
   output of `java --version`, and the versions of Error Prone and Error Prone
   Support you're using.
@@ -53,12 +55,13 @@ be accepted. When in doubt, make sure to first raise an
 
 To the extent possible, the pull request process guards our coding guidelines.
 Some pointers:
+
 - Try to make sure that the
   [`./run-full-build.sh`][error-prone-support-full-build] script completes
   successfully, ideally before opening a pull request. See the [development
   instructions][error-prone-support-developing] for details on how to
   efficiently resolve many of the errors and warnings that may be reported. (In
-  particular, make sure to run `mvn fmt:format` and
+  particular, make sure to run [`./format.sh`][error-prone-support-format] and
   [`./apply-error-prone-suggestions.sh`][error-prone-support-patch].) That
   said, if you feel that the build fails for invalid or debatable reasons, or
   if you're unsure how to best resolve an issue, don't let that discourage you
@@ -131,15 +134,25 @@ detailed code style conventions and a list of key utilities from the
 
 [bug-checkers]: .github/instructions/bug-checkers.instructions.md
 [bug-report-form]: .github/ISSUE_TEMPLATE/bug_report.yml
-[java-style]: .github/instructions/java-style.instructions.md
-[documentation-java]: https://github.com/PicnicSupermarket/error-prone-support/blob/master/error-prone-utils/src/main/java/tech/picnic/errorprone/utils/Documentation.java
+[documentation-java]:
+  https://github.com/PicnicSupermarket/error-prone-support/blob/master/error-prone-utils/src/main/java/tech/picnic/errorprone/utils/Documentation.java
 [error-prone-criteria]: https://errorprone.info/docs/criteria
-[error-prone-support-developing]: https://github.com/PicnicSupermarket/error-prone-support/tree/master#-developing-error-prone-support
-[error-prone-support-full-build]: https://github.com/PicnicSupermarket/error-prone-support/blob/master/run-full-build.sh
-[error-prone-support-issues]: https://github.com/PicnicSupermarket/error-prone-support/issues
-[error-prone-support-mutation-tests]: https://github.com/PicnicSupermarket/error-prone-support/blob/master/run-branch-mutation-tests.sh
-[error-prone-support-patch]: https://github.com/PicnicSupermarket/error-prone-support/blob/master/apply-error-prone-suggestions.sh
-[error-prone-support-pulls]: https://github.com/PicnicSupermarket/error-prone-support/pulls
+[error-prone-support-developing]:
+  https://github.com/PicnicSupermarket/error-prone-support/tree/master#-developing-error-prone-support
+[error-prone-support-format]:
+  https://github.com/PicnicSupermarket/error-prone-support/blob/master/format.sh
+[error-prone-support-full-build]:
+  https://github.com/PicnicSupermarket/error-prone-support/blob/master/run-full-build.sh
+[error-prone-support-issues]:
+  https://github.com/PicnicSupermarket/error-prone-support/issues
+[error-prone-support-mutation-tests]:
+  https://github.com/PicnicSupermarket/error-prone-support/blob/master/run-branch-mutation-tests.sh
+[error-prone-support-patch]:
+  https://github.com/PicnicSupermarket/error-prone-support/blob/master/apply-error-prone-suggestions.sh
+[error-prone-support-pulls]:
+  https://github.com/PicnicSupermarket/error-prone-support/pulls
+[java-style]: .github/instructions/java-style.instructions.md
 [refaster-rules]: .github/instructions/refaster-rules.instructions.md
-[refaster-rules-test]: https://github.com/PicnicSupermarket/error-prone-support/blob/master/error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java
+[refaster-rules-test]:
+  https://github.com/PicnicSupermarket/error-prone-support/blob/master/error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java
 [testing]: .github/instructions/testing.instructions.md

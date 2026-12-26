@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.java"
+applyTo: '**/*.java'
 ---
 
 # Java Style Conventions
@@ -25,10 +25,11 @@ counterparts. This is the single most important style rule in this codebase.
 private static final ImmutableSet<String> NAMES =
     ImmutableSet.of("foo", "bar");
 
-ImmutableList<String> result = items.stream()
-    .filter(Item::isActive)
-    .map(Item::name)
-    .collect(toImmutableList());
+ImmutableList<String> result =
+    items.stream()
+        .filter(Item::isActive)
+        .map(Item::name)
+        .collect(toImmutableList());
 ```
 
 **Don't:**
@@ -36,10 +37,11 @@ ImmutableList<String> result = items.stream()
 ```java
 private static final Set<String> NAMES = Set.of("foo", "bar");
 
-List<String> result = items.stream()
-    .filter(Item::isActive)
-    .map(Item::name)
-    .toList();
+List<String> result =
+    items.stream()
+        .filter(Item::isActive)
+        .map(Item::name)
+        .toList();
 ```
 
 ### Use Guava immutable collectors
@@ -66,11 +68,11 @@ List<String> names = items.stream().map(Item::name).toList();
 
 ### Use immutable types for parameters and return types
 
-Method return types should be `ImmutableList`, `ImmutableSet`,
-`ImmutableMap` or other (Guava) immutable types. Method parameters should also
-prefer immutable types where practical, as this makes it clear that the method
-does not mutate its input. Use broader interfaces (`Iterable`, `Collection`)
-only when the method genuinely needs to accept mutable collections from callers
+Method return types should be `ImmutableList`, `ImmutableSet`, `ImmutableMap`
+or other (Guava) immutable types. Method parameters should also prefer
+immutable types where practical, as this makes it clear that the method does
+not mutate its input. Use broader interfaces (`Iterable`, `Collection`) only
+when the method genuinely needs to accept mutable collections from callers
 outside this project.
 
 **Do:**
@@ -108,10 +110,10 @@ return returns.build();
 
 ### Use Guava `Multimap` instead of `Map<K, Collection<V>>`
 
-Use `ImmutableListMultimap` or `ImmutableSetMultimap` instead of e.g. `Map<K,
-List<V>>`, `Map<K, Set<V>>`, or `ImmutableMap<K, ? extends Collection<V>>`. A
-`Map` with collection values is almost never the desired data type; use a
-`Multimap` instead.
+Use `ImmutableListMultimap` or `ImmutableSetMultimap` instead of e.g.
+`Map<K, List<V>>`, `Map<K, Set<V>>`, or
+`ImmutableMap<K, ? extends Collection<V>>`. A `Map` with collection values is
+almost never the desired data type; use a `Multimap` instead.
 
 Use Guava's `toImmutableListMultimap()` / `toImmutableSetMultimap()` collectors
 instead of `Collectors.groupingBy()`. When the value mapping itself produces a
@@ -137,8 +139,8 @@ ImmutableSetMultimap<String, String> tagsByCategory =
 **Don't:**
 
 ```java
-Map<String, List<Item>> byCategory = items.stream()
-    .collect(Collectors.groupingBy(Item::category));
+Map<String, List<Item>> byCategory =
+    items.stream().collect(Collectors.groupingBy(Item::category));
 
 ImmutableMap<String, ImmutableList<String>> tagsByCategory = ...;
 ```
@@ -318,11 +320,12 @@ transformation, filter, or aggregation.
 **Do:**
 
 ```java
-ImmutableList<MethodTree> methods = members.stream()
-    .filter(MethodTree.class::isInstance)
-    .map(MethodTree.class::cast)
-    .filter(m -> !m.getName().contentEquals(methodName))
-    .collect(toImmutableList());
+ImmutableList<MethodTree> methods =
+    members.stream()
+        .filter(MethodTree.class::isInstance)
+        .map(MethodTree.class::cast)
+        .filter(m -> !m.getName().contentEquals(methodName))
+        .collect(toImmutableList());
 ```
 
 **Don't:**
@@ -379,6 +382,7 @@ These conventions apply primarily to `BugChecker` implementation code, but also
 to logic in the `error-prone-utils` and `refaster-support` modules.
 
 ### Prefer existing matcher and utility APIs over manual logic
+
 <!-- check: New logic maximally reuses existing APIs -->
 
 Before implementing manual `Tree`, symbol, or `Type` logic, search Error Prone
@@ -517,14 +521,6 @@ When a method accepts a `VisitorState` parameter, it must always be the last
 parameter. This rule may be deviated from only if Error Prone's
 `InconsistentOverloads` rule requires it.
 
-## Imports and formatting
-
-### Google Java Format
-<!-- check: Code formatted with `mvn fmt:format` -->
-
-Formatting is enforced using Google Java Format. Run `mvn fmt:format` before
-committing. Never hand-format code.
-
 ## Javadoc and comments
 
 ### Use `{@code}` and `{@link}` in Javadoc
@@ -546,22 +542,6 @@ in Javadoc.
  */
 ```
 
-### Use `<p>` for paragraph breaks
-
-Start new paragraphs in Javadoc with a `<p>` tag on a new line. Do not use
-closing `</p>` tags.
-
-**Do:**
-
-```java
-/**
- * First sentence describing the main purpose.
- *
- * <p>Second paragraph with additional details. This paragraph explains the
- * edge cases and any caveats to be aware of.
- */
-```
-
 ### Apply `@SuppressWarnings` to the smallest possible scope
 
 Every `@SuppressWarnings` entry must have a `/* ... */` comment explaining why
@@ -576,7 +556,7 @@ If multiple suppression entries are required on a single annotation, add an
 additional
 `"z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"`
 entry at the end of the list. This self-documenting entry is the only entry
-that must *not* come with a comment.
+that must _not_ come with a comment.
 
 ### Use `/* ... */` for explanatory comments
 
@@ -651,6 +631,7 @@ public class MyChecker extends BugChecker implements MethodTreeMatcher {
 ```
 
 ### Class member ordering
+
 <!-- check: Fields are ordered: static final, static non-final, instance final, instance non-final -->
 <!-- check: Constants precede matchers, each group sorted lexicographically unless there is a clear alternative logical ordering, or a dependency forces another order -->
 <!-- check: Methods are ordered: constructors, static factory methods, overrides, then by usage order: first instance, then static -->
@@ -692,6 +673,7 @@ referenced earlier.
 The first member of a type immediately follows the opening brace.
 
 ### Keep lists and members sorted lexicographically
+
 <!-- check: Lists and members are sorted lexicographically, unless they clearly follow another order -->
 
 Sort lists of identifiers, enum constants, map entries, annotation attributes,
@@ -707,6 +689,7 @@ clearly follow another order (e.g., `Mono` before `Flux`).
 This prevents their instantiation and extension.
 
 ### Naming conventions
+
 <!-- check: Class and method names follow project naming conventions -->
 
 - Constants: `UPPER_SNAKE_CASE` (exception: `serialVersionUID`).
@@ -722,6 +705,7 @@ This prevents their instantiation and extension.
 ## Java language features
 
 ### Use text blocks for multi-line strings
+
 <!-- check: Multi-line strings use text blocks, except for sources passed as varargs in tests -->
 
 Use text blocks (`"""`) for multi-line string literals, such as long
@@ -792,4 +776,5 @@ ImmutableSet<String> combined =
         .immutableCopy();
 ```
 
-[error-prone-utils]: bug-checkers.instructions.md#reference-error-prone-utils-utilities
+[error-prone-utils]:
+  bug-checkers.instructions.md#reference-error-prone-utils-utilities
