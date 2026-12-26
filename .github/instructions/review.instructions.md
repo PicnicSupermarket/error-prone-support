@@ -306,7 +306,8 @@ the files you modified.
 ### Description format
 
 - [ ] PR description contains a suggested commit message in a fenced code block
-- [ ] PR description has no other text, unless reviewers need information that does not belong in the commit message
+- [ ] PR description has no other text, unless the PR is stacked, or reviewers need information that does not belong in the commit message
+- [ ] Description of a stacked PR starts with `:exclamation: This PR is on top of #{base-pr}. :exclamation:`
 
 ## Refaster Rule Conventions (`refaster-rules.instructions.md`)
 

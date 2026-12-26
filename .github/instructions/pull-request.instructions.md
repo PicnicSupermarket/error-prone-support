@@ -45,7 +45,8 @@ ready for review (see [Draft status][draft-status]).
 
 ## Description format
 <!-- check: PR description contains a suggested commit message in a fenced code block -->
-<!-- check: PR description has no other text, unless reviewers need information that does not belong in the commit message -->
+<!-- check: PR description has no other text, unless the PR is stacked, or reviewers need information that does not belong in the commit message -->
+<!-- check: Description of a stacked PR starts with `:exclamation: This PR is on top of #{base-pr}. :exclamation:` -->
 
 The description consists of the suggested commit message and, generally,
 nothing else:
@@ -62,6 +63,16 @@ which is uncommon, add it below the code block.
 
 The [commit message suggestion workflow][suggest-commit-message-workflow] adds
 the ` (#N)` suffix once the PR is created. For PRs from forks, add it manually.
+
+If the PR is stacked, meaning that it targets the branch of another PR, start
+the description with the following line, followed by a blank line:
+
+```
+:exclamation: This PR is on top of #{base-pr}. :exclamation:
+```
+
+Once the base PR is merged, either drop this line, or strike it through by
+placing it between `~` characters.
 
 If later changes affect the PR's scope, update its title and suggested commit
 message.
