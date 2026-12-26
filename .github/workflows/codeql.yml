@@ -22,7 +22,7 @@ jobs:
     name: Analyze code with CodeQL
     strategy:
       matrix:
-        language: [ java, ruby ]
+        language: [ actions, java, ruby ]
     permissions:
       contents: read
       security-events: write # To upload the analysis results to the code scanning dashboard.
