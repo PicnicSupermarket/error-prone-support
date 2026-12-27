@@ -98,7 +98,7 @@ CUSTOM_PATTERNS=(
 unsupported_files="$(
   list_files "${CUSTOM_PATTERNS[@]/#/:!:}" \
       ':!:*.json' ':!:*.svg' ':!:*.webmanifest' \
-      ':!:*.ico' ':!:*.patch' ':!:*.png' ':!:*.txt' \
+      ':!:*.ico' ':!:*.lock' ':!:*.patch' ':!:*.png' ':!:*.txt' \
     | tr '\0' '\n'
 )"
 if [ -n "${unsupported_files}" ]; then
