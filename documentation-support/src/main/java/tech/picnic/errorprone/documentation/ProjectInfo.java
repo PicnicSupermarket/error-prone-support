@@ -47,6 +47,12 @@ sealed interface ProjectInfo {
     }
   }
 
+  record RefasterRuleCollection(
+      URI source, String name, String description, ImmutableList<Rule> rules)
+      implements ProjectInfo {
+    record Rule(String name, String description, SeverityLevel severityLevel) {}
+  }
+
   record RefasterTestCases(
       URI source, String ruleCollection, boolean isInput, ImmutableList<RefasterTestCase> testCases)
       implements ProjectInfo {
