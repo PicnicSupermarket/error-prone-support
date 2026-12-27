@@ -40,7 +40,7 @@ final class ConstantNamingTest {
   @Test
   void identificationWithCustomExemption() {
     CompilationTestHelper.newInstance(ConstantNaming.class, getClass())
-        .setArgs("-XepOpt:CanonicalConstantNaming:ExemptedNames=foo,baz")
+        .setArgs("-XepOpt:ConstantNaming:ExemptedNames=foo,baz")
         .addSourceLines(
             "A.java",
             "class A {",
