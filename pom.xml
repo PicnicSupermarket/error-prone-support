@@ -1223,6 +1223,7 @@
                             <requireMavenVersion>
                                 <version>${version.maven}</version>
                             </requireMavenVersion>
+                            <requireNoModelProblems />
                             <requireNoRepositories />
                             <requirePluginVersions>
                                 <additionalPlugins>
