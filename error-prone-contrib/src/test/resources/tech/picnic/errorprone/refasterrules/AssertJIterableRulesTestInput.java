@@ -27,13 +27,13 @@ final class AssertJIterableRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<AbstractAssert<?, ?>> testAssertThatContains() {
     return ImmutableSet.of(
-        assertThat(ImmutableSet.<Object>of(1).contains(new Integer[] {2})).isTrue(),
+        assertThat(ImmutableSet.<Object>of(1).contains(new Object[] {2})).isTrue(),
         assertThat(ImmutableSet.of(3).contains(4)).isTrue());
   }
 
   ImmutableSet<AbstractAssert<?, ?>> testAssertThatDoesNotContain() {
     return ImmutableSet.of(
-        assertThat(ImmutableSet.<Object>of(1).contains(new Integer[] {2})).isFalse(),
+        assertThat(ImmutableSet.<Object>of(1).contains(new Object[] {2})).isFalse(),
         assertThat(ImmutableSet.of(3).contains(4)).isFalse());
   }
 
@@ -44,7 +44,7 @@ final class AssertJIterableRulesTest implements RefasterRuleCollectionTestCase {
   ImmutableSet<AbstractAssert<?, ?>> testAssertThatContainsExactly() {
     return ImmutableSet.of(
         assertThat(Iterables.getOnlyElement(ImmutableSet.of(new Object())))
-            .isEqualTo(new String[] {"foo"}),
+            .isEqualTo(new Object[] {"foo"}),
         assertThat(Iterables.getOnlyElement(ImmutableSet.of(new Object()))).isEqualTo("bar"));
   }
 }
