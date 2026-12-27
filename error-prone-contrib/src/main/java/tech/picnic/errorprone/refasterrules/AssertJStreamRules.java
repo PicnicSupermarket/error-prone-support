@@ -191,6 +191,7 @@ final class AssertJStreamRules {
     }
 
     @AfterTemplate
+    @SuppressWarnings("AssertJVacuousAssertion" /* The original code is equally vacuous. */)
     @UseImportPolicy(STATIC_IMPORT_ALWAYS)
     ListAssert<T> after(Stream<T> actual, Predicate<S> predicate) {
       return assertThat(actual).allMatch(predicate);
