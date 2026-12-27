@@ -5,7 +5,9 @@ import static com.google.common.base.CaseFormat.UPPER_CAMEL;
 import static com.google.errorprone.BugPattern.LinkType.CUSTOM;
 import static com.google.errorprone.BugPattern.SeverityLevel.WARNING;
 import static com.google.errorprone.BugPattern.StandardTags.LIKELY_ERROR;
+import static com.google.errorprone.matchers.ChildMultiMatcher.MatchType.AT_LEAST_ONE;
 import static com.google.errorprone.matchers.Matchers.anyOf;
+import static com.google.errorprone.matchers.Matchers.hasArguments;
 import static com.google.errorprone.matchers.Matchers.isSubtypeOf;
 import static com.google.errorprone.matchers.method.MethodMatchers.instanceMethod;
 import static tech.picnic.errorprone.utils.Documentation.BUG_PATTERNS_BASE_URL;
@@ -35,9 +37,16 @@ import com.sun.source.tree.MethodInvocationTree;
  */
 // XXX: Also flag `StepVerifier`s and `PublisherProbe`s that are assigned to a variable, but never
 // verified or queried.
+// XXX: Also flag ignored results in lambda expressions passed to AssertJ's `assertThatCode`. These
+// are currently exempt, just like those passed to `assertThatThrownBy`.
+// XXX: Don't flag steps that are retrieved from e.g. a collection, as these may be verified later.
 @AutoService(BugChecker.class)
 @BugPattern(
-    summary = "Unverified `StepVerifier`s and ignored `PublisherProbe` results assert nothing",
+    summary =
+        """
+        Verify `StepVerifier`s and assert `PublisherProbe` results, as otherwise the test asserts \
+        nothing; use a timeout, and investigate any test that subsequently fails or hangs\
+        """,
     link = BUG_PATTERNS_BASE_URL + "ReactorTestResultIgnored",
     linkType = CUSTOM,
     severity = WARNING,
@@ -51,10 +60,14 @@ public final class ReactorTestResultIgnored extends BugChecker
       isSubtypeOf("reactor.test.StepVerifier");
   private static final Matcher<ExpressionTree> IS_STEP_VERIFIER_OR_STEP =
       anyOf(IS_STEP_VERIFIER, isSubtypeOf("reactor.test.StepVerifier.LastStep"));
+  private static final Matcher<MethodInvocationTree> HAS_STEP_VERIFIER_OR_STEP_ARGUMENT =
+      hasArguments(AT_LEAST_ONE, IS_STEP_VERIFIER_OR_STEP);
   private static final Matcher<ExpressionTree> PUBLISHER_PROBE_QUERY =
       instanceMethod()
           .onDescendantOf("reactor.test.publisher.PublisherProbe")
           .namedAnyOf("wasCancelled", "wasRequested", "wasSubscribed");
+  private static final Matcher<ExpressionTree> STEP_VERIFIER_VERIFY_LATER =
+      instanceMethod().onDescendantOf("reactor.test.StepVerifier").named("verifyLater");
 
   /** Instantiates a new {@link ReactorTestResultIgnored} instance. */
   public ReactorTestResultIgnored() {}
@@ -72,9 +85,18 @@ public final class ReactorTestResultIgnored extends BugChecker
       return describeMatch(tree, SuggestedFixes.renameMethodInvocation(tree, assertion, state));
     }
 
-    /* Steps mutate the scenario they belong to, so one held by a variable may be verified later. */
+    if (STEP_VERIFIER_VERIFY_LATER.matches(tree, state)) {
+      /* Calling `verify()` right away may hang, as subsequent code may yet have to emit signals. */
+      return describeMatch(tree);
+    }
+
+    /*
+     * Steps mutate the scenario they belong to, so one held by a variable or passed as an argument
+     * may be verified later.
+     */
     if (!IS_STEP_VERIFIER_OR_STEP.matches(tree, state)
-        || IS_STEP_VERIFIER_OR_STEP.matches(ASTHelpers.getRootAssignable(tree), state)) {
+        || IS_STEP_VERIFIER_OR_STEP.matches(ASTHelpers.getRootAssignable(tree), state)
+        || HAS_STEP_VERIFIER_OR_STEP_ARGUMENT.matches(tree, state)) {
       return Description.NO_MATCH;
     }
 
