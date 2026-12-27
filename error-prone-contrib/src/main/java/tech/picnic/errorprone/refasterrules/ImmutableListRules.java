@@ -78,11 +78,21 @@ final class ImmutableListRules {
     }
   }
 
-  /** Prefer {@link ImmutableList#toImmutableList()} over less idiomatic alternatives. */
+  /**
+   * Prefer {@link ImmutableList#toImmutableList()} over imprecisely typed or less idiomatic
+   * alternatives.
+   *
+   * <p><strong>Warning:</strong> this rewrite changes behavior if {@code stream} contains {@code
+   * null} elements: {@link Stream#toList()} accepts these, while {@link
+   * ImmutableList#toImmutableList()} throws a {@link NullPointerException}.
+   */
+  // XXX: Replacing `Stream#toList()` yields non-compilable code if `stream` is raw, or if the
+  // surrounding code relies on the inferred type being `List`, such as in
+  // `optional.map(s -> s.toList()).orElse(list)`.
   static final class StreamCollectToImmutableList<T> {
     @BeforeTemplate
-    ImmutableList<T> before(Stream<T> stream) {
-      return ImmutableList.copyOf(stream.iterator());
+    List<T> before(Stream<T> stream) {
+      return Refaster.anyOf(ImmutableList.copyOf(stream.iterator()), stream.toList());
     }
 
     @AfterTemplate

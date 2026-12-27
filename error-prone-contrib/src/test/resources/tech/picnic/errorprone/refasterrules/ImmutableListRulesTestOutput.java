@@ -38,8 +38,9 @@ final class ImmutableListRulesTest implements RefasterRuleCollectionTestCase {
         ImmutableList.copyOf(ImmutableList.of(7)));
   }
 
-  ImmutableList<Integer> testStreamCollectToImmutableList() {
-    return Stream.of(1).collect(toImmutableList());
+  ImmutableSet<List<Integer>> testStreamCollectToImmutableList() {
+    return ImmutableSet.of(
+        Stream.of(1).collect(toImmutableList()), Stream.of(2).collect(toImmutableList()));
   }
 
   ImmutableSet<ImmutableList<Integer>> testImmutableListSortedCopyOf() {
