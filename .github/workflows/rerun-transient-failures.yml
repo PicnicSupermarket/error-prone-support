@@ -59,9 +59,10 @@ jobs:
               });
               const messages = annotations.filter((a) => a.annotation_level === 'failure').map((a) => a.message);
 
-              // A job may time out before a user cancels the rest of the run.
-              if (messages.some((m) => /^The run was canceled .*by @/.test(m))) {
-                core.info('Cancelled by a user; not re-running.');
+              // In a cancelled run, a job that did not time out was cancelled by
+              // a user or a newer run, even if other jobs did time out.
+              if (run.conclusion === 'cancelled' && job.conclusion === 'cancelled' && !messages.some((m) => m.match(pattern))) {
+                core.info('A job was cancelled for another reason; not re-running.');
                 return;
               }
 
