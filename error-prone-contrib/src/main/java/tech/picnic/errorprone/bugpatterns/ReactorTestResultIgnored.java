@@ -26,10 +26,12 @@ import com.sun.source.tree.MethodInvocationTree;
 
 /**
  * A {@link BugChecker} that flags {@link reactor.test.StepVerifier}s that are never verified, and
- * {@link reactor.test.publisher.PublisherProbe} queries of which the result is ignored.
+ * {@link reactor.test.publisher.PublisherProbe} queries whose result is ignored.
  *
  * <p>Such code does not assert anything. Applying the suggested fix may thus cause a test to fail,
- * by uncovering a defect in either the test or the code under test.
+ * by uncovering a defect in either the test or the code under test. If a {@link
+ * reactor.test.StepVerifier} lacks a final expectation, then the suggested fix assumes that the
+ * publisher completes; the test may hang if it does not.
  */
 // XXX: Also flag `StepVerifier`s and `PublisherProbe`s that are assigned to a variable, but never
 // verified or queried.
