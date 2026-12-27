@@ -13,6 +13,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Iterables;
 import com.google.errorprone.BugPattern;
 import com.google.errorprone.VisitorState;
+import com.google.errorprone.annotations.Var;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.bugpatterns.BugChecker.MethodInvocationTreeMatcher;
 import com.google.errorprone.fixes.SuggestedFix;
@@ -65,7 +66,7 @@ public final class AssertJThrowableAssertion extends BugChecker
           .put("withRootCauseExactlyInstanceOf", "hasRootCauseExactlyInstanceOf")
           .put("withRootCauseInstanceOf", "hasRootCauseInstanceOf")
           .put("withStackTraceContaining", "hasStackTraceContaining")
-          .build();
+          .buildOrThrow();
   private static final Matcher<ExpressionTree> ASSERTIONS_METHOD =
       staticMethod().onClass("org.assertj.core.api.Assertions");
   private static final Matcher<ExpressionTree> IS_THROWN_BY =
@@ -86,8 +87,8 @@ public final class AssertJThrowableAssertion extends BugChecker
     }
 
     SuggestedFix.Builder fix = SuggestedFix.builder();
-    boolean mayRequireExceptionType = false;
-    ExpressionTree current = tree;
+    @Var boolean mayRequireExceptionType = false;
+    @Var ExpressionTree current = tree;
     while (current instanceof MethodInvocationTree call && !IS_THROWN_BY.matches(call, state)) {
       if (REPLACEABLE_METHOD.matches(call, state)) {
         fix.merge(SuggestedFixes.renameMethodInvocation(call, getReplacementMethod(call), state));
