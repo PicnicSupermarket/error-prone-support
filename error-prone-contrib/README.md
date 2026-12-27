@@ -23,6 +23,8 @@ We expect the following tasks to help improve the quality of this open source
 project:
 
 - Document how to apply patches.
+- Merge the `website` branch, which generates a documentation page for each
+  check and Refaster rule collection.
 - Add non-Java file formatting support, like we have internally at Picnic.
   (I.e., somehow open-source that stuff.)
 
@@ -30,19 +32,14 @@ project:
 
 The following is a list of checks we'd like to see implemented:
 
-- A check with functionality equivalent to the "[Policeman's Forbidden API
-  Checker][forbidden-apis]" Maven plugin, with a focus on disallowing usage of
-  the methods and fields listed by the "JDK System Out" and "JDK Unsafe"
-  signature groups. Using Error Prone's method matchers forbidden method calls
-  can easily be identified. But Error Prone can go one step further by
-  auto-patching violations. For each violation two fixes can be proposed: a
-  purely behavior-preserving fix, which makes the platform-dependent behavior
-  explicit, and another which replaces the platform-dependent behavior with the
-  preferred alternative. (Such as using `UTF-8` instead of the system default
-  charset.)
-- A check that replaces fully qualified types with simple types in contexts
-  where this does not introduce ambiguity. Should consider both actual Java
-  code and Javadoc `@link` references.
+- A check that flags members of the "JDK Unsafe" signature group of the
+  [Forbidden API Checker][forbidden-apis] that Error Prone's own checks do not
+  cover, such as `Calendar` and `GregorianCalendar` creation, the display name
+  methods of `Charset`, `Locale` and `TimeZone`, and
+  `DateTimeFormatter.ofLocalized{Date,DateTime,Time}`. One fix could make use
+  of the platform default explicit, and another could replace it.
+- A check that replaces fully qualified types in Javadoc `@link` references
+  with simple types, where this does not introduce ambiguity.
 - A check that simplifies array expressions. It would replace empty array
   expressions of the form `new int[] {}` with `new int[0]`. Statements of the
   form `byte[] arr = new byte[] {'c'};` would be shortened to
@@ -51,16 +48,24 @@ The following is a list of checks we'd like to see implemented:
   `String.format("some prefix %s", arg)` with more efficient string
   concatenation, unless `arg` may be `Formattable`. (To be considered once we
   support rules that apply only to performance-sensitive code.)
+- A check that replaces single-character strings passed to
+  `StringBuilder#append`, `String#indexOf` and similar methods with `char`s.
 - A check that drops the `Locale` argument from `String.format` and similar
   calls if the format string contains only `%s`, `%b`, `%c`, `%h`, `%n` and
   `%%` specifiers, unless an argument may be `Formattable`.
 - A check that replaces `String.replaceAll` with `String.replace` if the first
   argument is certainly not a regular expression.
+- A check that replaces `new Random().someMethod()` calls with
+  `ThreadLocalRandom.current().someMethod()` calls, to avoid creating and
+  seeding a new instance.
 - A check that drops `this.` from `this.someMethod()` calls and which
   optionally does the same for fields, if no ambiguity arises.
 - A check that replaces `Integer.valueOf` calls with `Integer.parseInt` or vice
   versa in order to prevent auto (un)boxing, and likewise for other number
   types.
+- An extension of `TimeZoneUsage` that also flags `Year`, `YearMonth`,
+  `MonthDay`, `InstantSource` and `java.time.chrono` methods which implicitly
+  consult the system clock.
 - A check that flags method references to methods whose erased signature
   mentions a type that is inaccessible from the referencing class, and replaces
   them with a lambda expression. Such code compiles, but fails with an
