@@ -55,9 +55,9 @@ final class AssertJRulesTest implements RefasterRuleCollectionTestCase {
         assertThat(ImmutableList.of("baz")).doesNotContain("qux"));
   }
 
-  ImmutableSet<ObjectEnumerableAssert<?, String>> testObjectEnumerableAssertContainsExactly() {
+  ImmutableSet<ObjectEnumerableAssert<?, ?>> testObjectEnumerableAssertContainsExactly() {
     return ImmutableSet.of(
-        assertThat(ImmutableList.of("foo")).containsExactlyInAnyOrder(new String[] {"bar"}),
+        assertThat(ImmutableList.<Object>of("foo")).containsExactlyInAnyOrder(new String[] {"bar"}),
         assertThat(ImmutableList.of("baz")).containsExactly("qux"));
   }
 
