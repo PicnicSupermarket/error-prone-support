@@ -11,12 +11,16 @@ import com.google.common.collect.Streams;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Iterator;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.IsNullLiteral;
 
 /**
  * Assorted Refaster rules that do not (yet) belong in one of the other classes with more topical
@@ -133,6 +137,55 @@ final class AssortedRules {
     @AfterTemplate
     Stream<String> after(Splitter splitter, CharSequence sequence) {
       return splitter.splitToStream(sequence);
+    }
+  }
+
+  /**
+   * Prefer {@link UncheckedIOException#UncheckedIOException(IOException)} over less explicit
+   * alternatives.
+   *
+   * <p><strong>Warning:</strong> this rewrite changes the exception type: code that catches or
+   * otherwise depends on the original type may behave differently.
+   */
+  // XXX: This rule may introduce a compilation error: the context may require an
+  // `IllegalStateException`.
+  // XXX: The replacement code throws an NPE if `ioException` is `null`.
+  // XXX: Constructor references such as `IllegalStateException::new` are not matched.
+  static final class NewUncheckedIOException {
+    @BeforeTemplate
+    RuntimeException before(IOException ioException) {
+      return Refaster.anyOf(
+          new IllegalStateException(ioException), new RuntimeException(ioException));
+    }
+
+    @AfterTemplate
+    UncheckedIOException after(IOException ioException) {
+      return new UncheckedIOException(ioException);
+    }
+  }
+
+  /**
+   * Prefer {@link UncheckedIOException#UncheckedIOException(String, IOException)} over less
+   * explicit alternatives.
+   *
+   * <p><strong>Warning:</strong> this rewrite changes the exception type: code that catches or
+   * otherwise depends on the original type may behave differently.
+   */
+  // XXX: This rule may introduce a compilation error: the context may require an
+  // `IllegalStateException`.
+  // XXX: The replacement code throws an NPE if `ioException` is `null`.
+  static final class NewUncheckedIOExceptionWithString {
+    @BeforeTemplate
+    RuntimeException before(
+        String message, @NotMatches(IsNullLiteral.class) IOException ioException) {
+      return Refaster.anyOf(
+          new IllegalStateException(message, ioException),
+          new RuntimeException(message, ioException));
+    }
+
+    @AfterTemplate
+    UncheckedIOException after(String message, IOException ioException) {
+      return new UncheckedIOException(message, ioException);
     }
   }
 

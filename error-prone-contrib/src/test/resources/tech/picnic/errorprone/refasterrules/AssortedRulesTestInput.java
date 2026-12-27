@@ -6,6 +6,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Streams;
+import java.io.IOException;
 import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
@@ -55,5 +56,19 @@ final class AssortedRulesTest implements RefasterRuleCollectionTestCase {
     return ImmutableSet.of(
         Streams.stream(Splitter.on(':').split("foo")),
         Splitter.on(',').splitToList(new StringBuilder("bar")).stream());
+  }
+
+  ImmutableSet<RuntimeException> testNewUncheckedIOException() {
+    return ImmutableSet.of(
+        new IllegalStateException(new IOException("foo")),
+        new RuntimeException(new IOException("bar")));
+  }
+
+  ImmutableSet<RuntimeException> testNewUncheckedIOExceptionWithString() {
+    return ImmutableSet.of(
+        new IllegalStateException("foo", null),
+        new IllegalStateException("bar", new IOException("baz")),
+        new RuntimeException("qux", null),
+        new RuntimeException("quux", new IOException("corge")));
   }
 }
