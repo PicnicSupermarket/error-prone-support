@@ -2,12 +2,15 @@ name: Update website
 on:
   pull_request:
   push:
+    # XXX: Drop/replace references to `website` in favour of `master`.
     branches: [master, website]
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
   queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 permissions: {}
+env:
+  MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
 jobs:
   build:
     name: Build website
@@ -15,7 +18,7 @@ jobs:
       contents: read
       pages: read # To configure GitHub pages.
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Install Harden-Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -25,7 +28,7 @@ jobs:
             api.adoptium.net:443
             api.github.com:443
             bestpractices.coreinfrastructure.org:443
-            blog.picnic.nl:443
+            central.sonatype.com:443
             docs.github.com:443
             errorprone.info:443
             github.com:443
@@ -37,17 +40,26 @@ jobs:
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
             rubygems.org:443
-            search.maven.org:443
             securityscorecards.dev:443
             sonarcloud.io:443
-            www.baeldung.com:443
+            www.arcmutate.com:443
             www.bestpractices.dev:443
             www.youtube.com:443
             youtrack.jetbrains.com:443
-      - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          persist-credentials: false
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-Linux-
+      - name: Check out code and set up JDK and Maven
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
+        with:
+          java-version: 25.0.5
+          java-distribution: temurin
+          maven-version: 3.10.3
+          cache-enabled: false
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
@@ -55,19 +67,26 @@ jobs:
           bundler-cache: true
       - name: Configure Github Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Compile project and extract data
+        run: mvn install -DskipTests -Dverification.skip
       - name: Generate documentation
-        run: ./generate-docs.sh
+        run: mvn exec:java@generate-docs -pl documentation-support
       - name: Build website with Jekyll
         working-directory: ./website
         run: bundle exec jekyll build
       - name: Validate HTML output
         working-directory: ./website
-        # XXX: Drop `--disable-external` once we fully adopted the "Refaster
-        # rules" terminology on our website and in the code.
+        # XXX: Baeldung and StackOverflow return HTTP 403 responses when run on
+        # a GitHub Action node. Similarly, the Picnic blog appears to block
+        # connections made by HTMLProofer. Lastly, GitHub blob URLs aren't
+        # validated, as those may reference unmerged files. HTTP 429 responses
+        # are tolerated, as some hosts rate limit the many requests issued.
         run: |
           bundle exec htmlproofer \
-            --disable-external \
+            --ignore-status-codes 429 \
+            --ignore-urls '/^https:\/\/(blog\.picnic\.nl|www\.baeldung\.com|stackoverflow\.com)(\/.*|$)|^https\:\/\/github\.com\/PicnicSupermarket\/error-prone-support\/blob\/master\/.*/' \
             --no-check-external-hash \
+            --swap-url 'https\://error-prone.picnic.tech:' \
             ./_site
       - name: Upload website as artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
