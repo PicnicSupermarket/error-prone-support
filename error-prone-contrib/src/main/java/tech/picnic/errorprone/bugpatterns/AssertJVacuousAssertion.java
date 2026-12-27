@@ -27,7 +27,10 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.util.TreeScanner;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.utils.SourceCode;
 
@@ -99,14 +102,16 @@ public final class AssertJVacuousAssertion extends BugChecker
               allOf(
                   staticMethod()
                       .onDescendantOfAny(
-                          "java.lang.Iterable", "java.util.Map", "java.util.stream.Stream")
+                          Iterable.class.getCanonicalName(),
+                          Map.class.getCanonicalName(),
+                          Stream.class.getCanonicalName())
                       .named("of"),
                   not(argumentCount(0)))),
-          staticMethod().onDescendantOf("java.lang.Enum").named("values"),
+          staticMethod().onDescendantOf(Enum.class.getCanonicalName()).named("values"),
           toType(
               MethodInvocationTree.class,
               allOf(
-                  instanceMethod().onDescendantOf("java.util.List").named("subList"),
+                  instanceMethod().onDescendantOf(List.class.getCanonicalName()).named("subList"),
                   argument(1, CompileTimeConstantExpressionMatcher.instance()))));
   private static final Matcher<ExpressionTree> EXEMPT_SUBJECT =
       anyOf(
