@@ -1,0 +1,170 @@
+package tech.picnic.errorprone.bugpatterns;
+
+import static com.google.errorprone.BugPattern.LinkType.CUSTOM;
+import static com.google.errorprone.BugPattern.SeverityLevel.WARNING;
+import static com.google.errorprone.BugPattern.StandardTags.FRAGILE_CODE;
+import static com.google.errorprone.matchers.Matchers.allOf;
+import static com.google.errorprone.matchers.Matchers.anyOf;
+import static com.google.errorprone.matchers.Matchers.argument;
+import static com.google.errorprone.matchers.Matchers.argumentCount;
+import static com.google.errorprone.matchers.Matchers.instanceMethod;
+import static com.google.errorprone.matchers.Matchers.not;
+import static com.google.errorprone.matchers.Matchers.staticMethod;
+import static com.google.errorprone.matchers.Matchers.toType;
+import static tech.picnic.errorprone.utils.Documentation.BUG_PATTERNS_BASE_URL;
+
+import com.google.auto.service.AutoService;
+import com.google.errorprone.BugPattern;
+import com.google.errorprone.VisitorState;
+import com.google.errorprone.bugpatterns.BugChecker;
+import com.google.errorprone.bugpatterns.BugChecker.MethodInvocationTreeMatcher;
+import com.google.errorprone.fixes.SuggestedFix;
+import com.google.errorprone.matchers.CompileTimeConstantExpressionMatcher;
+import com.google.errorprone.matchers.Description;
+import com.google.errorprone.matchers.Matcher;
+import com.google.errorprone.util.ASTHelpers;
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.source.util.TreeScanner;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+import tech.picnic.errorprone.utils.SourceCode;
+
+/**
+ * A {@link BugChecker} that flags AssertJ assertions that hold for all elements of a collection,
+ * array, map or stream, but that also pass if there are no elements.
+ *
+ * <p>Assertions are not flagged if the subject is evidently non-empty, or if the enclosing method
+ * also asserts this. No fix is suggested for methods with parameters, such as parameterized tests
+ * and shared helper methods, as for some arguments the absence of elements may be legitimate.
+ */
+// XXX: `isSubsetOf` and negative assertions such as `noneMatch` also pass if there are no elements.
+// These are not flagged, because generally that is intentional.
+// XXX: `extracting` may yield a property of a non-enumerable object, in which case assertions about
+// the object itself, such as `hasNoNullFieldsOrProperties`, say nothing about these elements.
+@AutoService(BugChecker.class)
+@BugPattern(
+    summary = "This assertion also passes if there are no elements; assert that there are some",
+    link = BUG_PATTERNS_BASE_URL + "AssertJVacuousAssertion",
+    linkType = CUSTOM,
+    severity = WARNING,
+    tags = FRAGILE_CODE)
+public final class AssertJVacuousAssertion extends BugChecker
+    implements MethodInvocationTreeMatcher {
+  private static final long serialVersionUID = 1L;
+  private static final Matcher<ExpressionTree> VACUOUS_ASSERTION =
+      instanceMethod()
+          .onDescendantOf("org.assertj.core.api.EnumerableAssert")
+          .namedAnyOf(
+              "allMatch",
+              "allSatisfy",
+              "are",
+              "hasOnlyElementsOfType",
+              "hasOnlyElementsOfTypes",
+              "have");
+  private static final Matcher<ExpressionTree> NON_EMPTINESS_ASSERTION =
+      instanceMethod()
+          .anyClass()
+          .withNameMatching(
+              Pattern.compile(
+                  """
+                  any.*|\
+                  (are|have)(AtLeast|Exactly).*|\
+                  contains.*|\
+                  elements?|\
+                  endsWith|\
+                  first|\
+                  has(?!OnlyElements|SizeLess).*|\
+                  isNotEmpty|\
+                  last|\
+                  satisfies.+|\
+                  singleElement|\
+                  startsWith|\
+                  zipSatisfy\
+                  """));
+  private static final Matcher<ExpressionTree> SAME_ELEMENTS_ASSERTION =
+      allOf(
+          instanceMethod().onDescendantOf("org.assertj.core.api.Assert"),
+          not(VACUOUS_ASSERTION),
+          not(
+              instanceMethod()
+                  .anyClass()
+                  .withNameMatching(
+                      Pattern.compile("element|filteredOn.*|first|flat.*|last|singleElement"))));
+  private static final Matcher<ExpressionTree> NON_EMPTY_EXPRESSION =
+      anyOf(
+          toType(
+              MethodInvocationTree.class,
+              allOf(
+                  staticMethod()
+                      .onDescendantOfAny(
+                          "java.lang.Iterable", "java.util.Map", "java.util.stream.Stream")
+                      .named("of"),
+                  not(argumentCount(0)))),
+          staticMethod().onDescendantOf("java.lang.Enum").named("values"),
+          toType(
+              MethodInvocationTree.class,
+              allOf(
+                  instanceMethod().onDescendantOf("java.util.List").named("subList"),
+                  argument(1, CompileTimeConstantExpressionMatcher.instance()))));
+  private static final Matcher<ExpressionTree> EXEMPT_SUBJECT =
+      anyOf(
+          /* Subsequent assertions are covered by the first one, which is flagged if necessary. */
+          VACUOUS_ASSERTION,
+          /* A stricter assumption could cause a test to be silently skipped. */
+          staticMethod()
+              .onClassAny(
+                  "org.assertj.core.api.Assumptions", "org.assertj.core.api.BDDAssumptions"),
+          toType(MethodInvocationTree.class, argument(0, NON_EMPTY_EXPRESSION)));
+
+  /** Instantiates a new {@link AssertJVacuousAssertion} instance. */
+  public AssertJVacuousAssertion() {}
+
+  @Override
+  public Description matchMethodInvocation(MethodInvocationTree tree, VisitorState state) {
+    if (!VACUOUS_ASSERTION.matches(tree, state)) {
+      return Description.NO_MATCH;
+    }
+
+    MethodTree method = state.findEnclosing(MethodTree.class);
+    if (method == null) {
+      return Description.NO_MATCH;
+    }
+
+    return ASTHelpers.streamReceivers(tree)
+        .filter(receiver -> !SAME_ELEMENTS_ASSERTION.matches(receiver, state))
+        .findFirst()
+        .filter(subject -> !EXEMPT_SUBJECT.matches(subject, state))
+        .filter(subject -> !isAssertedNonEmpty(subject, method, state))
+        .map(subject ->
+            describeMatch(
+                tree,
+                method.getParameters().isEmpty()
+                    ? SuggestedFix.postfixWith(ASTHelpers.getReceiver(tree), ".isNotEmpty()")
+                    : SuggestedFix.emptyFix()))
+        .orElse(Description.NO_MATCH);
+  }
+
+  private static boolean isAssertedNonEmpty(
+      ExpressionTree subject, MethodTree method, VisitorState state) {
+    String subjectSource = SourceCode.treeToString(subject, state);
+
+    return Boolean.TRUE.equals(
+        new TreeScanner<Boolean, @Nullable Void>() {
+          @Override
+          public Boolean visitMethodInvocation(MethodInvocationTree tree, @Nullable Void unused) {
+            return (NON_EMPTINESS_ASSERTION.matches(tree, state)
+                    && ASTHelpers.streamReceivers(tree)
+                        .anyMatch(receiver ->
+                            SourceCode.treeToString(receiver, state).equals(subjectSource)))
+                || super.visitMethodInvocation(tree, null);
+          }
+
+          @Override
+          public Boolean reduce(Boolean r1, Boolean r2) {
+            return Boolean.TRUE.equals(r1) || Boolean.TRUE.equals(r2);
+          }
+        }.scan(method, null));
+  }
+}
