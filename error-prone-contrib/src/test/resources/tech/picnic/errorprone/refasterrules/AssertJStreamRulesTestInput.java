@@ -22,10 +22,9 @@ final class AssertJStreamRulesTest implements RefasterRuleCollectionTestCase {
     assertThat(Stream.of(2).findFirst()).isEmpty();
     assertThat(Stream.of(3).toArray()).isEmpty();
     assertThat(Stream.of(4).toArray(Integer[]::new)).isEmpty();
-    assertThat(Stream.of(5).toList()).isEmpty();
-    assertThat(Stream.of(6).collect((Collector<Integer, Object, Iterable<Object>>) null)).isEmpty();
-    assertThat(Stream.of(7).collect(toImmutableSet())).isEmpty();
-    assertThat(Stream.of(8).collect(toImmutableList())).isEmpty();
+    assertThat(Stream.of(5).collect((Collector<Integer, Object, Iterable<Object>>) null)).isEmpty();
+    assertThat(Stream.of(6).collect(toImmutableSet())).isEmpty();
+    assertThat(Stream.of(7).collect(toImmutableList())).isEmpty();
   }
 
   void testAssertThatIsNotEmpty() {
@@ -35,11 +34,10 @@ final class AssertJStreamRulesTest implements RefasterRuleCollectionTestCase {
     assertThat(Stream.of(4).findFirst()).isPresent();
     assertThat(Stream.of(5).toArray()).isNotEmpty();
     assertThat(Stream.of(6).toArray(Integer[]::new)).isNotEmpty();
-    assertThat(Stream.of(7).toList()).isNotEmpty();
-    assertThat(Stream.of(8).collect((Collector<Integer, Object, Iterable<Object>>) null))
+    assertThat(Stream.of(7).collect((Collector<Integer, Object, Iterable<Object>>) null))
         .isNotEmpty();
-    assertThat(Stream.of(9).collect(toImmutableSet())).isNotEmpty();
-    assertThat(Stream.of(10).collect(toImmutableList())).isNotEmpty();
+    assertThat(Stream.of(8).collect(toImmutableSet())).isNotEmpty();
+    assertThat(Stream.of(9).collect(toImmutableList())).isNotEmpty();
   }
 
   AbstractAssert<?, ?> testAssertThatHasSize() {

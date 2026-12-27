@@ -47,26 +47,21 @@ final class AssertJStreamRules {
       assertThat(actual.toArray(function)).isEmpty();
     }
 
-    @BeforeTemplate
-    void before5(Stream<T> actual) {
-      assertThat(actual.toList()).isEmpty();
-    }
-
     // XXX: This template assumes that `collector` doesn't completely discard certain values.
     @BeforeTemplate
-    void before6(Stream<T> actual, Collector<T, ?, ? extends Iterable<S>> collector) {
+    void before5(Stream<T> actual, Collector<T, ?, ? extends Iterable<S>> collector) {
       assertThat(actual.collect(collector)).isEmpty();
     }
 
     // XXX: This template assumes that `collector` doesn't completely discard certain values.
     @BeforeTemplate
-    void before7(Stream<T> actual, Collector<T, ?, ? extends Collection<S>> collector) {
+    void before6(Stream<T> actual, Collector<T, ?, ? extends Collection<S>> collector) {
       assertThat(actual.collect(collector)).isEmpty();
     }
 
     // XXX: This template assumes that `collector` doesn't completely discard certain values.
     @BeforeTemplate
-    void before8(Stream<T> actual, Collector<T, ?, ? extends List<S>> collector) {
+    void before7(Stream<T> actual, Collector<T, ?, ? extends List<S>> collector) {
       assertThat(actual.collect(collector)).isEmpty();
     }
 
@@ -104,26 +99,21 @@ final class AssertJStreamRules {
       assertThat(actual.toArray(function)).isNotEmpty();
     }
 
-    @BeforeTemplate
-    void before6(Stream<T> actual) {
-      assertThat(actual.toList()).isNotEmpty();
-    }
-
     // XXX: This template assumes that `collector` doesn't completely discard certain values.
     @BeforeTemplate
-    void before7(Stream<T> actual, Collector<T, ?, ? extends Iterable<S>> collector) {
+    void before6(Stream<T> actual, Collector<T, ?, ? extends Iterable<S>> collector) {
       assertThat(actual.collect(collector)).isNotEmpty();
     }
 
     // XXX: This template assumes that `collector` doesn't completely discard certain values.
     @BeforeTemplate
-    void before8(Stream<T> actual, Collector<T, ?, ? extends Collection<S>> collector) {
+    void before7(Stream<T> actual, Collector<T, ?, ? extends Collection<S>> collector) {
       assertThat(actual.collect(collector)).isNotEmpty();
     }
 
     // XXX: This template assumes that `collector` doesn't completely discard certain values.
     @BeforeTemplate
-    void before9(Stream<T> actual, Collector<T, ?, ? extends List<S>> collector) {
+    void before8(Stream<T> actual, Collector<T, ?, ? extends List<S>> collector) {
       assertThat(actual.collect(collector)).isNotEmpty();
     }
 

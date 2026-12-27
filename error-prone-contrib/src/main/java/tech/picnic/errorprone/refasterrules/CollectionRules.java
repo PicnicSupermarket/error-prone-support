@@ -368,6 +368,7 @@ final class CollectionRules {
   static final class ArraysAsList<T> {
     // XXX: This expression produces an unmodifiable list, while the alternative doesn't.
     @BeforeTemplate
+    @SuppressWarnings("StreamCollectToImmutableList" /* This is a more specific template. */)
     List<T> before(@NotMatches(IsRefasterAsVarargs.class) T[] array) {
       return Arrays.stream(array).toList();
     }

@@ -25,7 +25,6 @@ final class AssertJStreamRulesTest implements RefasterRuleCollectionTestCase {
     assertThat(Stream.of(5)).isEmpty();
     assertThat(Stream.of(6)).isEmpty();
     assertThat(Stream.of(7)).isEmpty();
-    assertThat(Stream.of(8)).isEmpty();
   }
 
   void testAssertThatIsNotEmpty() {
@@ -38,7 +37,6 @@ final class AssertJStreamRulesTest implements RefasterRuleCollectionTestCase {
     assertThat(Stream.of(7)).isNotEmpty();
     assertThat(Stream.of(8)).isNotEmpty();
     assertThat(Stream.of(9)).isNotEmpty();
-    assertThat(Stream.of(10)).isNotEmpty();
   }
 
   AbstractAssert<?, ?> testAssertThatHasSize() {
