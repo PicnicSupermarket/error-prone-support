@@ -86,13 +86,14 @@ public final class AssertJThrowableAssertion extends BugChecker
     }
 
     SuggestedFix.Builder fix = SuggestedFix.builder();
-    boolean dependsOnExceptionType = false;
+    boolean mayRequireExceptionType = false;
     ExpressionTree current = tree;
     while (current instanceof MethodInvocationTree call && !IS_THROWN_BY.matches(call, state)) {
       if (REPLACEABLE_METHOD.matches(call, state)) {
         fix.merge(SuggestedFixes.renameMethodInvocation(call, getReplacementMethod(call), state));
       } else {
-        dependsOnExceptionType = true;
+        /* This inherited method may accept e.g. a `Consumer` of the specific exception type. */
+        mayRequireExceptionType = true;
       }
       current = ASTHelpers.getReceiver(call);
     }
@@ -109,7 +110,7 @@ public final class AssertJThrowableAssertion extends BugChecker
             "org.assertj.core.api.Assertions.assertThatThrownBy", fix, state);
     String exceptionType = getExceptionType(subject, fix, state);
     String typeAssertion =
-        dependsOnExceptionType
+        mayRequireExceptionType
             ? "asInstanceOf(%s(%s))"
                 .formatted(
                     SuggestedFixes.qualifyStaticImport(
