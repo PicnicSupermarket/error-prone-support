@@ -93,8 +93,8 @@ record IndexedCodeTransformer(
               unindexedTransformerSink);
         }
       }
-      case CompositeCodeTransformer composite -> {
-        for (CodeTransformer delegate : composite.transformers()) {
+      case CompositeCodeTransformer(var transformers) -> {
+        for (CodeTransformer delegate : transformers) {
           collect(delegate, augmenter, ruleSink, unindexedTransformerSink);
         }
       }
