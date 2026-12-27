@@ -37,6 +37,8 @@ import tech.picnic.errorprone.utils.SourceCode;
  */
 // XXX: Also flag assertions for which a description is specified prior to the `isThrownBy`
 // invocation.
+// XXX: The suggested fix drops any comments between the start of the assertion and the argument of
+// `isThrownBy`.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Prefer `assertThatThrownBy(...)` over less idiomatic exception assertions",
