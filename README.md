@@ -193,7 +193,7 @@ rules][refaster-rules].
 This is a [Maven][maven] project, so running `mvn clean install` performs a
 full clean build and installs the library to your local Maven repository. While
 the project targets JDK 21, building it requires JDK 25. If you use
-[SDKMAN!][sdmkan], simply run `sdk env` to configure the current shell.
+[SDKMAN!][sdkman], simply run `sdk env` to configure the current shell.
 
 Once you've made changes, the build may fail due to a warning or error emitted
 by static code analysis. The flags and commands listed below allow you to
@@ -325,7 +325,7 @@ OSS license generously provided by [Arcmutate][arcmutate]. Check them out!
 [maven-central-badge]:
   https://img.shields.io/maven-central/v/tech.picnic.error-prone-support/error-prone-support?color=blue
 [maven-central-search]:
-  https://search.maven.org/artifact/tech.picnic.error-prone-support/error-prone-support
+  https://central.sonatype.com/artifact/tech.picnic.error-prone-support/error-prone-support
 [maven-toolchains]:
   https://maven.apache.org/guides/mini/guide-using-toolchains.html
 [openssf-best-practices-badge]:
