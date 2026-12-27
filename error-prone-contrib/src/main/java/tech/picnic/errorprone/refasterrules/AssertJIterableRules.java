@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.common.collect.Iterables;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Collection;
 import org.assertj.core.api.AbstractBooleanAssert;
@@ -17,6 +18,7 @@ import org.assertj.core.api.IteratorAssert;
 import org.assertj.core.api.ObjectAssert;
 import org.assertj.core.api.ObjectEnumerableAssert;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.IsArray;
 
 /** Refaster rules related to AssertJ assertions over {@link Iterable}s. */
 @OnlineDocumentation
@@ -84,7 +86,7 @@ final class AssertJIterableRules {
   /** Prefer {@link ObjectEnumerableAssert#contains(Object[])} over less explicit alternatives. */
   static final class AssertThatContains<E> {
     @BeforeTemplate
-    AbstractBooleanAssert<?> before(Collection<E> actual, E element) {
+    AbstractBooleanAssert<?> before(Collection<E> actual, @NotMatches(IsArray.class) E element) {
       return assertThat(actual.contains(element)).isTrue();
     }
 
@@ -100,7 +102,7 @@ final class AssertJIterableRules {
    */
   static final class AssertThatDoesNotContain<E> {
     @BeforeTemplate
-    AbstractBooleanAssert<?> before(Collection<E> actual, E element) {
+    AbstractBooleanAssert<?> before(Collection<E> actual, @NotMatches(IsArray.class) E element) {
       return assertThat(actual.contains(element)).isFalse();
     }
 
@@ -135,7 +137,7 @@ final class AssertJIterableRules {
   // case this rule won't match. Look into a more robust approach.
   static final class AssertThatContainsExactly<S, E extends S> {
     @BeforeTemplate
-    ObjectAssert<S> before(Iterable<S> actual, E expected) {
+    ObjectAssert<S> before(Iterable<S> actual, @NotMatches(IsArray.class) E expected) {
       return assertThat(Iterables.getOnlyElement(actual)).isEqualTo(expected);
     }
 

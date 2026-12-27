@@ -9,11 +9,6 @@ import org.assertj.core.api.AbstractIntegerAssert;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class AssertJIterableRulesTest implements RefasterRuleCollectionTestCase {
-  @Override
-  public ImmutableSet<Object> elidedTypesAndStaticImports() {
-    return ImmutableSet.of(Iterables.class);
-  }
-
   void testAssertThatIsEmpty() {
     assertThat(ImmutableSet.of(1).iterator()).isExhausted();
     assertThat(ImmutableSet.of(2).isEmpty()).isTrue();
@@ -30,19 +25,26 @@ final class AssertJIterableRulesTest implements RefasterRuleCollectionTestCase {
         assertThat(Iterables.size(ImmutableSet.of(1))), assertThat(ImmutableSet.of(2).size()));
   }
 
-  AbstractAssert<?, ?> testAssertThatContains() {
-    return assertThat(ImmutableSet.of(1).contains(1)).isTrue();
+  ImmutableSet<AbstractAssert<?, ?>> testAssertThatContains() {
+    return ImmutableSet.of(
+        assertThat(ImmutableSet.<Object>of(1).contains(new Integer[] {2})).isTrue(),
+        assertThat(ImmutableSet.of(3).contains(4)).isTrue());
   }
 
-  AbstractAssert<?, ?> testAssertThatDoesNotContain() {
-    return assertThat(ImmutableSet.of(1).contains(1)).isFalse();
+  ImmutableSet<AbstractAssert<?, ?>> testAssertThatDoesNotContain() {
+    return ImmutableSet.of(
+        assertThat(ImmutableSet.<Object>of(1).contains(new Integer[] {2})).isFalse(),
+        assertThat(ImmutableSet.of(3).contains(4)).isFalse());
   }
 
   AbstractAssert<?, ?> testAssertThatContainsAll() {
     return assertThat(ImmutableSet.of(1).containsAll(ImmutableSet.of(2))).isTrue();
   }
 
-  AbstractAssert<?, ?> testAssertThatContainsExactly() {
-    return assertThat(Iterables.getOnlyElement(ImmutableSet.of(new Object()))).isEqualTo("foo");
+  ImmutableSet<AbstractAssert<?, ?>> testAssertThatContainsExactly() {
+    return ImmutableSet.of(
+        assertThat(Iterables.getOnlyElement(ImmutableSet.of(new Object())))
+            .isEqualTo(new String[] {"foo"}),
+        assertThat(Iterables.getOnlyElement(ImmutableSet.of(new Object()))).isEqualTo("bar"));
   }
 }

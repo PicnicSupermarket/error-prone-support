@@ -39,15 +39,20 @@ final class AssertJRulesTest implements RefasterRuleCollectionTestCase {
     return assertThat(OptionalLong.of(1L)).hasValue(2L);
   }
 
-  ImmutableSet<ObjectEnumerableAssert<?, String>> testObjectEnumerableAssertContains() {
+  ImmutableSet<ObjectEnumerableAssert<?, ?>> testObjectEnumerableAssertContains() {
     return ImmutableSet.of(
-        assertThat(ImmutableList.of("foo")).contains("bar"),
+        assertThat(ImmutableList.<Object>of("foo")).containsAnyOf(new String[] {"bar"}),
         assertThat(ImmutableList.of("baz")).contains("qux"),
-        assertThat(ImmutableList.of("quux")).contains("corge"));
+        assertThat(ImmutableList.<Object>of("quux")).containsSequence(new String[] {"corge"}),
+        assertThat(ImmutableList.of("grault")).contains("garply"),
+        assertThat(ImmutableList.<Object>of("waldo")).containsSubsequence(new String[] {"fred"}),
+        assertThat(ImmutableList.of("plugh")).contains("xyzzy"));
   }
 
-  ObjectEnumerableAssert<?, String> testObjectEnumerableAssertDoesNotContain() {
-    return assertThat(ImmutableList.of("foo")).doesNotContain("bar");
+  ImmutableSet<ObjectEnumerableAssert<?, ?>> testObjectEnumerableAssertDoesNotContain() {
+    return ImmutableSet.of(
+        assertThat(ImmutableList.<Object>of("foo")).doesNotContainSequence(new String[] {"bar"}),
+        assertThat(ImmutableList.of("baz")).doesNotContain("qux"));
   }
 
   ImmutableSet<ObjectEnumerableAssert<?, String>> testObjectEnumerableAssertContainsExactly() {
@@ -56,8 +61,10 @@ final class AssertJRulesTest implements RefasterRuleCollectionTestCase {
         assertThat(ImmutableList.of("baz")).containsExactly("qux"));
   }
 
-  ObjectEnumerableAssert<?, String> testAssertThatContainsExactlySet() {
-    return assertThat(ImmutableSet.of("foo")).containsExactly("bar");
+  ImmutableSet<ObjectEnumerableAssert<?, ?>> testAssertThatContainsExactlySet() {
+    return ImmutableSet.of(
+        assertThat(ImmutableSet.<Object>of("foo")).containsOnly(new String[] {"bar"}),
+        assertThat(ImmutableSet.of("baz")).containsExactly("qux"));
   }
 
   ListAssert<String> testAssertThatContainsExactlyElementsOfList() {
@@ -241,10 +248,12 @@ final class AssertJRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testAssertThatAccepts() {
-    assertThat(((Predicate<String>) String::isEmpty)).accepts("foo");
+    assertThat(((Predicate<Object>) "foo"::equals).test(new String[] {"bar"})).isTrue();
+    assertThat(((Predicate<String>) String::isEmpty)).accepts("baz");
   }
 
   void testAssertThatRejects() {
-    assertThat(((Predicate<String>) String::isEmpty)).rejects("foo");
+    assertThat(((Predicate<Object>) "foo"::equals).test(new String[] {"bar"})).isFalse();
+    assertThat(((Predicate<String>) String::isEmpty)).rejects("baz");
   }
 }

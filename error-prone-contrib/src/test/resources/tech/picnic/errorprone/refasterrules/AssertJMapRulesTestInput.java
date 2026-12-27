@@ -105,18 +105,26 @@ final class AssertJMapRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<AbstractAssert<?, ?>> testAssertThatContainsKey() {
     return ImmutableSet.of(
-        assertThat(ImmutableMap.of(1, 2).containsKey(3)).isTrue(),
-        assertThat(ImmutableMap.of(4, 5).keySet()).contains(6));
+        assertThat(ImmutableMap.<Object, Integer>of(1, 2).containsKey(new Integer[] {3})).isTrue(),
+        assertThat(ImmutableMap.of(4, 5).containsKey(6)).isTrue(),
+        assertThat(ImmutableMap.<Object, Integer>of(7, 8).keySet()).contains(new Integer[] {9}),
+        assertThat(ImmutableMap.of(10, 11).keySet()).contains(12));
   }
 
   ImmutableSet<AbstractAssert<?, ?>> testAssertThatDoesNotContainKey() {
     return ImmutableSet.of(
-        assertThat(ImmutableMap.of(1, 2).containsKey(3)).isFalse(),
-        assertThat(ImmutableMap.of(4, 5).keySet()).doesNotContain(6));
+        assertThat(ImmutableMap.<Object, Integer>of(1, 2).containsKey(new Integer[] {3})).isFalse(),
+        assertThat(ImmutableMap.of(4, 5).containsKey(6)).isFalse(),
+        assertThat(ImmutableMap.<Object, Integer>of(7, 8).keySet())
+            .doesNotContain(new Integer[] {9}),
+        assertThat(ImmutableMap.of(10, 11).keySet()).doesNotContain(12));
   }
 
-  AbstractAssert<?, ?> testAssertThatContainsOnlyKeysObject() {
-    return assertThat(ImmutableMap.of(1, 2).keySet()).containsExactly(3);
+  ImmutableSet<AbstractAssert<?, ?>> testAssertThatContainsOnlyKeysObject() {
+    return ImmutableSet.of(
+        assertThat(ImmutableMap.<Object, Integer>of(1, 2).keySet())
+            .containsExactly(new Integer[] {3}),
+        assertThat(ImmutableMap.of(4, 5).keySet()).containsExactly(6));
   }
 
   AbstractAssert<?, ?> testAssertThatContainsOnlyKeysIterable() {
@@ -125,14 +133,21 @@ final class AssertJMapRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<AbstractAssert<?, ?>> testAssertThatContainsValue() {
     return ImmutableSet.of(
-        assertThat(ImmutableMap.of(1, 2).containsValue(3)).isTrue(),
-        assertThat(ImmutableMap.of(4, 5).values()).contains(6));
+        assertThat(ImmutableMap.<Integer, Object>of(1, 2).containsValue(new Integer[] {3}))
+            .isTrue(),
+        assertThat(ImmutableMap.of(4, 5).containsValue(6)).isTrue(),
+        assertThat(ImmutableMap.<Integer, Object>of(7, 8).values()).contains(new Integer[] {9}),
+        assertThat(ImmutableMap.of(10, 11).values()).contains(12));
   }
 
   ImmutableSet<AbstractAssert<?, ?>> testAssertThatDoesNotContainValue() {
     return ImmutableSet.of(
-        assertThat(ImmutableMap.of(1, 2).containsValue(3)).isFalse(),
-        assertThat(ImmutableMap.of(4, 5).values()).doesNotContain(6));
+        assertThat(ImmutableMap.<Integer, Object>of(1, 2).containsValue(new Integer[] {3}))
+            .isFalse(),
+        assertThat(ImmutableMap.of(4, 5).containsValue(6)).isFalse(),
+        assertThat(ImmutableMap.<Integer, Object>of(7, 8).values())
+            .doesNotContain(new Integer[] {9}),
+        assertThat(ImmutableMap.of(10, 11).values()).doesNotContain(12));
   }
 
   AbstractObjectAssert<?, ?> testAssertThatMapContainsEntry() {

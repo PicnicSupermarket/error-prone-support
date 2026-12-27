@@ -8,6 +8,7 @@ import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import com.google.errorprone.refaster.annotation.Matches;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Collection;
 import java.util.Map;
@@ -17,6 +18,7 @@ import org.assertj.core.api.AbstractMapAssert;
 import org.assertj.core.api.MapAssert;
 import org.assertj.core.api.ObjectAssert;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.IsArray;
 import tech.picnic.errorprone.refaster.matchers.IsEmpty;
 
 /** Refaster rules related to AssertJ assertions over {@link Map}s. */
@@ -170,7 +172,7 @@ final class AssertJMapRules {
   /** Prefer {@code assertThat(map).containsKey(Object)} over more contrived alternatives. */
   static final class AssertThatContainsKey<K, V> {
     @BeforeTemplate
-    AbstractAssert<?, ?> before(Map<K, V> actual, K key) {
+    AbstractAssert<?, ?> before(Map<K, V> actual, @NotMatches(IsArray.class) K key) {
       return Refaster.anyOf(
           assertThat(actual.containsKey(key)).isTrue(), assertThat(actual.keySet()).contains(key));
     }
@@ -185,7 +187,7 @@ final class AssertJMapRules {
   /** Prefer {@code assertThat(map).doesNotContainKey(Object)} over more contrived alternatives. */
   static final class AssertThatDoesNotContainKey<K, V> {
     @BeforeTemplate
-    AbstractAssert<?, ?> before(Map<K, V> actual, K key) {
+    AbstractAssert<?, ?> before(Map<K, V> actual, @NotMatches(IsArray.class) K key) {
       return Refaster.anyOf(
           assertThat(actual.containsKey(key)).isFalse(),
           assertThat(actual.keySet()).doesNotContain(key));
@@ -202,7 +204,7 @@ final class AssertJMapRules {
   static final class AssertThatContainsOnlyKeysObject<K, V> {
     @BeforeTemplate
     AbstractCollectionAssert<?, Collection<? extends K>, K, ObjectAssert<K>> before(
-        Map<K, V> actual, K key) {
+        Map<K, V> actual, @NotMatches(IsArray.class) K key) {
       return assertThat(actual.keySet()).containsExactly(key);
     }
 
@@ -232,7 +234,7 @@ final class AssertJMapRules {
   static final class AssertThatContainsValue<K, V> {
     @BeforeTemplate
     AbstractAssert<? extends AbstractAssert<?, ?>, ? extends Object> before(
-        Map<K, V> actual, V value) {
+        Map<K, V> actual, @NotMatches(IsArray.class) V value) {
       return Refaster.anyOf(
           assertThat(actual.containsValue(value)).isTrue(),
           assertThat(actual.values()).contains(value));
@@ -250,7 +252,7 @@ final class AssertJMapRules {
    */
   static final class AssertThatDoesNotContainValue<K, V> {
     @BeforeTemplate
-    AbstractAssert<?, ?> before(Map<K, V> actual, V value) {
+    AbstractAssert<?, ?> before(Map<K, V> actual, @NotMatches(IsArray.class) V value) {
       return Refaster.anyOf(
           assertThat(actual.containsValue(value)).isFalse(),
           assertThat(actual.values()).doesNotContain(value));

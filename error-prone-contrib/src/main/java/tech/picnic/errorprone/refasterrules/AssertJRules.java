@@ -158,7 +158,7 @@ final class AssertJRules {
     @BeforeTemplate
     @SuppressWarnings("unchecked" /* Safe generic array type creation. */)
     ObjectEnumerableAssert<?, S> before(
-        ObjectEnumerableAssert<?, S> objectEnumerableAssert, T element) {
+        ObjectEnumerableAssert<?, S> objectEnumerableAssert, @NotMatches(IsArray.class) T element) {
       return Refaster.anyOf(
           objectEnumerableAssert.containsAnyOf(element),
           objectEnumerableAssert.containsSequence(element),
@@ -181,7 +181,7 @@ final class AssertJRules {
     @BeforeTemplate
     @SuppressWarnings("unchecked" /* Safe generic array type creation. */)
     ObjectEnumerableAssert<?, S> before(
-        ObjectEnumerableAssert<?, S> objectEnumerableAssert, T element) {
+        ObjectEnumerableAssert<?, S> objectEnumerableAssert, @NotMatches(IsArray.class) T element) {
       return objectEnumerableAssert.doesNotContainSequence(element);
     }
 
@@ -217,7 +217,7 @@ final class AssertJRules {
   static final class AssertThatContainsExactlySet<S, T extends S> {
     @BeforeTemplate
     AbstractCollectionAssert<?, Collection<? extends S>, S, ObjectAssert<S>> before(
-        Set<S> actual, T element) {
+        Set<S> actual, @NotMatches(IsArray.class) T element) {
       return assertThat(actual).containsOnly(element);
     }
 
@@ -1029,7 +1029,7 @@ final class AssertJRules {
   /** Prefer {@code assertThat(predicate).accepts(object)} over less explicit alternatives. */
   static final class AssertThatAccepts<T> {
     @BeforeTemplate
-    void before(Predicate<T> actual, T object) {
+    void before(Predicate<T> actual, @NotMatches(IsArray.class) T object) {
       assertThat(actual.test(object)).isTrue();
     }
 
@@ -1043,7 +1043,7 @@ final class AssertJRules {
   /** Prefer {@code assertThat(predicate).rejects(object)} over less explicit alternatives. */
   static final class AssertThatRejects<T> {
     @BeforeTemplate
-    void before(Predicate<T> actual, T object) {
+    void before(Predicate<T> actual, @NotMatches(IsArray.class) T object) {
       assertThat(actual.test(object)).isFalse();
     }
 
