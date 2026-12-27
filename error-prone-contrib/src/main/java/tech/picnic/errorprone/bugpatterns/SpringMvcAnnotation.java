@@ -21,9 +21,11 @@ import com.google.errorprone.fixes.SuggestedFixes;
 import com.google.errorprone.matchers.Description;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.AssignmentTree;
+import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.NewArrayTree;
 import java.util.Optional;
 import tech.picnic.errorprone.utils.AnnotationAttributeMatcher;
@@ -62,6 +64,11 @@ public final class SpringMvcAnnotation extends BugChecker implements AnnotationT
 
   @Override
   public Description matchAnnotation(AnnotationTree tree, VisitorState state) {
+    if (state.findEnclosing(ClassTree.class, MethodTree.class) instanceof ClassTree) {
+      /* The suggested annotations are applicable only to methods. */
+      return Description.NO_MATCH;
+    }
+
     // XXX: We could remove the `@RequestMapping` import if not other usages remain.
     return ARGUMENT_SELECTOR
         .extractMatchingArguments(tree)
