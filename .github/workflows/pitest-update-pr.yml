@@ -62,7 +62,8 @@ jobs:
         # The artifact is produced by untrusted code from the pull request, so
         # the pull request and commit to update are instead derived from the
         # triggering workflow run. If that pull request has since been updated
-        # or closed, then the results are discarded.
+        # or closed, or if multiple pull requests match, then the results are
+        # discarded.
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -72,11 +73,11 @@ jobs:
               ...context.repo,
               head: `${run.head_repository.owner.login}:${run.head_branch}`,
             });
-            const pr = prs.find(({ head }) => head.sha === run.head_sha);
-            if (pr) {
+            const matches = prs.filter(({ head }) => head.sha === run.head_sha);
+            if (matches.length === 1) {
               fs.writeFileSync(
                 '${{ runner.temp }}/target/pit-reports-ci/github-pr.json',
-                JSON.stringify({ pull_request: pr }),
+                JSON.stringify({ pull_request: matches[0] }),
               );
               core.setOutput('found', true);
             }
