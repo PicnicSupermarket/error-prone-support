@@ -73,7 +73,9 @@ jobs:
               ...context.repo,
               head: `${run.head_repository.owner.login}:${run.head_branch}`,
             });
-            const matches = prs.filter(({ head }) => head.sha === run.head_sha);
+            const matches = prs.filter(
+              ({ head }) => head.sha === run.head_sha,
+            );
             if (matches.length === 1) {
               fs.writeFileSync(
                 '${{ runner.temp }}/target/pit-reports-ci/github-pr.json',
@@ -88,4 +90,8 @@ jobs:
         working-directory: ${{ runner.temp }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -f "${GITHUB_WORKSPACE}" -DrepoToken="${GITHUB_TOKEN}" -DdeleteOldSummaries pitest-github:updatePR
+        run: |
+          mvn \
+            -f "${GITHUB_WORKSPACE}" \
+            -DrepoToken="${GITHUB_TOKEN}" \
+            -DdeleteOldSummaries pitest-github:updatePR

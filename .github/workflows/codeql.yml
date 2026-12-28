@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [ actions, java, javascript, ruby]
+        language: [actions, java, javascript, ruby]
     permissions:
       contents: read
       security-events: write # To upload the analysis results to the code scanning dashboard.
