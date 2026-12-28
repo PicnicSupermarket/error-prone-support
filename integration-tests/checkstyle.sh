@@ -12,8 +12,10 @@ shared_error_prone_flags='-XepExcludedPaths:(\Q${project.basedir}${file.separato
 patch_error_prone_flags=''
 validation_error_prone_flags=''
 # Validation skips various tests because they validate that Javadoc has certain
-# closing tags that are removed by Google Java Format.
-validation_build_flags='-Dtest=!AllChecksTest#allCheckstyleModulesHaveXdocDocumentation,!XdocsCategoryIndexTest#allChecksListedInCategoryIndexAndDescriptionMatches,!XdocsJavaDocsTest#allCheckSectionJavaDocs,!XdocsMobileWrapperTest#allCheckSectionMobileWrapper,!XdocsPagesTest#allCheckSections,!XdocsPagesTest#allModulesPageInSyncWithModuleSummaries,!XdocsPagesTest#allSubSections,!XdocsPagesTest#allXmlExamples'
+# closing tags that are removed by Google Java Format. Other skipped tests
+# expect an `IllegalStateException` where the patched code throws an
+# `UncheckedIOException`.
+validation_build_flags='-Dtest=!AllChecksTest#allCheckstyleModulesHaveXdocDocumentation,!XdocsCategoryIndexTest#allChecksListedInCategoryIndexAndDescriptionMatches,!XdocsJavaDocsTest#allCheckSectionJavaDocs,!XdocsMobileWrapperTest#allCheckSectionMobileWrapper,!XdocsPagesTest#allCheckSections,!XdocsPagesTest#allModulesPageInSyncWithModuleSummaries,!XdocsPagesTest#allSubSections,!XdocsPagesTest#allXmlExamples,!CheckerTest#destroyCheckerWithWrongCacheFileNameLength,!CommonUtilTest#closeWithException,!SuppressWithNearbyTextFilterTest#throwsIllegalStateExceptionWhenFileNotFound,!SuppressWithPlainTextCommentFilterTest#acceptThrowsIllegalStateExceptionAsFileNotFound'
 
 "$(dirname "${0}")/run-integration-test.sh" \
   "${test_name}" \

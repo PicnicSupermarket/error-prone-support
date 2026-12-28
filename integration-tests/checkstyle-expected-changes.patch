@@ -1,3 +1,22 @@
+--- a/src/it/java/com/google/checkstyle/test/base/AbstractGoogleModuleTestSupport.java
++++ b/src/it/java/com/google/checkstyle/test/base/AbstractGoogleModuleTestSupport.java
+@@ -26,6 +26,7 @@ import com.puppycrawl.tools.checkstyle.api.Configuration;
+ import com.puppycrawl.tools.checkstyle.internal.utils.CheckUtil;
+ import com.puppycrawl.tools.checkstyle.utils.ModuleReflectionUtil;
+ import java.io.IOException;
++import java.io.UncheckedIOException;
+ import java.util.Properties;
+ import java.util.Set;
+ import org.checkstyle.base.AbstractItModuleTestSupport;
+@@ -50,7 +51,7 @@ public abstract class AbstractGoogleModuleTestSupport extends AbstractItModuleTe
+     try {
+       CHECKSTYLE_MODULES = CheckUtil.getCheckstyleModules();
+     } catch (IOException exc) {
+-      throw new IllegalStateException(exc);
++      throw new UncheckedIOException(exc);
+     }
+   }
+ 
 --- a/src/it/java/com/google/checkstyle/test/base/AbstractIndentationTestSupport.java
 +++ b/src/it/java/com/google/checkstyle/test/base/AbstractIndentationTestSupport.java
 @@ -19,6 +19,8 @@
@@ -2751,6 +2770,25 @@
      verifyWithWholeConfig(getPath("InputJavadocTypeOnRecord2.java"));
    }
  }
+--- a/src/it/java/com/sun/checkstyle/test/base/AbstractSunModuleTestSupport.java
++++ b/src/it/java/com/sun/checkstyle/test/base/AbstractSunModuleTestSupport.java
+@@ -26,6 +26,7 @@ import com.puppycrawl.tools.checkstyle.api.Configuration;
+ import com.puppycrawl.tools.checkstyle.internal.utils.CheckUtil;
+ import com.puppycrawl.tools.checkstyle.utils.ModuleReflectionUtil;
+ import java.io.IOException;
++import java.io.UncheckedIOException;
+ import java.util.Set;
+ import org.checkstyle.base.AbstractItModuleTestSupport;
+ 
+@@ -48,7 +49,7 @@ public abstract class AbstractSunModuleTestSupport extends AbstractItModuleTestS
+     try {
+       CHECKSTYLE_MODULES = CheckUtil.getCheckstyleModules();
+     } catch (IOException exc) {
+-      throw new IllegalStateException(exc);
++      throw new UncheckedIOException(exc);
+     }
+   }
+ 
 --- a/src/it/java/com/sun/checkstyle/test/chapter5comments/rule52documentationcomments/InvalidJavadocPositionTest.java
 +++ b/src/it/java/com/sun/checkstyle/test/chapter5comments/rule52documentationcomments/InvalidJavadocPositionTest.java
 @@ -24,7 +24,7 @@ import com.puppycrawl.tools.checkstyle.checks.javadoc.InvalidJavadocPositionChec
@@ -12700,7 +12738,15 @@
  import com.puppycrawl.tools.checkstyle.api.AuditEvent;
  import com.puppycrawl.tools.checkstyle.api.AuditListener;
  import com.puppycrawl.tools.checkstyle.api.BeforeExecutionFileFilter;
-@@ -50,7 +52,6 @@ import java.util.Locale;
+@@ -41,6 +43,7 @@ import java.io.File;
+ import java.io.IOException;
+ import java.io.PrintWriter;
+ import java.io.StringWriter;
++import java.io.UncheckedIOException;
+ import java.io.UnsupportedEncodingException;
+ import java.nio.charset.Charset;
+ import java.nio.charset.StandardCharsets;
+@@ -50,7 +53,6 @@ import java.util.Locale;
  import java.util.Set;
  import java.util.SortedSet;
  import java.util.TreeSet;
@@ -12708,7 +12754,16 @@
  import java.util.stream.Stream;
  import org.apache.commons.logging.Log;
  import org.apache.commons.logging.LogFactory;
-@@ -244,7 +245,7 @@ public class Checker extends AbstractAutomaticBean implements MessageDispatcher,
+@@ -177,7 +179,7 @@ public class Checker extends AbstractAutomaticBean implements MessageDispatcher,
+       try {
+         cacheFile.persist();
+       } catch (IOException exc) {
+-        throw new IllegalStateException(getLocalizedMessage("Checker.cacheFilesException"), exc);
++        throw new UncheckedIOException(getLocalizedMessage("Checker.cacheFilesException"), exc);
+       }
+     }
+   }
+@@ -244,7 +246,7 @@ public class Checker extends AbstractAutomaticBean implements MessageDispatcher,
              resource -> {
                return ((ExternalResourceHolder) resource).getExternalResourceLocations().stream();
              })
@@ -16508,9 +16563,45 @@
    }
  
    /**
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/filters/SuppressWithNearbyTextFilter.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/filters/SuppressWithNearbyTextFilter.java
+@@ -27,6 +27,7 @@ import com.puppycrawl.tools.checkstyle.api.FileText;
+ import com.puppycrawl.tools.checkstyle.api.Filter;
+ import com.puppycrawl.tools.checkstyle.utils.CommonUtil;
+ import java.io.IOException;
++import java.io.UncheckedIOException;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -192,7 +193,7 @@ public class SuppressWithNearbyTextFilter extends AbstractAutomaticBean implemen
+       try {
+         result = new FileText(path.toFile(), StandardCharsets.UTF_8.name());
+       } catch (IOException exc) {
+-        throw new IllegalStateException("Cannot read source file: " + fileName, exc);
++        throw new UncheckedIOException("Cannot read source file: " + fileName, exc);
+       }
+     }
+ 
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/filters/SuppressWithPlainTextCommentFilter.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/filters/SuppressWithPlainTextCommentFilter.java
-@@ -348,7 +348,7 @@ public class SuppressWithPlainTextCommentFilter extends AbstractAutomaticBean im
+@@ -28,6 +28,7 @@ import com.puppycrawl.tools.checkstyle.api.Filter;
+ import com.puppycrawl.tools.checkstyle.utils.CommonUtil;
+ import java.io.File;
+ import java.io.IOException;
++import java.io.UncheckedIOException;
+ import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
+ import java.util.Collection;
+@@ -193,7 +194,7 @@ public class SuppressWithPlainTextCommentFilter extends AbstractAutomaticBean im
+       try {
+         result = new FileText(file, StandardCharsets.UTF_8.name());
+       } catch (IOException exc) {
+-        throw new IllegalStateException("Cannot read source file: " + fileName, exc);
++        throw new UncheckedIOException("Cannot read source file: " + fileName, exc);
+       }
+     }
+ 
+@@ -348,7 +349,7 @@ public class SuppressWithPlainTextCommentFilter extends AbstractAutomaticBean im
        }
        final Suppression suppression = (Suppression) other;
        return Objects.equals(lineNo, suppression.lineNo)
@@ -17112,7 +17203,15 @@
    /**
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/utils/CommonUtil.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/utils/CommonUtil.java
-@@ -31,7 +31,6 @@ import java.net.URISyntaxException;
+@@ -23,6 +23,7 @@ import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
+ import java.io.Closeable;
+ import java.io.File;
+ import java.io.IOException;
++import java.io.UncheckedIOException;
+ import java.lang.reflect.Constructor;
+ import java.lang.reflect.InvocationTargetException;
+ import java.net.MalformedURLException;
+@@ -31,7 +32,6 @@ import java.net.URISyntaxException;
  import java.net.URL;
  import java.nio.file.Path;
  import java.util.BitSet;
@@ -17120,7 +17219,16 @@
  import java.util.regex.Matcher;
  import java.util.regex.Pattern;
  import java.util.regex.PatternSyntaxException;
-@@ -521,7 +520,7 @@ public final class CommonUtil {
+@@ -290,7 +290,7 @@ public final class CommonUtil {
+       try {
+         closeable.close();
+       } catch (IOException exc) {
+-        throw new IllegalStateException("Cannot close the stream", exc);
++        throw new UncheckedIOException("Cannot close the stream", exc);
+       }
+     }
+   }
+@@ -521,7 +521,7 @@ public final class CommonUtil {
     * @return true if the arg is blank.
     */
    public static boolean isBlank(String value) {
@@ -61447,15 +61555,18 @@
      // test validity of messages from modules
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/AllTestsTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/AllTestsTest.java
-@@ -21,6 +21,7 @@ package com.puppycrawl.tools.checkstyle.internal;
+@@ -21,8 +21,10 @@ package com.puppycrawl.tools.checkstyle.internal;
  
  import static com.google.common.truth.Truth.assertWithMessage;
  
 +import com.google.common.collect.ImmutableList;
  import java.io.File;
  import java.io.IOException;
++import java.io.UncheckedIOException;
  import java.nio.file.Files;
-@@ -41,10 +42,10 @@ import org.junit.jupiter.api.Test;
+ import java.nio.file.Path;
+ import java.util.ArrayList;
+@@ -41,10 +43,10 @@ import org.junit.jupiter.api.Test;
   * @noinspectionreason ClassIndependentOfModule - architecture of test modules requires this
   *     structure
   */
@@ -61468,7 +61579,7 @@
      final Map<String, List<String>> allTests = new HashMap<>();
  
      walkVisible(
-@@ -68,7 +69,7 @@ public class AllTestsTest {
+@@ -68,7 +70,7 @@ public class AllTestsTest {
    }
  
    @Test
@@ -61477,7 +61588,7 @@
      final Map<String, List<String>> allTests = new HashMap<>();
  
      walkVisible(
-@@ -80,7 +81,7 @@ public class AllTestsTest {
+@@ -80,7 +82,7 @@ public class AllTestsTest {
      assertWithMessage("found tests").that(allTests.keySet()).isNotEmpty();
  
      final List<String> excludedTests =
@@ -61486,6 +61597,42 @@
  
      walkVisible(
          Path.of("src/test/java"),
+@@ -121,7 +123,7 @@ public class AllTestsTest {
+                 .replace("CheckTest.java", "")
+                 .replace("Test.java", "");
+       } catch (IOException exc) {
+-        throw new IllegalStateException(exc);
++        throw new UncheckedIOException(exc);
+       }
+ 
+       // override for 'AbstractCheck' naming
+@@ -144,7 +146,7 @@ public class AllTestsTest {
+       try {
+         path = getSimplePath(file.getCanonicalPath());
+       } catch (IOException exc) {
+-        throw new IllegalStateException(exc);
++        throw new UncheckedIOException(exc);
+       }
+ 
+       final int slash = path.lastIndexOf(File.separatorChar);
+@@ -162,7 +164,7 @@ public class AllTestsTest {
+       try {
+         path = getSimplePath(file.getCanonicalPath());
+       } catch (IOException exc) {
+-        throw new IllegalStateException(exc);
++        throw new UncheckedIOException(exc);
+       }
+ 
+       // until https://github.com/checkstyle/checkstyle/issues/5105
+@@ -248,7 +250,7 @@ public class AllTestsTest {
+         try {
+           path = getSimplePath(file.getCanonicalPath());
+         } catch (IOException exc) {
+-          throw new IllegalStateException(exc);
++          throw new UncheckedIOException(exc);
+         }
+ 
+         if (!path.contains(File.separatorChar + "grammar" + File.separatorChar)
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/ArchUnitSuperClassTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/ArchUnitSuperClassTest.java
 @@ -41,7 +41,7 @@ import java.util.Optional;
@@ -62614,7 +62761,7 @@
          sink.close();
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/utils/XdocUtil.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/utils/XdocUtil.java
-@@ -19,6 +19,10 @@
+@@ -19,7 +19,12 @@
  
  package com.puppycrawl.tools.checkstyle.internal.utils;
  
@@ -62623,9 +62770,11 @@
 +
 +import com.google.common.collect.ImmutableList;
  import java.io.IOException;
++import java.io.UncheckedIOException;
  import java.nio.file.Files;
  import java.nio.file.Path;
-@@ -29,7 +33,6 @@ import java.util.Map;
+ import java.util.HashMap;
+@@ -29,7 +34,6 @@ import java.util.Map;
  import java.util.Set;
  import java.util.regex.Matcher;
  import java.util.regex.Pattern;
@@ -62633,7 +62782,7 @@
  import java.util.stream.Stream;
  import javax.xml.parsers.DocumentBuilder;
  import javax.xml.parsers.DocumentBuilderFactory;
-@@ -68,7 +71,7 @@ public final class XdocUtil {
+@@ -68,7 +72,7 @@ public final class XdocUtil {
                return attr.isRegularFile()
                    && (path.toString().endsWith(".xml") || path.toString().endsWith(".xml.vm"));
              })) {
@@ -62642,7 +62791,7 @@
      }
    }
  
-@@ -89,7 +92,7 @@ public final class XdocUtil {
+@@ -89,7 +93,7 @@ public final class XdocUtil {
              (path, attr) -> {
                return attr.isRegularFile() && path.toString().endsWith(".xml.template");
              })) {
@@ -62651,7 +62800,7 @@
      }
    }
  
-@@ -186,7 +189,7 @@ public final class XdocUtil {
+@@ -186,7 +190,7 @@ public final class XdocUtil {
    public static Map<String, Set<String>> extractUsedPropertiesFromXdocsExamples()
        throws IOException {
      final List<Path> roots =
@@ -62660,7 +62809,7 @@
              Path.of("src/xdocs-examples/resources/com/puppycrawl/tools/checkstyle/checks"),
              Path.of(
                  "src/xdocs-examples/resources-noncompilable/"
-@@ -211,8 +214,7 @@ public final class XdocUtil {
+@@ -211,8 +215,7 @@ public final class XdocUtil {
        Path file, Map<String, Set<String>> checkToProperties) {
      try {
        final String content = Files.readString(file);
@@ -62670,6 +62819,15 @@
  
        if (xmlBlockMatcher.find()) {
          final Map.Entry<String, Set<String>> entry = parseConfigBlock(xmlBlockMatcher.group(1));
+@@ -224,7 +227,7 @@ public final class XdocUtil {
+         }
+       }
+     } catch (IOException ioe) {
+-      throw new IllegalStateException("Error reading file: " + file, ioe);
++      throw new UncheckedIOException("Error reading file: " + file, ioe);
+     }
+   }
+ 
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/meta/MetadataGeneratorUtilTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/meta/MetadataGeneratorUtilTest.java
 @@ -20,14 +20,15 @@
