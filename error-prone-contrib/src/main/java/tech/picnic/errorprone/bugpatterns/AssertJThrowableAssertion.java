@@ -104,7 +104,7 @@ public final class AssertJThrowableAssertion extends BugChecker
     if (!(current instanceof MethodInvocationTree isThrownBy)
         || !(ASTHelpers.getReceiver(isThrownBy) instanceof MethodInvocationTree subject)
         || !ASSERTIONS_METHOD.matches(subject, state)
-        || ASTHelpers.getType(subject).isRaw()) {
+        || requireNonNull(ASTHelpers.getType(subject), "Missing type").isRaw()) {
       return Description.NO_MATCH;
     }
 
@@ -142,7 +142,9 @@ public final class AssertJThrowableAssertion extends BugChecker
       return SourceCode.treeToString(Iterables.getOnlyElement(subject.getArguments()), state);
     }
 
-    Type type = Iterables.getOnlyElement(ASTHelpers.getType(subject).getTypeArguments());
+    Type type =
+        Iterables.getOnlyElement(
+            requireNonNull(ASTHelpers.getType(subject), "Missing type").getTypeArguments());
     return SuggestedFixes.qualifyType(state, fix, type) + ".class";
   }
 }
