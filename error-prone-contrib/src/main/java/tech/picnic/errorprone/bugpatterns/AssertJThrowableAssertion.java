@@ -39,6 +39,9 @@ import tech.picnic.errorprone.utils.SourceCode;
 // invocation.
 // XXX: The suggested fix drops any comments between the start of the assertion and the argument of
 // `isThrownBy`.
+// XXX: Some chains are skipped though they could be rewritten: those of which the value is used
+// through a trailing `.actual()` invocation (using `asInstanceOf(throwable(..))` would retain the
+// type), and those with a raw `Class` argument that don't require `throwable(..)`.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Prefer `assertThatThrownBy(...)` over less idiomatic exception assertions",
