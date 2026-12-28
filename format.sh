@@ -66,12 +66,12 @@ function list_files() {
 
   git ls-files -s -z -- "${@}" \
     | while IFS=$'\t' read -r -d '' metadata file; do
-      # Skip symbolic links (which on Windows may be checked out as regular
-      # files), deleted files and conflicted files.
-      if [[ "${metadata}" == 100*' 0' && -f "${file}" && "${file}" == ${file_mask} ]]; then
-        printf '%s\0' "${file}"
-      fi
-    done
+        # Skip symbolic links (which on Windows may be checked out as regular
+        # files), deleted files and conflicted files.
+        if [[ "${metadata}" == 100*' 0' && -f "${file}" && "${file}" == ${file_mask} ]]; then
+          printf '%s\0' "${file}"
+        fi
+      done
 }
 
 # Tells whether there are any files to format that match the given patterns.
@@ -97,8 +97,8 @@ CUSTOM_PATTERNS=(
 # formatted.
 unsupported_files="$(
   list_files "${CUSTOM_PATTERNS[@]/#/:!:}" \
-    ':!:*.json' ':!:*.svg' ':!:*.webmanifest' \
-    ':!:*.ico' ':!:*.patch' ':!:*.png' ':!:*.txt' \
+      ':!:*.json' ':!:*.svg' ':!:*.webmanifest' \
+      ':!:*.ico' ':!:*.patch' ':!:*.png' ':!:*.txt' \
     | tr '\0' '\n'
 )"
 if [ -n "${unsupported_files}" ]; then
@@ -108,7 +108,10 @@ if [ -n "${unsupported_files}" ]; then
 fi
 
 if has_files '*.java' '*pom.xml' && is_available 'Java and POM files' mvn --version; then
-  mvn --quiet -T1C fmt:format sortpom:sort
+  # The `fmt-maven-plugin` bypasses Maven's logger, and so ignores `--quiet`.
+  # Discard its output, but not any errors logged by Maven.
+  # XXX: Drop this workaround once the plugin uses Maven's logger.
+  mvn --quiet -T1C -Dorg.slf4j.simpleLogger.logFile=System.err fmt:format sortpom:sort > /dev/null
 fi
 
 if is_available 'comments and most non-Java files' npm install --loglevel=error; then

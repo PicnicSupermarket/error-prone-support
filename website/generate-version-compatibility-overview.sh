@@ -14,9 +14,9 @@ output_file="$(dirname "${0}")/_data/compatibility.yml"
 
 ep_versions="$(
   git ls-remote \
-    --exit-code --refs --sort='-v:refname' \
-    https://github.com/google/error-prone.git \
-    'v*.*' \
+      --exit-code --refs --sort='-v:refname' \
+      https://github.com/google/error-prone.git \
+      'v*.*' \
     | grep -oP '(?<=/v)[^/]+$'
 )"
 
@@ -48,10 +48,10 @@ for eps_version in ${eps_versions}; do
   mvn clean compile -Dverification.skip -DskipTests
   checks="$(
     find \
-      -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
-      -not -path "*/error-prone-experimental/*" \
-      -not -path "*/error-prone-guidelines/*" \
-      -print0 \
+        -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
+        -not -path "*/error-prone-experimental/*" \
+        -not -path "*/error-prone-guidelines/*" \
+        -print0 \
       | xargs -0 grep -hoP '[^.]+$' \
       | grep -v '^MethodReferenceUsage$' \
       | paste -s -d ',' -
@@ -88,12 +88,12 @@ for eps_version in ${eps_versions}; do
 
     echo "Testing Error Prone Support ${eps_version} with Error Prone ${ep_version}..."
     mvn clean test \
-      -Perror-prone \
-      -Derror-prone.patch-checks="${checks}" \
-      -Ppatch \
-      -Pself-check \
-      -Dverification.skip \
-      -Dversion.error-prone="${ep_version}" \
+        -Perror-prone \
+        -Derror-prone.patch-checks="${checks}" \
+        -Ppatch \
+        -Pself-check \
+        -Dverification.skip \
+        -Dversion.error-prone="${ep_version}" \
       && echo "SUCCESS: { \"eps_version\": \"${eps_version}\", \"ep_version\": \"${ep_version}\" }" || true
     # Undo any changes applied by the checks.
     git checkout -- '*.java'

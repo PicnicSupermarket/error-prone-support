@@ -27,7 +27,7 @@
 const { readFile, rename, rm, stat, writeFile } = require('node:fs/promises');
 const { extname } = require('node:path');
 const prettier = require('prettier');
-const { parse, print } = require('sh-syntax');
+const { BinCmdOperator, parse, print, walk } = require('sh-syntax');
 const { isMap, LineCounter, parseDocument } = require('yaml');
 
 const FRONT_MATTER_PATTERN = /^---\n(.*?)\n---\n/gs;
@@ -56,15 +56,48 @@ async function replaceAll(text, pattern, replacer) {
   return text.replaceAll(pattern, () => replacements.shift());
 }
 
-// Formats the given shell script. Unlike shfmt, additionally indents any
-// arguments that follow an operator, so as to not align them with the command.
+// Formats the given shell script. Unlike shfmt, indents a multi-line chain's
+// lines relative to the command they belong to, rather than aligning them with
+// the chain's operators.
 async function formatShell(code) {
   const formatted = await print(code);
-  const indented = formatted.replaceAll(
-    /^( *)(?:\||&&|\|\|) .*\\\n(?:\1  .*\\\n)*\1  /gm,
-    (lines) => lines.replaceAll(/\\\n/g, '$&  '),
-  );
-  // Guard against changes to e.g. multi-line strings.
+  const lines = formatted.split('\n');
+  // Nesting the code indents all lines, except those of strings and heredocs.
+  // Any leading blank lines are dropped, such that the line numbers match.
+  // Error recovery closes the block, as the code may end with an open heredoc.
+  const block = await print(`{ :\n${code.trimStart()}`, { recoverErrors: 1 });
+  const nested = block.split('\n').slice(2);
+
+  const result = [...lines];
+  const indent = (start, end, size) => {
+    for (let i = start; i < end; i++) {
+      result[i] = (lines[i] === nested[i] ? '' : ' '.repeat(size)) + result[i];
+    }
+  };
+
+  walk(await parse(formatted), (node, _, property) => {
+    // Process each chain once, from its last to its first operator.
+    if (node.cmd?.type === 'BinaryCmd' && property !== 'x') {
+      // The syntax tree references bytes, rather than characters.
+      const bytes = Buffer.from(formatted).subarray(0, node.end);
+      const lastLine = bytes.toString().split('\n').length;
+      let end = lastLine;
+      for (let { cmd } = node; cmd?.type === 'BinaryCmd'; { cmd } = cmd.x) {
+        const { line, column } = cmd.opPos;
+        if (lines[line - 1].search(/\S/) === column) {
+          indent(line, end, cmd.op === BinCmdOperator.Pipe ? 2 : 3);
+          end = line - 1;
+        }
+      }
+      // Do not indent the body of a compound command.
+      const start = node.position.line;
+      if (end < lastLine && lines[start - 1].endsWith('\\')) {
+        indent(start, end, 2);
+      }
+    }
+  });
+
+  const indented = result.join('\n');
   return (await print(indented)) === formatted ? indented : formatted;
 }
 

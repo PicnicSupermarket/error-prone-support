@@ -127,20 +127,20 @@ format_goal="com.spotify.fmt:fmt-maven-plugin:${FMT_MAVEN_PLUGIN_VERSION}:format
 
 error_prone_patch_flags="${shared_error_prone_flags} -XepPatchLocation:IN_PLACE -XepPatchChecks:$(
   find "${error_prone_support_root}" \
-    -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
-    -not -path "*/error-prone-experimental/*" \
-    -not -path "*/error-prone-guidelines/*" \
-    -print0 \
+      -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
+      -not -path "*/error-prone-experimental/*" \
+      -not -path "*/error-prone-guidelines/*" \
+      -print0 \
     | xargs -0 "${grep_command}" -hoP '[^.]+$' \
     | paste -s -d ',' -
 ) ${patch_error_prone_flags}"
 
 error_prone_validation_flags="${shared_error_prone_flags} -XepDisableAllChecks $(
   find "${error_prone_support_root}" \
-    -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
-    -not -path "*/error-prone-experimental/*" \
-    -not -path "*/error-prone-guidelines/*" \
-    -print0 \
+      -path "*/META-INF/services/com.google.errorprone.bugpatterns.BugChecker" \
+      -not -path "*/error-prone-experimental/*" \
+      -not -path "*/error-prone-guidelines/*" \
+      -print0 \
     | xargs -0 "${grep_command}" -hoP '[^.]+$' \
     | "${sed_command}" -r 's,(.*),-Xep:\1:WARN,' \
     | paste -s -d ' ' -
@@ -166,10 +166,10 @@ else
   # created, so if necessary we manually create it.
   git -C "${project_root}" checkout --force "${revision}" 2> /dev/null \
     || (
-      git -C "${project_root}" fetch --depth 1 "${repository}" "${revision}" \
-        && git -C "${project_root}" checkout --force FETCH_HEAD \
-        && (git -C "${project_root}" tag "${revision}" || true)
-    )
+         git -C "${project_root}" fetch --depth 1 "${repository}" "${revision}" \
+           && git -C "${project_root}" checkout --force FETCH_HEAD \
+           && (git -C "${project_root}" tag "${revision}" || true)
+       )
 fi
 
 pushd "${project_root}"
@@ -216,9 +216,9 @@ function apply_patch() {
   (
     set -x \
       && mvn ${shared_build_flags} \
-          clean package "${format_goal}" \
-          -Derror-prone.configuration-args="${error_prone_patch_flags}" \
-          -DskipTests
+           clean package "${format_goal}" \
+           -Derror-prone.configuration-args="${error_prone_patch_flags}" \
+           -DskipTests
   )
 
   if ! git diff --exit-code; then
@@ -282,9 +282,9 @@ if [ "${phase}" != 'patch' ]; then
   (
     set -x \
       && mvn ${shared_build_flags} \
-          clean package \
-          -Derror-prone.configuration-args="${error_prone_validation_flags}" \
-          ${validation_build_flags}
+           clean package \
+           -Derror-prone.configuration-args="${error_prone_validation_flags}" \
+           ${validation_build_flags}
   ) | tee "${validation_build_log}" || failure=1
 
   # Collect the warnings reported by Error Prone Support checks.

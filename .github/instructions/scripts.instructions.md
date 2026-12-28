@@ -231,12 +231,12 @@ Place each command of a multi-line pipe chain on its own line:
 
 ```sh
 find "${INSTRUCTIONS_DIR}" \
-  -name '*.instructions.md' \
-  -not -name 'review.instructions.md' \
+    -name '*.instructions.md' \
+    -not -name 'review.instructions.md' \
   | sort \
   | while read -r src; do
-    process "${src}"
-  done
+      process "${src}"
+    done
 ```
 
 ### Heredocs
