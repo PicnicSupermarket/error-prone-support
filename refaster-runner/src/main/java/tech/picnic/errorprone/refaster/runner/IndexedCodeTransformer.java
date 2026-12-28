@@ -77,13 +77,7 @@ record IndexedCodeTransformer(
     return ImmutableClassToInstanceMap.of();
   }
 
-  /**
-   * Unwraps any composite {@link CodeTransformer}s, such that the rules inside can be indexed.
-   *
-   * <p>The index matches these rules directly, thus bypassing {@link
-   * AnnotatedCompositeCodeTransformer#apply}. The associated {@link Description} augmentation is
-   * therefore tracked separately.
-   */
+  /** Unwraps any composite {@link CodeTransformer}s, such that the rules inside can be indexed. */
   private static void collect(
       CodeTransformer transformer,
       UnaryOperator<Description> augmenter,
@@ -91,15 +85,13 @@ record IndexedCodeTransformer(
       BiConsumer<UnaryOperator<Description>, CodeTransformer> unindexedTransformerSink) {
     switch (transformer) {
       case RefasterRule<?, ?> rule -> ruleSink.accept(new RuleEntry<>(augmenter, rule));
-      case AnnotatedCompositeCodeTransformer composite -> {
-        for (CodeTransformer delegate : composite.transformers()) {
-          collect(
-              delegate,
-              description -> augmenter.apply(composite.augmentDescription(description, delegate)),
-              ruleSink,
-              unindexedTransformerSink);
-        }
-      }
+      case AnnotatedCompositeCodeTransformer composite ->
+          composite.forEachTransformer((delegate, delegateAugmenter) ->
+              collect(
+                  delegate,
+                  description -> augmenter.apply(delegateAugmenter.apply(description)),
+                  ruleSink,
+                  unindexedTransformerSink));
       case CompositeCodeTransformer(ImmutableList<CodeTransformer> transformers) -> {
         for (CodeTransformer delegate : transformers) {
           collect(delegate, augmenter, ruleSink, unindexedTransformerSink);

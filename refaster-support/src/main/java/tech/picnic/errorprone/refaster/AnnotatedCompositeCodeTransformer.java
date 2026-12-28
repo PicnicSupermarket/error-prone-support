@@ -20,7 +20,9 @@ import java.io.Serializable;
 import java.lang.annotation.Annotation;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
 import tech.picnic.errorprone.refaster.annotation.Severity;
 
@@ -46,25 +48,24 @@ public record AnnotatedCompositeCodeTransformer(
 
   @Override
   public void apply(TreePath path, Context context, DescriptionListener listener) {
-    for (CodeTransformer transformer : transformers()) {
-      transformer.apply(
-          path,
-          context,
-          description -> listener.onDescribed(augmentDescription(description, transformer)));
-    }
+    forEachTransformer((transformer, augmenter) ->
+        transformer.apply(
+            path, context, description -> listener.onDescribed(augmenter.apply(description))));
   }
 
   /**
-   * Augments the given {@link Description} of a match reported by the given delegate.
+   * Passes each wrapped {@link CodeTransformer} to the given consumer, together with the function
+   * that augments the {@link Description}s of its matches.
    *
-   * @param description The {@link Description} to augment.
-   * @param delegate The wrapped {@link CodeTransformer} that reported the match.
-   * @return A non-{@code null} {@link Description}.
-   * @throws IllegalStateException If the matching rule is not located in this {@link
-   *     CodeTransformer}'s package.
+   * @param consumer The operation to perform for each wrapped {@link CodeTransformer}.
    */
+  public void forEachTransformer(BiConsumer<CodeTransformer, UnaryOperator<Description>> consumer) {
+    transformers.forEach(transformer ->
+        consumer.accept(transformer, description -> augmentDescription(description, transformer)));
+  }
+
   @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
-  public Description augmentDescription(Description description, CodeTransformer delegate) {
+  private Description augmentDescription(Description description, CodeTransformer delegate) {
     String shortCheckName = getShortCheckName(description.checkName);
     return Description.builder(
             description.position,
