@@ -15,13 +15,30 @@ maintainability, consistency, and avoidance of common pitfalls.
 - **License**: MIT
 - **Docs**: https://error-prone.picnic.tech
 
-See the [task-specific instructions](#task-specific-instructions) below and the
+See the [task-specific instructions][task-specific-instructions] below and the
 files in `.github/instructions/` for detailed conventions.
 [CONTRIBUTING.md][contributing] provides additional context for human
 contributors (bug reporting, PR process, module overview).
 
-This project demands the highest quality bar. Favour correctness and precision
-over speed. Do not cut corners, skip edge cases, or settle for "good enough".
+This project's quality bar is as high as it gets, far above that of nearly all
+other open source projects: what would pass review elsewhere is often not good
+enough here. This holds both for what the code does and for how it is written,
+and as much for tests as for the code under test:
+
+- **Behaviour.** Checks and rules rewrite other people's code, so a rewrite
+  that fails to compile, or that changes behaviour without saying so, is a
+  defect even if only one obscure case triggers it. Find the edge cases, cover
+  each with a test, and document any remaining limitation with an `XXX`
+  comment. Favour correctness and precision over speed.
+- **Code.** Code that works is only a first draft. Consistency and cleanliness
+  are taken much further than is usual: solve the same problem the same way
+  everywhere, down to naming, the order of members and test cases, and the
+  phrasing of documentation. Follow the closest precedent; if you can improve
+  on it, improve every instance, in a separate commit. Brevity and clarity
+  matter greatly: every line, abstraction and word has to earn its place, yet
+  nothing salient may be missing.
+
+Existing code that falls short of this is not a precedent.
 
 ## Build commands
 
@@ -58,7 +75,9 @@ mvn fmt:format
 mvn test -pl error-prone-contrib -Dtest=DirectReturnTest -Dverification.skip
 ```
 
-Replace the module (`-pl`) and test class (`-Dtest=`) as needed.
+Replace the module (`-pl`) and test class (`-Dtest=`) as needed. Other modules
+are resolved from `~/.m2` instead of the working tree. If you changed any of
+those, add `-am -Dsurefire.failIfNoSpecifiedTests=false`.
 
 ### Key Maven flags
 
@@ -70,8 +89,22 @@ Replace the module (`-pl`) and test class (`-Dtest=`) as needed.
 
 Implementation tasks must adhere to the following procedure:
 
-1.  Create a solid plan before attempting implementation.
-    * Tip: use `/using-superpowers` (Claude Code) or similar.
+1.  Read the [task-specific instructions][task-specific-instructions] for the
+    files you will change.
+    * Before adding a check or Refaster rule, search Error Prone's checks, this
+      repository's code, and its issues and pull requests (including closed
+      ones) for the same idea. If Error Prone already covers it, or an earlier
+      attempt was rejected, ask the user before implementing it.
+    * Look for generalizations too: an existing rule or check that could be
+      extended to cover the case, or a broader one that would subsume both the
+      new idea and existing code.
+    * For any non-trivial design choice that this repository's conventions do
+      not settle, weigh the alternatives. Look up how other well-maintained
+      open source projects solve the problem, and consult primary sources
+      (documentation, source code, issue trackers) for best practices and
+      pitfalls. Judge each option on its merits, not its popularity. If none is
+      clearly best, present the trade-offs to the user, with links, before
+      implementing one.
 2.  Implement the desired changes and associated tests. When creating
     new files that must ultimately be committed, stage them immediately
     using `git add <file>`.
@@ -93,7 +126,7 @@ Implementation tasks must adhere to the following procedure:
 8.  Run a quick build using `mvn clean install -DskipTests
     -Dverification.skip`.
 9.  Run `./run-branch-mutation-tests.sh` to determine mutation test coverage
-    using Pitest (PIT) and try to resolve any surviving mutants listed in
+    using Pitest (PIT) and resolve all surviving mutants listed in
     `<module>/target/pit-reports/mutations.csv`. See
     [`.github/instructions/testing.instructions.md`][testing] for guidance on
     interpreting results and documenting unkillable mutants.
@@ -109,6 +142,8 @@ Implementation tasks must adhere to the following procedure:
     efficient by attempting to resolve multiple warnings and errors in one go.
 14. If applicable, commit changes once more.
 
+Do not push, or open a pull request, unless asked.
+
 ## Improving this repository for agents
 
 After completing a task, mention improvements only if you hit significant
@@ -119,7 +154,8 @@ concrete friction during it, such as:
 - A setup or tooling gap that cost you noticeable time.
 
 Keep it to a short note at the end of your reply: what slowed you down, and
-where the fix belongs (e.g., `AGENTS.md`, an instruction file or a skill).
+where the fix belongs (preferably an automated check; otherwise `AGENTS.md`, an
+instruction file or a skill).
 
 Rules:
 
@@ -224,4 +260,5 @@ label, milestone, reviewer, and description conventions.
 [skill-write-github-actions-workflow]: .agents/skills/write-github-actions-workflow/SKILL.md
 [skill-write-java-code]: .agents/skills/write-java-code/SKILL.md
 [skill-write-shell-script]: .agents/skills/write-shell-script/SKILL.md
+[task-specific-instructions]: #task-specific-instructions
 [testing]: .github/instructions/testing.instructions.md

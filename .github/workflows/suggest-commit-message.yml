@@ -250,7 +250,7 @@ jobs:
 
             Workflow-specific notes:
             - End the summary line with " (#${prNumber})".
-            ${upgradeLibrary ? `- This is an upgrade PR for ${upgradeLibrary} (${upgradeFromVersion} -> ${upgradeToVersion}). Prefer a minimal body, often just the \`See:\` section. Use recent upgrade commits and fetched release tags as the source of truth for URLs. Do not invent missing milestone or RC tags or swap in migration guides for established release notes pages.` : ''}
+            ${upgradeLibrary ? `- This is an upgrade PR for ${upgradeLibrary} (${upgradeFromVersion} -> ${upgradeToVersion}). Prefer a minimal body, often just the release notes URLs. Use recent upgrade commits and fetched release tags as the source of truth for URLs. Do not invent missing milestone or RC tags or swap in migration guides for established release notes pages.` : ''}
             </rules-and-examples>
 
             <commands>
