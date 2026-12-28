@@ -132,10 +132,70 @@ See [`.github/instructions/java-style.instructions.md`][java-style] for
 detailed code style conventions and a list of key utilities from the
 `error-prone-utils` module.
 
+## 📦 Releasing
+
+Maintainers release the tip of `master` as follows:
+
+1. Check that the build of that commit succeeded.
+2. Start the [`release.yml`][release-workflow] workflow. The version must
+   directly follow that of the latest tag:
+   ```sh
+   gh workflow run release.yml -f version=1.2.3
+   ```
+3. Have another maintainer approve the run. They should check the version (in
+   the run's name), who started it, and that the run's commit is the intended
+   one. A wrong run is rejected; until then no new one can start.
+4. Once done, close the release's milestone, and make sure that the next one
+   exists.
+
+The workflow publishes the release to Maven Central, and only then creates the
+tag and GitHub release. No commit is made: the version is passed to Maven using
+`-Drevision`. Builds without that option have version `HEAD-SNAPSHOT`, while
+the snapshots deployed for `master` are named after the next minor release.
+
+### If a release fails
+
+A published version cannot be changed or removed; if it is broken, release a
+new one. Where the run failed determines what to do:
+
+- **Before the step "Validate and publish bundle" requested publication:**
+  nothing was released. Drop the deployment in the [Central
+  Portal][central-portal], if there is one; do not publish it there. Then
+  re-run the failed jobs, or merge a fix and start a new run.
+- **After publication was requested:** check the deployment in the Central
+  Portal. If publication failed, drop it and start a new run. If it is
+  published, or becomes so, create the tag and GitHub release yourself:
+  ```sh
+  gh release create v1.2.3 --target {commit} --generate-notes
+  ```
+- **In the job "Create tag and GitHub release":** re-run it. If GitHub refuses
+  to create the tag, which may happen if workflow files on `master` changed in
+  the meantime, use the command above; this may require
+  `gh auth refresh -s workflow`.
+
+### Release credentials
+
+The signing key and Maven Central token are secrets of the `maven-release`
+[environment][environment-settings]; repository administrators can replace
+them. Both expire:
+
+- **Token:** [generate a new one][central-token] using the Central account that
+  has access to the `tech.picnic` namespace, and update `MAVEN_CENTRAL_USER`
+  and `MAVEN_CENTRAL_PASS`.
+- **Signing key:** extend its expiry date, or create a new one. Publish the
+  public key to `keyserver.ubuntu.com`, and update `MAVEN_GPG_KEY`. The private
+  key and revocation certificate are backed up in the team's password manager.
+
+The token used to deploy snapshots is stored in the `maven-deploy` environment.
+
 [bug-checkers]: .github/instructions/bug-checkers.instructions.md
 [bug-report-form]: .github/ISSUE_TEMPLATE/bug_report.yml
+[central-portal]: https://central.sonatype.com/publishing/deployments
+[central-token]: https://central.sonatype.com/usertoken
 [documentation-java]:
   https://github.com/PicnicSupermarket/error-prone-support/blob/master/error-prone-utils/src/main/java/tech/picnic/errorprone/utils/Documentation.java
+[environment-settings]:
+  https://github.com/PicnicSupermarket/error-prone-support/settings/environments
 [error-prone-criteria]: https://errorprone.info/docs/criteria
 [error-prone-support-developing]:
   https://github.com/PicnicSupermarket/error-prone-support/tree/master#-developing-error-prone-support
@@ -155,4 +215,5 @@ detailed code style conventions and a list of key utilities from the
 [refaster-rules]: .github/instructions/refaster-rules.instructions.md
 [refaster-rules-test]:
   https://github.com/PicnicSupermarket/error-prone-support/blob/master/error-prone-contrib/src/test/java/tech/picnic/errorprone/refasterrules/RefasterRulesTest.java
+[release-workflow]: .github/workflows/release.yml
 [testing]: .github/instructions/testing.instructions.md

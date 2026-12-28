@@ -4,7 +4,7 @@
 
     <groupId>tech.picnic.error-prone-support</groupId>
     <artifactId>error-prone-support</artifactId>
-    <version>0.32.1-SNAPSHOT</version>
+    <version>${revision}</version>
     <packaging>pom</packaging>
 
     <name>Picnic :: Error Prone Support</name>
@@ -52,7 +52,7 @@
 
     <scm child.scm.developerConnection.inherit.append.path="false" child.scm.url.inherit.append.path="false">
         <developerConnection>scm:git:git@github.com:PicnicSupermarket/error-prone-support.git</developerConnection>
-        <tag>HEAD</tag>
+        <tag>v${revision}</tag>
         <url>https://github.com/PicnicSupermarket/error-prone-support</url>
     </scm>
     <issueManagement>
@@ -125,9 +125,9 @@
         specified. Used by the `patch` and `self-check` profiles. -->
         <error-prone.patch-args />
         <error-prone.self-check-args />
-        <!-- The build timestamp is derived from the most recent commit
-        timestamp in support of reproducible builds. -->
-        <project.build.outputTimestamp>2026-12-17T22:28:22Z</project.build.outputTimestamp>
+        <!-- In support of reproducible builds, the build timestamp is that of
+        the commit being built. -->
+        <project.build.outputTimestamp>${git.commit.time}</project.build.outputTimestamp>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Glob pattern identifying Refaster rule definition files. These
         Java classes don't contain "regular" code, and thus require special
@@ -138,6 +138,9 @@
         <!-- XXX: Ideally we skip recipe generation for such rules instead, so
         that warning suppression isn't necessary. -->
         <refaster-rules.suppress-openrewrite-warnings>true</refaster-rules.suppress-openrewrite-warnings>
+        <!-- The project version. The GitHub Actions workflows that deploy
+        releases and snapshots override this value. -->
+        <revision>HEAD-SNAPSHOT</revision>
         <!-- SonarCloud analysis settings. Refaster rules are excluded from
         coverage computation, because they are tested using a custom method
         that does not cause code coverage to be registered. -->
@@ -1401,17 +1404,6 @@
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-release-plugin</artifactId>
-                    <version>3.3.1</version>
-                    <configuration>
-                        <autoVersionSubmodules>true</autoVersionSubmodules>
-                        <preparationProfiles>release</preparationProfiles>
-                        <releaseProfiles>release</releaseProfiles>
-                        <tagNameFormat>v@{project.version}</tagNameFormat>
-                    </configuration>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-resources-plugin</artifactId>
                     <version>3.5.0</version>
                     <configuration>
@@ -1497,6 +1489,25 @@
                                 </replacements>
                                 <value>${project.artifactId}</value>
                             </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>flatten-maven-plugin</artifactId>
+                    <version>1.10.2</version>
+                    <configuration>
+                        <!-- Only resolve CI-friendly version placeholders; the
+                        POMs are otherwise published as-is. -->
+                        <flattenMode>resolveCiFriendliesOnly</flattenMode>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>resolve-project-version</id>
+                            <goals>
+                                <goal>flatten</goal>
+                            </goals>
+                            <phase>process-resources</phase>
                         </execution>
                     </executions>
                 </plugin>
@@ -1817,6 +1828,10 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
             </plugin>
         </plugins>
     </build>
@@ -2338,7 +2353,9 @@
         </profile>
         <profile>
             <!-- Signs build artifacts if a GPG key is configured. This is
-            required when deploying a release, and optional otherwise. -->
+            required only when Maven itself deploys a release; the
+            `release.yml` GitHub Actions workflow signs the artifacts
+            separately. -->
             <id>sign</id>
             <activation>
                 <property>

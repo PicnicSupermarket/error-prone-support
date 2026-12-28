@@ -1,0 +1,216 @@
+# Releases the tip of the default branch to Maven Central and GitHub. See the
+# "Releasing" section of `CONTRIBUTING.md`.
+#
+# No commit is created: the release version is passed to the build using
+# `-Drevision`, and the tag refers to the released commit itself. The tag is
+# created only once Maven Central has published the release. The
+# `maven-release` environment accepts only runs for the default branch, so its
+# secrets are available only to reviewed workflow code.
+name: Publish release
+run-name: Release ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release, e.g. `1.2.3`
+        required: true
+concurrency:
+  group: ${{ github.workflow }}
+permissions: {}
+cache-mode: none
+env:
+  MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
+  VERSION: ${{ inputs.version }}
+jobs:
+  # This job executes third-party plugins. It thus has no access to secrets. It
+  # also does not use the cache, so that other workflow runs cannot influence
+  # the released artifacts.
+  build:
+    name: Build release
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.adoptium.net:443
+            github.com:443
+            hosted-compute-watchdog-prod-*.githubapp.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            repo.maven.apache.org:443
+            results-receiver.actions.githubusercontent.com:443
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Releases cannot be removed, so a mistyped version must not get through.
+      # A bot is rejected, as a workflow can be used to start this one on
+      # behalf of a user who then approves their own release.
+      - name: Check request
+        shell: bash
+        run: |
+          if [[ "${GITHUB_ACTOR}" == *'[bot]' ]]; then
+            echo "::error::Releases cannot be started by bots."
+            exit 1
+          fi
+          latest="$(
+            git ls-remote --tags --refs --sort=v:refname origin 'v*' \
+              | sed -n 's|.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$|\1|p' \
+              | tail -n 1
+          )"
+          IFS=. read -r major minor patch <<< "${latest:?}"
+          case "${VERSION}" in
+            "${major}.${minor}.$((patch + 1))" | "${major}.$((minor + 1)).0" | "$((major + 1)).0.0") ;;
+            *)
+              echo "::error::Version ${VERSION} does not directly follow ${latest}."
+              exit 1
+              ;;
+          esac
+      - name: Set up JDK and Maven
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
+        with:
+          checkout-enabled: false
+          java-version: 25.0.5
+          java-distribution: temurin
+          maven-version: 3.10.3
+          cache-enabled: false
+      - name: Build bundle
+        run: mvn deploy -Prelease -DskipUpload -Drevision="${VERSION}"
+      # If `flatten-maven-plugin` does not run at the right moment, then
+      # nothing fails, and the POMs contain the literal `${revision}`.
+      - name: Check POMs
+        shell: bash
+        run: |
+          poms="$(unzip -p target/central-publishing/central-bundle.zip '*.pom')"
+          if grep -F "\${revision}" <<< "${poms}"; then
+            echo "::error::The POMs contain unresolved versions."
+            exit 1
+          fi
+      - name: Upload bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-bundle
+          path: target/central-publishing/central-bundle.zip
+          if-no-files-found: error
+  # This job has access to the signing key and Maven Central credentials. It
+  # thus deliberately executes neither project code nor Maven.
+  publish:
+    name: Sign and publish to Maven Central
+    needs: build
+    permissions: {}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 100
+    environment: maven-release
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            central.sonatype.com:443
+            hosted-compute-watchdog-prod-*.githubapp.com:443
+            results-receiver.actions.githubusercontent.com:443
+      - name: Download bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          # The build controls the artifact's content, so it must not be
+          # extracted among the files created below.
+          path: unsigned
+      # Only files that belong to this release are extracted, and symbolic
+      # links are not followed. This way a compromised build can neither
+      # release other artifacts, nor smuggle the signing key into the bundle.
+      - name: Sign bundle
+        shell: bash
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+        run: |
+          gpg --batch --import <<< "${GPG_PRIVATE_KEY}"
+          unzip -q unsigned/central-bundle.zip "tech/picnic/error-prone-support/*/${VERSION}/*" -d bundle
+          cd bundle
+          find . -type f '(' -name '*.jar' -o -name '*.pom' ')' -print0 \
+            | xargs -0 -n 1 gpg --batch --armor --detach-sign
+          zip -q -r --symlinks ../signed-bundle.zip .
+      # Maven Central releases are immutable. So we first have Maven Central
+      # validate the bundle, and only then publish it. See
+      # https://central.sonatype.org/publish/publish-portal-api/.
+      - name: Validate and publish bundle
+        shell: bash
+        env:
+          MAVEN_CENTRAL_PASS: ${{ secrets.MAVEN_CENTRAL_PASS }}
+          MAVEN_CENTRAL_USER: ${{ secrets.MAVEN_CENTRAL_USER }}
+        run: |
+          token="$(printf '%s:%s' "${MAVEN_CENTRAL_USER}" "${MAVEN_CENTRAL_PASS}" | base64 --wrap=0)"
+          function call_central() {
+            curl --fail-with-body --silent --show-error --request POST \
+              --header @<(echo "Authorization: Bearer ${token}") "${@:2}" \
+              "https://central.sonatype.com/api/v1/publisher/${1}"
+          }
+          # Waits until the deployment reaches the given state, for at most the
+          # given number of minutes. Failed status requests are retried.
+          function await_state() {
+            local deadline=$((SECONDS + 60 * ${2})) status state
+            while [ "${SECONDS}" -lt "${deadline}" ]; do
+              sleep 10
+              status="$(call_central "status?id=${deployment_id}" || true)"
+              state="$(jq --raw-output .deploymentState <<< "${status}" || true)"
+              echo "Deployment ${deployment_id}: ${state}"
+              case "${state}" in
+                "${1}")
+                  return
+                  ;;
+                FAILED)
+                  jq .errors <<< "${status}"
+                  exit 1
+                  ;;
+              esac
+            done
+            return 1
+          }
+
+          # In case of an error, the response is not an ID, but explains it.
+          deployment_id="$(call_central "upload?name=v${VERSION}&publishingType=USER_MANAGED" --form bundle=@signed-bundle.zip)" \
+            || {
+                 echo "${deployment_id}"
+                 exit 1
+               }
+          await_state VALIDATED 20
+
+          call_central "deployment/${deployment_id}"
+          if ! await_state PUBLISHED 60; then
+            echo "::error::Maven Central did not confirm the publication of deployment ${deployment_id}. See CONTRIBUTING.md."
+            exit 1
+          fi
+  # Publication cannot be undone, so the tag and GitHub release are created
+  # only afterwards. In case of a failure this job can be re-run on its own.
+  release:
+    name: Create tag and GitHub release
+    needs: publish
+    permissions:
+      contents: write # To create the tag and GitHub release.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+      - name: Create tag and release
+        shell: bash
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The tag may exist if this job is re-run, in which case it must
+          # refer to the released commit.
+          if ! gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/v${VERSION}" -f sha="${GITHUB_SHA}"; then
+            [ "$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}" --jq .object.sha)" = "${GITHUB_SHA}" ]
+          fi
+          gh release create "v${VERSION}" --generate-notes --verify-tag
