@@ -8,6 +8,7 @@ import static com.google.common.collect.ImmutableTable.toImmutableTable;
 import static com.google.errorprone.BugPattern.SeverityLevel.SUGGESTION;
 import static java.util.Objects.requireNonNull;
 import static java.util.Objects.requireNonNullElseGet;
+import static java.util.regex.Pattern.MULTILINE;
 import static java.util.stream.Collectors.joining;
 
 import com.github.difflib.DiffUtils;
@@ -62,7 +63,7 @@ public record JekyllCollectionGenerator() {
       FileSystems.getDefault().getPathMatcher("glob:*/target/docs/*.json");
   private static final int EXTRACTED_DATA_FILE_DEPTH = 4;
   private static final Pattern MULTI_LINE_LINK_DEFINITION =
-      Pattern.compile("^(\\[.*]:)\\n *", Pattern.MULTILINE);
+      Pattern.compile("^(\\[.*]:)\\n *", MULTILINE);
   private static final YAMLMapper YAML_MAPPER =
       YAMLMapper.builder()
           .disable(StreamWriteFeature.AUTO_CLOSE_TARGET)
@@ -169,7 +170,11 @@ public record JekyllCollectionGenerator() {
         Path directory, ImmutableList<T> documents, Function<T, String> nameExtractor)
         throws IOException {
       if (Files.exists(directory)) {
-        /* Drop any pages about since renamed or deleted checks and rule collections. */
+        /*
+         * Drop any pages about since renamed or deleted checks and rule collections. XXX: Omitting
+         * `ALLOW_INSECURE` yields an unkillable mutant on platforms that support secure deletion,
+         * such as Linux; the option is required on other platforms.
+         */
         MoreFiles.deleteRecursively(directory, RecursiveDeleteOption.ALLOW_INSECURE);
       }
       Files.createDirectories(directory);

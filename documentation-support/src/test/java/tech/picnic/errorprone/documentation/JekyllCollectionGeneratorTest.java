@@ -164,6 +164,30 @@ final class JekyllCollectionGeneratorTest {
   }
 
   @Test
+  void samplesAreSortedBySourceFile(@TempDir Path projectRoot) throws IOException {
+    writeExtractedData(projectRoot, "module-a", JekyllCollectionGeneratorTest::bugPatternAlpha);
+    for (String module : ImmutableList.of("module-d", "module-b", "module-e", "module-c")) {
+      writeExtractedData(
+          projectRoot,
+          module,
+          (root, m) ->
+              bugPatternTestCases(root, m, "Alpha", new Identification("A.java", "// " + m)));
+    }
+
+    runGenerator(projectRoot, "# Test Readme\n");
+
+    assertThatPage(projectRoot, BUGPATTERNS_ROOT, "Alpha")
+        .contains(
+            """
+            identification:
+            - // module-b
+            - // module-c
+            - // module-d
+            - // module-e
+            """);
+  }
+
+  @Test
   void nestedCheckoutsAreIgnored(@TempDir Path projectRoot) throws IOException {
     writeExtractedData(projectRoot, "module-b", JekyllCollectionGeneratorTest::bugPatternAlpha);
     writeExtractedData(
