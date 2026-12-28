@@ -16,17 +16,15 @@ checklist. Then:
    changed (Java, workflows, scripts, documentation, etc.).
    * Any `*.md` changes always require checking the _Documentation Conventions_
      section.
-2. **First pass -- correctness**: Walk through each applicable checklist item.
+2. **First pass, correctness**: Walk through each applicable checklist item.
    Flag and fix violations.
-3. **Second pass -- simplification**: Question whether each method,
-   abstraction, and conditional is necessary. Eliminate redundancy, flatten
-   complexity, reduce code to its minimal correct form.
-4. **Third pass -- different lens**: Focus on an aspect not yet covered (e.g.,
+3. **Second pass, simplification**: Question whether each method, abstraction,
+   and conditional is necessary. Eliminate redundancy, flatten complexity,
+   reduce code to its minimal correct form. Also, maximally mirror established
+   idioms.
+4. **Third pass, different lens**: Focus on an aspect not yet covered (e.g.,
    naming, test coverage, error handling). Continue passes until diminishing
    returns.
 5. **Commit** any improvements.
-6. **Finalize**: Invoke [`/finalize-changes`][skill-finalize-changes] to run
-   the full build, mutation tests, and self-check.
 
 [review]: ../../../.github/instructions/review.instructions.md
-[skill-finalize-changes]: ../finalize-changes/SKILL.md

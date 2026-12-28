@@ -19,7 +19,8 @@ Wrap prose at 79 characters. In vim: `set tw=79`. This applies to:
 - Comment blocks in shell scripts.
 - YAML and XML comments.
 
-Code blocks, tables and URLs may exceed the limit. Do not break URLs across lines.
+Code blocks, tables and URLs may exceed the limit. Do not break URLs across
+lines.
 
 ## Use only ASCII characters
 <!-- check: No non-ASCII characters (no em-dashes, special arrows, etc.) -->
@@ -75,6 +76,13 @@ Name link references by category:
   `AGENTS.md`).
 
 Do not abbreviate reference names. Use the full name for consistency.
+
+## Describe the current state
+<!-- check: Text describes the current state, not how it changed -->
+
+Do not refer to earlier versions or to the change being made; that belongs in
+the commit message. When extending a passage, rewrite it as a whole instead of
+appending to it.
 
 ## Single space after sentences
 <!-- check: Single space after sentences (not two) -->

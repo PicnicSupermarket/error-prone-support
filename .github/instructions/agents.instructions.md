@@ -21,7 +21,7 @@ configuration is kept to a minimum.
 coding agents. It contains:
 
 - Project overview and build commands.
-- The implementation workflow (plan, implement, test, review, verify).
+- The implementation workflow (implement, test, review, verify).
 - References to task-specific instruction files.
 
 Do not duplicate `AGENTS.md` content in agent-specific files.
