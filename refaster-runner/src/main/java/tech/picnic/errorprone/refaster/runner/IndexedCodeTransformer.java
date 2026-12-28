@@ -31,13 +31,16 @@ import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
  * @param unindexedTransformers Any other {@link CodeTransformer}s, by the function that augments
  *     their matches.
  */
-// XXX: Of any overlapping matches of equal size, `Refaster` selects the first. In practice such
-// matches concern the same AST node, such that rule order is decisive. There are two exceptions:
+// XXX: For any overlapping matches of equal size, `Refaster` selects the first. In practice such
+// matches concern the same AST node, such that rule order is decisive. There are two known
+// exceptions:
 // 1. A multi-dimensional array type and its element type have the same source range. If distinct
-//    rules match these types, then the former is selected. This requires a rule that matches
-//    arbitrary expressions of some type, without further constraining their shape.
-// 2. A match of an unindexed `CodeTransformer` is never selected over that of an indexed rule. This
-//    requires a custom `CodeTransformer`, as Refaster rule compilation yields only indexable rules.
+//    rules match these types, then the former is selected. Only rules with a `@BeforeTemplate` that
+//    merely returns one of its parameters can match such types, as other templates match specific
+//    syntax, such as a method invocation.
+// 2. A match of an unindexed `CodeTransformer` is never selected over that of an indexed rule. For
+//    this to happen in practice would require a custom `CodeTransformer`, as Refaster rule
+//    compilation yields only indexable rules.
 record IndexedCodeTransformer(
     RefasterRuleIndex<UnaryOperator<Description>> index,
     ImmutableListMultimap<UnaryOperator<Description>, CodeTransformer> unindexedTransformers)
@@ -76,7 +79,13 @@ record IndexedCodeTransformer(
     return ImmutableClassToInstanceMap.of();
   }
 
-  /** Unwraps any composite {@link CodeTransformer}s, such that the rules inside can be indexed. */
+  /**
+   * Unwraps any composite {@link CodeTransformer}s, such that the rules inside can be indexed.
+   *
+   * <p>The index matches these rules directly, thus bypassing {@link
+   * AnnotatedCompositeCodeTransformer#apply}. The associated {@link Description} augmentation is
+   * therefore tracked separately.
+   */
   private static void collect(
       CodeTransformer transformer,
       UnaryOperator<Description> augmenter,

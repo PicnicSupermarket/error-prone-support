@@ -1,7 +1,7 @@
 package tech.picnic.errorprone.refaster.runner;
 
 import static com.google.common.collect.MoreCollectors.onlyElement;
-import static com.google.errorprone.BugPattern.SeverityLevel.ERROR;
+import static com.google.errorprone.BugPattern.SeverityLevel.WARNING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.common.collect.ImmutableClassToInstanceMap;
@@ -15,11 +15,14 @@ import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.bugpatterns.BugChecker.CompilationUnitTreeMatcher;
 import com.google.errorprone.matchers.Description;
+import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.tools.javac.util.Context;
 import java.lang.annotation.Annotation;
-import java.util.StringJoiner;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
 
@@ -27,21 +30,15 @@ final class IndexedCodeTransformerTest {
   @Test
   void apply() {
     CompilationTestHelper.newInstance(TestChecker.class, getClass())
-        .expectErrorMessage(
-            "Matches",
-            message ->
-                message.contains(
-                    String.join(
-                        ", ",
-                        "WARNING: FooRules.StringOfSizeNonZeroRule",
-                        "WARNING: tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroVerboseRule",
-                        "SUGGESTION: FooRules.StringOfSizeZeroRule",
-                        "SUGGESTION: StringOfSizeOneRule")))
         .addSourceLines(
             "A.java",
-            "// BUG: Diagnostic matches: Matches",
             "class A {",
+            "  // BUG: Diagnostic contains: [3, SUGGESTION, StringOfSizeOneRule, 103, 134]",
             "  boolean b1 = \"foo\".toCharArray().length == 1;",
+            "",
+            "  // BUG: Diagnostic contains: [0, WARNING, FooRules.StringOfSizeNonZeroRule, 407, 441]",
+            "  // [1, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroRule, 409, 440]",
+            "  // [2, SUGGESTION, FooRules.StringOfSizeZeroVerboseRule, 409, 440]",
             "  boolean b2 = !(\"bar\".toCharArray().length == 0);",
             "}")
         .doTest();
@@ -55,14 +52,16 @@ final class IndexedCodeTransformerTest {
   /**
    * A {@link BugChecker} that reports the matches of an {@link IndexedCodeTransformer} that wraps
    * Refaster rules in various ways, one of which prevents indexing.
+   *
+   * <p>Matches are reported as warnings, as {@code javac} reports at most one error per position.
    */
-  @BugPattern(summary = "Reports `IndexedCodeTransformer` matches", severity = ERROR)
+  @BugPattern(summary = "Reports `IndexedCodeTransformer` matches", severity = WARNING)
   private static final class TestChecker extends BugChecker implements CompilationUnitTreeMatcher {
     private static final long serialVersionUID = 1L;
 
     @Override
     public Description matchCompilationUnit(CompilationUnitTree tree, VisitorState state) {
-      StringJoiner matches = new StringJoiner(", ");
+      List<Description> matches = new ArrayList<>();
       IndexedCodeTransformer.create(
               ImmutableList.of(
                   annotatedComposite(
@@ -71,16 +70,30 @@ final class IndexedCodeTransformerTest {
                           annotatedComposite(
                               FooRules.class.getPackageName(),
                               new OpaqueCodeTransformer(rule("StringOfSizeOneRule"))))),
-                  CompositeCodeTransformer.compose(rule("StringOfSizeZeroVerboseRule")),
+                  CompositeCodeTransformer.compose(rule("StringOfSizeZeroRule")),
                   annotatedComposite(
                       FooRules.class.getPackageName(),
-                      rule("StringOfSizeZeroRule"),
+                      rule("StringOfSizeZeroVerboseRule"),
                       rule("StringOfSizeNonZeroRule"))))
-          .apply(
-              state.getPath(), state.context, d -> matches.add(d.severity() + ": " + d.checkName));
-      return buildDescription(tree.getTypeDecls().getFirst())
-          .setMessage(matches.toString())
-          .build();
+          .apply(state.getPath(), state.context, matches::add);
+
+      for (int i = 0; i < matches.size(); i++) {
+        Description match = matches.get(i);
+        Tree matchedTree = match.position.getTree();
+        state.reportMatch(
+            buildDescription(matchedTree)
+                .setMessage(
+                    ImmutableList.of(
+                            i,
+                            match.severity(),
+                            match.checkName,
+                            ASTHelpers.getStartPosition(matchedTree),
+                            state.getEndPosition(matchedTree))
+                        .toString())
+                .build());
+      }
+
+      return Description.NO_MATCH;
     }
 
     private static CodeTransformer annotatedComposite(
