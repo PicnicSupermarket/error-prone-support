@@ -87,7 +87,7 @@ if ! has_files '*'; then
 fi
 
 # The files that `.github/format-files.js` supports.
-custom_patterns=(
+CUSTOM_PATTERNS=(
   '*.html' '*.java' '*.js' '*.md' '*.scss' '*.sh' '*.xml' '*.yml'
   .editorconfig .gitattributes '*.gitignore' .npmrc .sdkmanrc
   .github/CODEOWNERS '.mvn/*.config' website/.ruby-version website/Gemfile
@@ -96,7 +96,7 @@ custom_patterns=(
 # Reject any other files, unless formatted by another tool, or deliberately not
 # formatted.
 unsupported_files="$(
-  list_files "${custom_patterns[@]/#/:!:}" \
+  list_files "${CUSTOM_PATTERNS[@]/#/:!:}" \
     ':!:*.json' ':!:*.svg' ':!:*.webmanifest' \
     ':!:*.ico' ':!:*.patch' ':!:*.png' ':!:*.txt' \
     | tr '\0' '\n'
@@ -115,7 +115,7 @@ if is_available 'comments and most non-Java files' npm install --loglevel=error;
   list_files '*.html' '*.js' '*.json' '*.md' '*.scss' '*.webmanifest' '*.xml' '*.yml' ':!:*pom.xml' \
     | xargs -0 -r node_modules/.bin/prettier --log-level=warn --write
 
-  list_files "${custom_patterns[@]}" \
+  list_files "${CUSTOM_PATTERNS[@]}" \
     | xargs -0 -r node .github/format-files.js
 
   list_files '*.svg' \

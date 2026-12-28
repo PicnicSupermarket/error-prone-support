@@ -317,16 +317,31 @@ comment.
 
 <!-- check: skip -->
 
-A rule _may_ include pre-rewrite sub-expressions in its `@BeforeTemplate` if
-the rule is a "more specific template" for those expressions. This should only
-be done if the larger match context enables a rewrite that cannot be split up
-into multiple steps, either because such smaller steps are not generally
-applicable, or because a multi-step rewrite would lose relevant context. In
-that case, the rule must add
+A `@BeforeTemplate` _may_ contain an expression that another rule rewrites, but
+only if rewriting that expression separately is not generally possible, or
+loses context that the larger rewrite requires. Such a template is a "more
+specific template".
+
+**Why this works:** If multiple rules match overlapping code, then `Refaster`
+applies only the match that replaces the most code or, in case of a tie, the
+one with the shortest replacement. Make sure that this is the more specific
+template.
+
+**Example: AssertJ exception assertions:**
+
+`AssertThatThrownByIsInstanceOfIllegalArgumentExceptionClass` rewrites
+`assertThatIllegalArgumentException().isThrownBy(c)`. Within
+`assertThatIllegalArgumentException().isThrownBy(c).withMessage(m)` this would
+yield code that does not compile, as `withMessage` must then also be replaced
+with `hasMessage`. Therefore,
+`AssertThatThrownByIsInstanceOfIllegalArgumentExceptionClassHasMessage` matches
+the full expression.
+
+**Suppress the other rule:** The other rule also matches the code of the more
+specific template itself. Annotate the latter with
 `@SuppressWarnings("OtherRuleName" /* This is a more specific template. */)` to
-prevent the other rule from matching the same code. This allows the rule to
-match code that would otherwise be rewritten in multiple passes, collapsing
-those passes into a single, more targeted rewrite.
+prevent it from being rewritten. This does not influence which rule is applied
+to other code.
 
 ### Parameter naming conventions
 

@@ -225,8 +225,8 @@ Relevant Maven build parameters:
 
 Other highly relevant commands:
 
-- [`./format.sh`][script-format] formats all code. The script lists the tools
-  it requires.
+- [`./format.sh`][script-format] formats all code. New files must first be
+  staged. The script lists the tools it requires.
 - [`./run-full-build.sh`][script-run-full-build] builds the project twice,
   where the second pass validates compatibility with Picnic's [Error Prone
   fork][error-prone-fork-repo] and compliance of the code with any rules

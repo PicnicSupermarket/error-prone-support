@@ -2,7 +2,7 @@
 description: >
   Auto-generated review checklist derived from the project's instruction files.
   Do not edit manually; edit the source instruction files instead and then run
-  `generate-review-checklist.sh` to regenerate.
+  `.github/instructions/generate-review-checklist.sh` to regenerate.
 ---
 
 # Review Checklist

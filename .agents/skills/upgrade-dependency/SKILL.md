@@ -17,7 +17,8 @@ for the upgrade commit conventions. Then:
    Some versions are annotated with `Renovate: {datasource} {package}`;
    preserve these annotations, including their coordinates (which may reference
    a BOM artifact rather than the dependency itself). After updating a
-   formatter, run `./format.sh`, which also updates `package-lock.json`.
+   formatter, run `./format.sh --force`, which also updates
+   `package-lock.json`.
 2. **Run a full build** to verify the upgrade. Make only changes that the new
    release requires or enables; leave other improvements for a separate PR.
 3. **Check past upgrade commits** for this dependency to learn the URL pattern:

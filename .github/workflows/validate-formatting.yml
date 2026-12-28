@@ -16,7 +16,7 @@ env:
   MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
 jobs:
   validate:
-    name: Check for drift
+    name: Check for formatting drift
     strategy:
       fail-fast: false
       matrix:
