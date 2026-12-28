@@ -30,15 +30,22 @@ the files you modified.
 
 ### Checker file structure
 
-- [ ] `serialVersionUID = 1L` is present
-- [ ] Public no-arg constructor with Javadoc is present
+- [ ] Checker name describes the flagged code, in line with similar checks
+- [ ] `serialVersionUID` is `1L`
+- [ ] Constructor Javadoc follows the documented format
 - [ ] `SourceCode#treeToString` is used instead of `Tree#toString()`
+- [ ] Class Javadoc starts with "A {@link BugChecker} that"
+- [ ] `@BugPattern` summary is a concise sentence, preferably imperative, without trailing period
 
 ### Test file structure
 
 - [ ] `// BUG: Diagnostic contains:` is on the line before the flagged code
-- [ ] Identification test includes negative (non-flagged) cases listed first
+- [ ] `// BUG: Diagnostic contains:` has no message fragment, unless messages differ between cases
+- [ ] New cases extend the existing `identification()` and `replacement()` methods where possible
 - [ ] `identification()` test cases follow checker validation logic
+- [ ] `identification()` lists the negative cases of each checker validation step before its positive ones
+- [ ] Removing any single condition from the checker causes a test to fail
+- [ ] `replacement()` exercises each distinct way of rewriting code once
 
 ### Avoid suggesting breaking changes in fixes
 
@@ -61,6 +68,7 @@ the files you modified.
 ### Commit body
 
 - [ ] Commit body does not repeat or lightly paraphrase the subject line
+- [ ] A single URL is written as `See {URL}`, multiple ones as a `See:` list
 
 ### Upgrade commit body: release notes URLs
 
@@ -89,6 +97,10 @@ the files you modified.
 - [ ] Link reference definitions are at the bottom of the file
 - [ ] Link reference definitions are in lexicographic order
 - [ ] Link reference names follow the naming convention
+
+### Describe the current state
+
+- [ ] Text describes the current state, not how it changed
 
 ### Single space after sentences
 
@@ -146,10 +158,6 @@ the files you modified.
 
 - [ ] All steps have a `name:` field
 
-### Use explicit `uses:` key
-
-- [ ] Steps use `- uses:` syntax (not shorthand)
-
 ### Wrap `if:` expressions in `${{ }}`
 
 - [ ] All `if:` conditions use `${{ }}` wrapping
@@ -174,6 +182,12 @@ the files you modified.
 - [ ] Bracket arrays use whitespace padding (`[ a, b ]`)
 
 ## Instruction File Conventions (`instructions.instructions.md`)
+
+### Instruction files serve all agents and humans
+
+- [ ] Each instruction is needed, and not already enforced automatically
+- [ ] Each instruction is concise
+- [ ] Each instruction is stated in one place
 
 ### `applyTo` frontmatter
 
@@ -207,7 +221,6 @@ the files you modified.
 - [ ] Prefer `Optional` over `@Nullable`
 - [ ] Use JSpecify `@Nullable` and `@NullMarked`
 - [ ] Use `requireNonNull` with a descriptive message
-- [ ] Use `requireNonNullElse` instead of Guava's `firstNonNull`
 
 ### Functional style
 
@@ -224,19 +237,14 @@ the files you modified.
 - [ ] New logic maximally reuses existing APIs
 - [ ] Define matchers as `private static final` fields
 - [ ] Prefer static `Matcher` fields over manual boolean predicate methods
-- [ ] Prefer `instanceof` pattern matching over `Tree#getKind()`
+- [ ] Prefer pattern matching over `Tree#getKind()`
 - [ ] Compose matchers with `allOf()`, `anyOf()`, `not()`
-- [ ] Use `ASTHelpers` qualified, not statically imported
-- [ ] Shared utilities from `error-prone-utils` are used rather than reimplemented
 - [ ] Use guard clauses for `Description.NO_MATCH`
 - [ ] Avoid `compilesWithFix` in `BugChecker` implementations
 - [ ] `VisitorState` comes last in method signatures
-- [ ] `@BugPattern` summary should not end with a period
-- [ ] BugChecker Javadoc: first line is a `{@link}` to the replaced/flagged element
 
 ### Imports and formatting
 
-- [ ] No wildcard imports
 - [ ] Code formatted with `mvn fmt:format`
 
 ### Javadoc and comments
@@ -244,25 +252,26 @@ the files you modified.
 - [ ] Use `{@code}` and `{@link}` in Javadoc
 - [ ] Use `<p>` for paragraph breaks
 - [ ] Apply `@SuppressWarnings` to the smallest possible scope
+- [ ] Use `/* ... */` for explanatory comments
 - [ ] Use `// XXX:` for future work, not `// TODO:`
 - [ ] Javadoc sentences must end with a period
-- [ ] Always include `@param`, `@return`, and `@throws` tags
+- [ ] Document exceptions using `@throws`
 - [ ] Private methods generally do not need Javadoc
 
 ### Class structure and naming
 
 - [ ] Prefer `final` classes and minimal visibility
 - [ ] Fields are ordered: static final, static non-final, instance final, instance non-final
+- [ ] Constants precede matchers, each group sorted lexicographically unless there is a clear alternative logical ordering, or a dependency forces another order
 - [ ] Methods are ordered: constructors, static factory methods, overrides, then by usage order: first instance, then static
-- [ ] No empty first line inside a class body
-- [ ] Keep lists and members sorted lexicographically
+- [ ] No empty first line inside a type body
+- [ ] Lists and members are sorted lexicographically, unless they clearly follow another order
 - [ ] Utility classes are `final` with a private constructor
 - [ ] Class and method names follow project naming conventions
 
 ### Java language features
 
-- [ ] Use text blocks for multi-line strings
-- [ ] Use `instanceof` pattern matching
+- [ ] Multi-line strings use text blocks, except for sources passed as varargs in tests
 - [ ] Use switch expressions
 - [ ] Use records for immutable data carriers
 - [ ] Do not use `var`
@@ -297,8 +306,14 @@ the files you modified.
 ### Description format
 
 - [ ] PR description contains a suggested commit message in a fenced code block
+- [ ] PR description has no other text, unless the PR is stacked, or reviewers need information that does not belong in the commit message
+- [ ] Description of a stacked PR starts with `:exclamation: This PR is on top of #{base-pr}. :exclamation:`
 
 ## Refaster Rule Conventions (`refaster-rules.instructions.md`)
+
+### Refaster rule or `BugChecker`
+
+- [ ] Refaster is used where it expresses the issue reliably, unless a `BugChecker` is clearly more concise
 
 ### Choosing the collection
 
@@ -312,6 +327,7 @@ the files you modified.
 - [ ] `@BeforeTemplate`s use already-rewritten sub-expressions
 - [ ] New rule has distinct `@AfterTemplate`
 - [ ] New rule does not make existing rules redundant
+- [ ] Sibling APIs are covered, or listed in an `XXX` comment
 - [ ] Parameter names follow type-based naming conventions
 - [ ] Rule class name is derived *only* from `@AfterTemplate` identifiers
 - [ ] `@SuppressWarnings` entries have explanatory comments
@@ -326,8 +342,6 @@ the files you modified.
 
 ### Test input file
 
-- [ ] Test method names match inner class names exactly (`testFooBar` for `FooBar`)
-- [ ] Test class is named `{Topic}RulesTest` (not `*TestInput`/`*TestOutput`)
 - [ ] Dummy values follow canonical order: integers `1`, `2`, `3`, ...; strings `"foo"`, `"bar"`, `"baz"`, ...
 - [ ] `elidedTypesAndStaticImports()` lists all replaced types/imports
 - [ ] `elidedTypesAndStaticImports()` is omitted when there are no identifiers to list
@@ -335,7 +349,6 @@ the files you modified.
 ### Collection registration
 
 - [ ] Collection is registered in `RefasterRulesTest.java` `@ValueSource`
-- [ ] `@ValueSource` entries are in alphabetical order
 
 ## Shell Script Conventions (`scripts.instructions.md`)
 
@@ -393,12 +406,17 @@ the files you modified.
 
 ### General conventions
 
-- [ ] Test classes are `final` and named `{ClassName}Test`
+- [ ] Each new test case is clear and minimal, and covers something no other case does
+- [ ] Each new test case fails if the logic it covers is removed
+- [ ] New tests match existing ones in every aspect, also implicit ones
+- [ ] New test cases are inserted where the existing order places them
+- [ ] Sequential values are renumbered after inserting a test case
+- [ ] Parallel groups of test cases are kept symmetric
+- [ ] Ambiguity about the existing test case order is raised for discussion
+- [ ] Test classes are named `{ClassName}Test`
 - [ ] Prefer parameterized tests over multiple similar test methods
-- [ ] Keep test inputs minimal
 - [ ] Use distinct values per test line
 - [ ] Use metasyntactic variable names
-- [ ] Format test source strings with Google Java Format
 
 ### Documentation module testing
 
@@ -410,5 +428,5 @@ the files you modified.
 
 - [ ] Run mutation tests
 - [ ] Kill every killable mutant
-- [ ] Mutation test results are analyzed and surviving mutants are addressed
+- [ ] Each condition in a composed `static final` matcher is covered by a test
 - [ ] Document unkillable mutants
