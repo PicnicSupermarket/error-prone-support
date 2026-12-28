@@ -35,9 +35,7 @@ import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
 // matches concern the same AST node, such that rule order is decisive. There are two known
 // exceptions:
 // 1. A multi-dimensional array type and its element type have the same source range. If distinct
-//    rules match these types, then the former is selected. Only rules with a `@BeforeTemplate` that
-//    merely returns one of its parameters can match such types, as other templates match specific
-//    syntax, such as a method invocation.
+//    rules match these types, then the former is selected.
 // 2. A match of an unindexed `CodeTransformer` is never selected over that of an indexed rule. For
 //    this to happen in practice would require a custom `CodeTransformer`, as Refaster rule
 //    compilation yields only indexable rules.

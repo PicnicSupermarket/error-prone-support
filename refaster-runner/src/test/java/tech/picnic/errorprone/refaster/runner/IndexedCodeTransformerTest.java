@@ -21,8 +21,7 @@ import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.tools.javac.util.Context;
 import java.lang.annotation.Annotation;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
 
@@ -61,7 +60,7 @@ final class IndexedCodeTransformerTest {
 
     @Override
     public Description matchCompilationUnit(CompilationUnitTree tree, VisitorState state) {
-      List<Description> matches = new ArrayList<>();
+      AtomicInteger index = new AtomicInteger();
       IndexedCodeTransformer.create(
               ImmutableList.of(
                   annotatedComposite(
@@ -75,23 +74,22 @@ final class IndexedCodeTransformerTest {
                       FooRules.class.getPackageName(),
                       rule("StringOfSizeZeroVerboseRule"),
                       rule("StringOfSizeNonZeroRule"))))
-          .apply(state.getPath(), state.context, matches::add);
-
-      for (int i = 0; i < matches.size(); i++) {
-        Description match = matches.get(i);
-        Tree matchedTree = match.position.getTree();
-        state.reportMatch(
-            buildDescription(matchedTree)
-                .setMessage(
-                    ImmutableList.of(
-                            i,
+          .apply(
+              state.getPath(),
+              state.context,
+              match -> {
+                Tree matchedTree = match.position.getTree();
+                state.reportMatch(
+                    buildDescription(matchedTree)
+                        .setMessage(
+                            "[%s, %s, %s, %s, %s]",
+                            index.getAndIncrement(),
                             match.severity(),
                             match.checkName,
                             ASTHelpers.getStartPosition(matchedTree),
                             state.getEndPosition(matchedTree))
-                        .toString())
-                .build());
-      }
+                        .build());
+              });
 
       return Description.NO_MATCH;
     }
