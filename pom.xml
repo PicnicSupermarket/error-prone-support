@@ -1157,7 +1157,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-enforcer-plugin</artifactId>
-                    <version>3.7.0</version>
+                    <version>3.8.0</version>
                     <configuration>
                         <fail>false</fail>
                         <rules>
@@ -1223,6 +1223,7 @@
                             <requireMavenVersion>
                                 <version>${version.maven}</version>
                             </requireMavenVersion>
+                            <requireNoModelProblems />
                             <requireNoRepositories />
                             <requirePluginVersions>
                                 <additionalPlugins>
