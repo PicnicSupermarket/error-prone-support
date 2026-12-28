@@ -5153,15 +5153,16 @@
              request()
 --- a/prometheus-metrics-exporter-pushgateway/src/test/java/io/prometheus/metrics/exporter/pushgateway/PushGatewayTest.java
 +++ b/prometheus-metrics-exporter-pushgateway/src/test/java/io/prometheus/metrics/exporter/pushgateway/PushGatewayTest.java
-@@ -2,6 +2,7 @@ package io.prometheus.metrics.exporter.pushgateway;
+@@ -1,7 +1,7 @@
+ package io.prometheus.metrics.exporter.pushgateway;
  
  import static org.assertj.core.api.Assertions.assertThat;
- import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 +import static org.assertj.core.api.Assertions.assertThatThrownBy;
  import static org.mockserver.model.HttpRequest.request;
  import static org.mockserver.model.HttpResponse.response;
  
-@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
+@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  import org.mockserver.client.MockServerClient;
  import org.mockserver.integration.ClientAndServer;
  
@@ -5170,7 +5171,7 @@
  
    private MockServerClient mockServerClient;
  
-@@ -26,7 +27,7 @@ class PushGatewayTest {
+@@ -26,7 +26,7 @@ class PushGatewayTest {
    Gauge gauge;
  
    @BeforeEach
@@ -5179,16 +5180,22 @@
      mockServerClient = ClientAndServer.startClientAndServer(0);
      registry = new PrometheusRegistry();
      gauge = Gauge.builder().name("g").help("help").build();
-@@ -38,7 +39,7 @@ class PushGatewayTest {
+@@ -38,19 +38,18 @@ class PushGatewayTest {
    }
  
    @Test
 -  public void testInvalidURLThrowsRuntimeException() {
+-    assertThatExceptionOfType(RuntimeException.class)
+-        .isThrownBy(
 +  void invalidURLThrowsRuntimeException() {
-     assertThatExceptionOfType(RuntimeException.class)
-         .isThrownBy(
++    assertThatThrownBy(
              () -> {
-@@ -49,8 +50,7 @@ class PushGatewayTest {
+               PushGateway.builder()
+                   .address("::")
+                   .build(); // ":" is interpreted as port number, so parsing fails
+-            });
++            })
++        .isInstanceOf(RuntimeException.class);
    }
  
    @Test
@@ -5198,7 +5205,7 @@
      final PushGateway pushGateway =
          PushGateway.builder().address("example.com:1234/context///path//").job("test").build();
      assertThat(getUrl(pushGateway))
-@@ -64,7 +64,7 @@ class PushGatewayTest {
+@@ -64,7 +63,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5207,7 +5214,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j"))
          .respond(response().withStatusCode(202));
-@@ -78,7 +78,7 @@ class PushGatewayTest {
+@@ -78,7 +77,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5216,7 +5223,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j"))
          .respond(response().withStatusCode(200));
-@@ -92,12 +92,11 @@ class PushGatewayTest {
+@@ -92,12 +91,11 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5231,7 +5238,7 @@
              () -> {
                PushGateway pg =
                    PushGateway.builder()
-@@ -107,14 +106,14 @@ class PushGatewayTest {
+@@ -107,14 +105,14 @@ class PushGatewayTest {
                        .build();
                pg.push();
              })
@@ -5251,7 +5258,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j"))
          .respond(response().withStatusCode(202));
-@@ -128,7 +127,7 @@ class PushGatewayTest {
+@@ -128,7 +126,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5260,7 +5267,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j/l/v"))
          .respond(response().withStatusCode(202));
-@@ -143,7 +142,7 @@ class PushGatewayTest {
+@@ -143,7 +141,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5269,7 +5276,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j/U__l_2e_1/v1"))
          .respond(response().withStatusCode(202));
-@@ -158,7 +157,7 @@ class PushGatewayTest {
+@@ -158,7 +156,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5278,7 +5285,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j/l/v/l2/v2"))
          .respond(response().withStatusCode(202));
-@@ -174,7 +173,7 @@ class PushGatewayTest {
+@@ -174,7 +172,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5287,7 +5294,7 @@
  
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j/U__l_2e_1/v1/U__l_2e_2/v2"))
-@@ -191,7 +190,7 @@ class PushGatewayTest {
+@@ -191,7 +189,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5296,7 +5303,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j/l/v/l2@base64/="))
          .respond(response().withStatusCode(202));
-@@ -207,7 +206,7 @@ class PushGatewayTest {
+@@ -207,7 +205,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5305,7 +5312,7 @@
      mockServerClient
          .when(
              request().withMethod("PUT").withPath("/metrics/job@base64/YS9i/l/v/l2@base64/75-_Lw=="))
-@@ -224,7 +223,7 @@ class PushGatewayTest {
+@@ -224,7 +222,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5314,7 +5321,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j/l/v"))
          .respond(response().withStatusCode(202));
-@@ -239,7 +238,7 @@ class PushGatewayTest {
+@@ -239,7 +237,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5323,7 +5330,7 @@
      mockServerClient
          .when(request().withMethod("PUT").withPath("/metrics/job/j/U__l_2e_1/v1"))
          .respond(response().withStatusCode(202));
-@@ -254,7 +253,7 @@ class PushGatewayTest {
+@@ -254,7 +252,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5332,7 +5339,7 @@
      mockServerClient
          .when(request().withMethod("POST").withPath("/metrics/job/j"))
          .respond(response().withStatusCode(202));
-@@ -268,7 +267,7 @@ class PushGatewayTest {
+@@ -268,7 +266,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5341,7 +5348,7 @@
      mockServerClient
          .when(request().withMethod("POST").withPath("/metrics/job/j"))
          .respond(response().withStatusCode(202));
-@@ -278,7 +277,7 @@ class PushGatewayTest {
+@@ -278,7 +276,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5350,7 +5357,7 @@
      mockServerClient
          .when(request().withMethod("POST").withPath("/metrics/job/j/l/v"))
          .respond(response().withStatusCode(202));
-@@ -293,7 +292,7 @@ class PushGatewayTest {
+@@ -293,7 +291,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5359,7 +5366,7 @@
      mockServerClient
          .when(request().withMethod("POST").withPath("/metrics/job/j/U__l_2e_1/v1"))
          .respond(response().withStatusCode(202));
-@@ -308,7 +307,7 @@ class PushGatewayTest {
+@@ -308,7 +306,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5368,7 +5375,7 @@
      mockServerClient
          .when(request().withMethod("POST").withPath("/metrics/job/j/l/v"))
          .respond(response().withStatusCode(202));
-@@ -323,7 +322,7 @@ class PushGatewayTest {
+@@ -323,7 +321,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5377,7 +5384,7 @@
  
      mockServerClient
          .when(request().withMethod("POST").withPath("/metrics/job/j/U__l_2e_1/v1"))
-@@ -339,7 +338,7 @@ class PushGatewayTest {
+@@ -339,7 +337,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5386,7 +5393,7 @@
      mockServerClient
          .when(request().withMethod("DELETE").withPath("/metrics/job/j"))
          .respond(response().withStatusCode(202));
-@@ -349,7 +348,7 @@ class PushGatewayTest {
+@@ -349,7 +347,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5395,7 +5402,7 @@
      mockServerClient
          .when(request().withMethod("DELETE").withPath("/metrics/job/j/l/v"))
          .respond(response().withStatusCode(202));
-@@ -363,7 +362,7 @@ class PushGatewayTest {
+@@ -363,7 +361,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5404,7 +5411,7 @@
  
      mockServerClient
          .when(request().withMethod("DELETE").withPath("/metrics/job/j/U__l_2e_1/v1"))
-@@ -378,7 +377,7 @@ class PushGatewayTest {
+@@ -378,7 +376,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5413,7 +5420,7 @@
      String ip = InetAddress.getLocalHost().getHostAddress();
      assertThat(ip).isNotEmpty();
      mockServerClient
-@@ -395,7 +394,7 @@ class PushGatewayTest {
+@@ -395,7 +393,7 @@ class PushGatewayTest {
    }
  
    @Test
@@ -5422,7 +5429,7 @@
  
      String ip = InetAddress.getLocalHost().getHostAddress();
      assertThat(ip).isNotEmpty();
-@@ -416,7 +415,7 @@ class PushGatewayTest {
+@@ -416,7 +414,7 @@ class PushGatewayTest {
    }
  
    @Test
