@@ -200,7 +200,6 @@
         <version.error-prone-orig>2.54.0</version.error-prone-orig>
         <version.google-java-format>2.0.0</version.google-java-format>
         <version.jdk>21</version.jdk>
-        <version.maven>3.10.3</version.maven>
         <version.pitest-git>2.4.1</version.pitest-git>
     </properties>
 
@@ -411,14 +410,6 @@
                 <groupId>net.bytebuddy</groupId>
                 <artifactId>byte-buddy</artifactId>
                 <version>1.18.17</version>
-            </dependency>
-            <!-- Specified so that Renovate will file Maven upgrade PRs, which
-            subsequently will cause `maven-enforcer-plugin` to require that
-            developers build the project using the latest Maven release. -->
-            <dependency>
-                <groupId>org.apache.maven</groupId>
-                <artifactId>maven-plugin-api</artifactId>
-                <version>${version.maven}</version>
             </dependency>
             <dependency>
                 <groupId>org.aspectj</groupId>
@@ -1228,7 +1219,10 @@
                                 <moduleNameMustMatchArtifactId>true</moduleNameMustMatchArtifactId>
                             </requireMatchingCoordinates>
                             <requireMavenVersion>
-                                <version>${version.maven}</version>
+                                <version>
+                                    3.10.3
+                                    <!-- Renovate: custom.sdkman maven -->
+                                </version>
                             </requireMavenVersion>
                             <requireNoModelProblems />
                             <requireNoRepositories />

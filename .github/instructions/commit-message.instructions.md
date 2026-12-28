@@ -89,7 +89,6 @@ Rules:
 - Use the dependency's display name as established in past commits (e.g.,
   "Spring Boot" not "spring-boot", "Error Prone" not "error-prone").
 - For GitHub Actions: `Upgrade {owner}/{action} v{old} -> v{new}`.
-- For JDK upgrades: `Upgrade JDKs used by GitHub Actions builds`.
 - Generally, each dependency is upgraded in its own pull request.
 
 ## Upgrade commit body: release notes URLs

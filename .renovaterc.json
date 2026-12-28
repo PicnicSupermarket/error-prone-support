@@ -7,13 +7,28 @@
   "customManagers": [
     {
       "customType": "regex",
-      "datasourceTemplate": "github-releases",
-      "packageNameTemplate": "apache/maven-mvnd",
+      "datasourceTemplate": "custom.sdkman",
+      "packageNameTemplate": "java",
+      "extractVersionTemplate": "^(?<version>\\d+(?:\\.\\d+){0,2})[\\d.+]*-tem$",
       "managerFilePatterns": [
-        "/^\\.sdkmanrc$/"
+        "/^\\.github/ISSUE_TEMPLATE/bug_report\\.yml$/",
+        "/^\\.github/workflows/[^/]+\\.yml$/"
       ],
       "matchStrings": [
-        "\\bmvnd=(?<currentValue>\\S+)"
+        "(?:-jdk:|java-version:|java --version\\D+)[^a-z]+",
+        "(?<currentValue>\\d[\\d.]*)"
+      ],
+      "matchStringsStrategy": "recursive"
+    },
+    {
+      "customType": "regex",
+      "datasourceTemplate": "custom.sdkman",
+      "packageNameTemplate": "maven",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.yml$/"
+      ],
+      "matchStrings": [
+        "\\bmaven-version: (?<currentValue>\\S+)"
       ]
     },
     {
@@ -42,34 +57,18 @@
       "customType": "regex",
       "managerFilePatterns": [
         "/^format\\.sh$/",
-        "/^integration-tests/[^/]+(-init\\.patch|\\.sh)$/"
+        "/^integration-tests/[^/]+(-init\\.patch|\\.sh)$/",
+        "/^pom\\.xml$/",
+        "/^website/generate-version-compatibility-overview\\.sh$/"
       ],
       "matchStrings": [
         "# Renovate: (?<datasource>\\S+) (?<packageName>\\S+)\\n\\w+_VERSION=(?<currentValue>\\S+)",
-        "<version>(?<currentValue>[^<]+)<!-- Renovate: (?<datasource>\\S+) (?<packageName>\\S+) --></version>"
-      ]
-    },
-    {
-      "customType": "regex",
-      "datasourceTemplate": "maven",
-      "packageNameTemplate": "org.apache.maven:maven-plugin-api",
-      "managerFilePatterns": [
-        "/^\\.github/workflows/[^/]+\\.yml$/",
-        "/^\\.sdkmanrc$/"
-      ],
-      "matchStrings": [
-        "\\bmaven(?:-version: |=)(?<currentValue>\\S+)"
+        "<version>\\s*(?<currentValue>\\S+)\\s*<!-- Renovate: (?<datasource>\\S+) (?<packageName>\\S+) -->\\s*</version>"
       ]
     }
   ],
   "npmrcMerge": true,
   "packageRules": [
-    {
-      "matchPackageNames": [
-        "org.apache.maven:maven-plugin-api"
-      ],
-      "groupName": "version.maven"
-    },
     {
       "matchPackageNames": [
         "/^org\\.springframework:spring-framework-bom$/",

@@ -10,6 +10,11 @@ source "${HOME}/.sdkman/bin/sdkman-init.sh"
 
 set -e -u -o pipefail
 
+# Renovate: custom.sdkman java
+JDK_17_VERSION=17.0.21.0+9-tem
+# Renovate: custom.sdkman java
+JDK_25_VERSION=25.0.5.0+8-tem
+
 output_file="$(dirname "${0}")/_data/compatibility.yml"
 
 ep_versions="$(
@@ -76,7 +81,7 @@ for eps_version in ${eps_versions}; do
       # Before the introduction of an `.sdkmanrc` file, all released Error
       # Prone Support versions were compatible with Java 17. Error Prone 2.43.0
       # raised the baseline from Java 17 to Java 21.
-      default_java_version="$(echo -e "2.43.0\n${ep_version}" | sort -CV && echo 25.0.5.0+8-tem || echo 17.0.21.0+9-tem)"
+      default_java_version="$(echo -e "2.43.0\n${ep_version}" | sort -CV && echo "${JDK_25_VERSION}" || echo "${JDK_17_VERSION}")"
       echo n | sdk install java "${default_java_version}"
       sdk use java "${default_java_version}"
 
