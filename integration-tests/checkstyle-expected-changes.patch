@@ -2793,9 +2793,11 @@
              MultipleVariableDeclarationsCheck.class, "multiple.variable.declarations.comma");
 --- a/src/it/java/org/checkstyle/base/AbstractItModuleTestSupport.java
 +++ b/src/it/java/org/checkstyle/base/AbstractItModuleTestSupport.java
-@@ -20,7 +20,9 @@
+@@ -19,8 +19,11 @@
+ 
  package org.checkstyle.base;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
  import static com.google.common.truth.Truth.assertWithMessage;
 +import static java.nio.charset.StandardCharsets.UTF_8;
  
@@ -2803,7 +2805,7 @@
  import com.puppycrawl.tools.checkstyle.AbstractPathTestSupport;
  import com.puppycrawl.tools.checkstyle.Checker;
  import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
-@@ -113,7 +115,7 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
+@@ -113,7 +116,7 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
      final Configuration result;
      final List<Configuration> configs = getModuleConfigs(masterConfig, moduleName);
      if (configs.size() == 1) {
@@ -2812,7 +2814,7 @@
      } else if (configs.isEmpty()) {
        throw new IllegalStateException("no instances of the Module was found: " + moduleName);
      } else if (moduleId == null) {
-@@ -401,8 +403,7 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
+@@ -401,8 +404,7 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
  
      // process each of the lines
      try (ByteArrayInputStream inputStream = new ByteArrayInputStream(stream.toByteArray());
@@ -2822,7 +2824,7 @@
        int previousLineNumber = 0;
        for (int index = 0; index < expected.length; index++) {
          final String expectedResult = messageFileName + ":" + expected[index];
-@@ -460,7 +461,7 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
+@@ -460,7 +462,7 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
        throws Exception {
      stream.flush();
      stream.reset();
@@ -2831,7 +2833,7 @@
      final Checker checker = createChecker(config);
      final Map<String, List<String>> actualViolations = getActualViolations(checker.process(files));
      checker.destroy();
-@@ -479,8 +480,7 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
+@@ -479,8 +481,7 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
    private Map<String, List<String>> getActualViolations(int errorCount) throws IOException {
      // process each of the lines
      try (ByteArrayInputStream inputStream = new ByteArrayInputStream(stream.toByteArray());
@@ -2841,6 +2843,18 @@
        final Map<String, List<String>> actualViolations = new HashMap<>();
        for (String line = lnr.readLine();
            line != null && lnr.getLineNumber() <= errorCount;
+@@ -513,9 +514,9 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
+         actualViolations.stream()
+             .map(violation -> violation.substring(0, violation.indexOf(':')))
+             .map(Integer::valueOf)
+-            .toList();
++            .collect(toImmutableList());
+     final List<Integer> expectedViolationLines =
+-        testInputViolations.stream().map(TestInputViolation::getLineNo).toList();
++        testInputViolations.stream().map(TestInputViolation::getLineNo).collect(toImmutableList());
+     assertWithMessage("Violation lines for %s differ.", file)
+         .that(actualViolationLines)
+         .isEqualTo(expectedViolationLines);
 --- a/src/it/java/org/checkstyle/checks/imports/ImportOrderTest.java
 +++ b/src/it/java/org/checkstyle/checks/imports/ImportOrderTest.java
 @@ -25,7 +25,7 @@ import com.puppycrawl.tools.checkstyle.utils.CommonUtil;
@@ -12691,16 +12705,17 @@
                  + "/VARIABLE_DEF[./IDENT[@text='bad']]/ASSIGN");
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/Checker.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/Checker.java
-@@ -19,6 +19,8 @@
+@@ -19,6 +19,9 @@
  
  package com.puppycrawl.tools.checkstyle;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.util.stream.Collectors.toUnmodifiableSet;
 +
  import com.puppycrawl.tools.checkstyle.api.AuditEvent;
  import com.puppycrawl.tools.checkstyle.api.AuditListener;
  import com.puppycrawl.tools.checkstyle.api.BeforeExecutionFileFilter;
-@@ -50,7 +52,6 @@ import java.util.Locale;
+@@ -50,7 +53,6 @@ import java.util.Locale;
  import java.util.Set;
  import java.util.SortedSet;
  import java.util.TreeSet;
@@ -12708,7 +12723,16 @@
  import java.util.stream.Stream;
  import org.apache.commons.logging.Log;
  import org.apache.commons.logging.LogFactory;
-@@ -244,7 +245,7 @@ public class Checker extends AbstractAutomaticBean implements MessageDispatcher,
+@@ -215,7 +217,7 @@ public class Checker extends AbstractAutomaticBean implements MessageDispatcher,
+     final List<File> targetFiles =
+         files.stream()
+             .filter(file -> CommonUtil.matchesFileExtension(file, fileExtensions))
+-            .toList();
++            .collect(toImmutableList());
+     processFiles(targetFiles);
+ 
+     // Finish up
+@@ -244,7 +246,7 @@ public class Checker extends AbstractAutomaticBean implements MessageDispatcher,
              resource -> {
                return ((ExternalResourceHolder) resource).getExternalResourceLocations().stream();
              })
@@ -12893,10 +12917,11 @@
    private Definitions() {}
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/JavaAstVisitor.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/JavaAstVisitor.java
-@@ -19,6 +19,10 @@
+@@ -19,6 +19,11 @@
  
  package com.puppycrawl.tools.checkstyle;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.util.Objects.requireNonNullElseGet;
 +import static java.util.stream.Collectors.toCollection;
 +
@@ -12904,7 +12929,7 @@
  import com.puppycrawl.tools.checkstyle.api.TokenTypes;
  import com.puppycrawl.tools.checkstyle.grammar.java.JavaLanguageLexer;
  import com.puppycrawl.tools.checkstyle.grammar.java.JavaLanguageParser;
-@@ -26,12 +30,9 @@ import com.puppycrawl.tools.checkstyle.grammar.java.JavaLanguageParserBaseVisito
+@@ -26,12 +31,9 @@ import com.puppycrawl.tools.checkstyle.grammar.java.JavaLanguageParserBaseVisito
  import com.puppycrawl.tools.checkstyle.utils.TokenUtil;
  import java.util.ArrayDeque;
  import java.util.ArrayList;
@@ -12917,7 +12942,7 @@
  import org.antlr.v4.runtime.BufferedTokenStream;
  import org.antlr.v4.runtime.CommonTokenStream;
  import org.antlr.v4.runtime.ParserRuleContext;
-@@ -175,7 +176,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -175,7 +177,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
    public DetailAstImpl visitTypeDeclaration(JavaLanguageParser.TypeDeclarationContext ctx) {
      final DetailAstImpl typeDeclaration;
      if (ctx.type == null) {
@@ -12926,7 +12951,25 @@
        ctx.semi
            .subList(1, ctx.semi.size())
            .forEach(semi -> addLastSibling(typeDeclaration, create(semi)));
-@@ -780,7 +781,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -406,7 +408,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+         methodDef,
+         ctx.children.stream()
+             .filter(child -> !(child instanceof JavaLanguageParser.ArrayDeclaratorContext))
+-            .toList());
++            .collect(toImmutableList()));
+ 
+     // We add C style array declarator brackets to TYPE ast
+     final DetailAstImpl typeAst = (DetailAstImpl) methodDef.findFirstToken(TokenTypes.TYPE);
+@@ -469,7 +471,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+     final List<ParseTree> children =
+         ctx.children.stream()
+             .filter(child -> !(child instanceof JavaLanguageParser.ArrayDeclaratorContext))
+-            .toList();
++            .collect(toImmutableList());
+     processChildren(methodDef, children);
+ 
+     // We add C style array declarator brackets to TYPE ast
+@@ -780,7 +782,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
      final DetailAstImpl dummyNode = new DetailAstImpl();
      // Since the TYPE AST is built by visitAnnotationMethodOrConstantRest(), we skip it
      // here (child [0])
@@ -12935,7 +12978,36 @@
      // We also append the SEMI token to the first child [size() - 1],
      // until https://github.com/checkstyle/checkstyle/issues/3151
      dummyNode.getFirstChild().addChild(create(ctx.SEMI()));
-@@ -1416,8 +1417,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -804,7 +806,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+         annotationFieldDef,
+         ctx.children.stream()
+             .filter(child -> !(child instanceof JavaLanguageParser.ArrayDeclaratorContext))
+-            .toList());
++            .collect(toImmutableList()));
+ 
+     // We add C style array declarator brackets to TYPE ast
+     final DetailAstImpl typeAst =
+@@ -850,7 +852,9 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+     // filter 'LITERAL_SUPER'
+     processChildren(
+         primaryCtorCall,
+-        ctx.children.stream().filter(child -> !child.equals(ctx.LITERAL_SUPER())).toList());
++        ctx.children.stream()
++            .filter(child -> !child.equals(ctx.LITERAL_SUPER()))
++            .collect(toImmutableList()));
+     return primaryCtorCall;
+   }
+ 
+@@ -1088,7 +1092,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+         catchParameterDef,
+         ctx.children.stream()
+             .filter(child -> !(child instanceof JavaLanguageParser.VariableModifierContext))
+-            .toList());
++            .collect(toImmutableList()));
+     return catchParameterDef;
+   }
+ 
+@@ -1416,8 +1420,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
  
      // We always add an 'ELIST' node
      final DetailAstImpl expressionList =
@@ -12945,7 +13017,7 @@
  
      DetailAstPair.addAstChild(currentAst, expressionList);
      DetailAstPair.addAstChild(currentAst, create(ctx.RPAREN()));
-@@ -1443,8 +1443,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -1443,8 +1446,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
      methodCall.addChild(visit(ctx.id()));
      // We always add an 'ELIST' node
      final DetailAstImpl expressionList =
@@ -12955,7 +13027,30 @@
  
      methodCall.addChild(expressionList);
      methodCall.addChild(create((Token) ctx.RPAREN().getPayload()));
-@@ -1529,7 +1528,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -1501,7 +1503,9 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+     final DetailAstImpl doubleColon =
+         create(TokenTypes.METHOD_REF, (Token) ctx.DOUBLE_COLON().getPayload());
+     final List<ParseTree> children =
+-        ctx.children.stream().filter(child -> !child.equals(ctx.DOUBLE_COLON())).toList();
++        ctx.children.stream()
++            .filter(child -> !child.equals(ctx.DOUBLE_COLON()))
++            .collect(toImmutableList());
+     processChildren(doubleColon, children);
+     return doubleColon;
+   }
+@@ -1510,7 +1514,10 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+   public DetailAstImpl visitTernaryOp(JavaLanguageParser.TernaryOpContext ctx) {
+     final DetailAstImpl root = create(ctx.QUESTION());
+     processChildren(
+-        root, ctx.children.stream().filter(child -> !child.equals(ctx.QUESTION())).toList());
++        root,
++        ctx.children.stream()
++            .filter(child -> !child.equals(ctx.QUESTION()))
++            .collect(toImmutableList()));
+     return root;
+   }
+ 
+@@ -1529,7 +1536,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
      }
  
      if (binOpList.isEmpty()) {
@@ -12964,7 +13059,7 @@
        bop.addChild(leftChild);
      } else {
        // Map all descendants to individual AST's since we can parallelize this
-@@ -1537,7 +1536,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -1537,7 +1544,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
        final Queue<DetailAstImpl> descendantList =
            binOpList.parallelStream()
                .map(this::getInnerBopAst)
@@ -12973,7 +13068,7 @@
  
        bop.addChild(descendantList.poll());
        DetailAstImpl pointer = bop.getFirstChild();
-@@ -1574,8 +1573,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -1574,8 +1581,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
          create(TokenTypes.METHOD_CALL, (Token) ctx.LPAREN().getPayload());
      // We always add an 'ELIST' node
      final DetailAstImpl expressionList =
@@ -12983,7 +13078,7 @@
  
      final DetailAstImpl dot = create(ctx.DOT());
      dot.addChild(visit(ctx.expr()));
-@@ -1608,8 +1606,8 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -1608,8 +1614,8 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
  
      // We add an 'PARAMETERS' node here whether it exists or not
      final DetailAstImpl parameters =
@@ -12994,7 +13089,7 @@
      addLastSibling(lparen, parameters);
      addLastSibling(lparen, create(ctx.RPAREN()));
      return lparen;
-@@ -1872,8 +1870,8 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -1872,8 +1878,8 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
        root.addChild(dot);
  
        final DetailAstImpl expressionList =
@@ -13005,7 +13100,7 @@
        root.addChild(expressionList);
  
        root.addChild(create(ctx.RPAREN()));
-@@ -1888,8 +1886,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
+@@ -1888,8 +1894,7 @@ public final class JavaAstVisitor extends JavaLanguageParserBaseVisitor<DetailAs
  
      // We always add an 'ELIST' node
      final DetailAstImpl expressionList =
@@ -13218,11 +13313,12 @@
    /**
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/PackageObjectFactory.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/PackageObjectFactory.java
-@@ -19,10 +19,17 @@
+@@ -19,10 +19,18 @@
  
  package com.puppycrawl.tools.checkstyle;
  
 +import static com.google.common.base.Preconditions.checkArgument;
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.util.stream.Collectors.groupingBy;
 +import static java.util.stream.Collectors.joining;
 +import static java.util.stream.Collectors.mapping;
@@ -13237,7 +13333,7 @@
  import java.util.HashMap;
  import java.util.HashSet;
  import java.util.LinkedHashSet;
-@@ -31,7 +38,6 @@ import java.util.Map;
+@@ -31,7 +39,6 @@ import java.util.Map;
  import java.util.Map.Entry;
  import java.util.Set;
  import java.util.function.Supplier;
@@ -13245,7 +13341,7 @@
  import java.util.stream.Stream;
  
  /**
-@@ -126,12 +132,8 @@ public class PackageObjectFactory implements ModuleFactory {
+@@ -126,12 +133,8 @@ public class PackageObjectFactory implements ModuleFactory {
     */
    public PackageObjectFactory(
        Set<String> packageNames, ClassLoader moduleClassLoader, ModuleLoadOption moduleLoadOption) {
@@ -13260,7 +13356,7 @@
  
      // create a copy of the given set, but retain ordering
      packages = new LinkedHashSet<>(packageNames);
-@@ -147,14 +149,10 @@ public class PackageObjectFactory implements ModuleFactory {
+@@ -147,14 +150,10 @@ public class PackageObjectFactory implements ModuleFactory {
     * @throws IllegalArgumentException if moduleClassLoader is null or packageNames is null
     */
    public PackageObjectFactory(String packageName, ClassLoader moduleClassLoader) {
@@ -13278,7 +13374,7 @@
      this.moduleClassLoader = moduleClassLoader;
    }
  
-@@ -272,7 +270,7 @@ public class PackageObjectFactory implements ModuleFactory {
+@@ -272,7 +271,7 @@ public class PackageObjectFactory implements ModuleFactory {
        returnValue = createObject(fullModuleNames.iterator().next());
      } else {
        final String optionalNames =
@@ -13287,7 +13383,7 @@
        final LocalizedMessage exceptionMessage =
            new LocalizedMessage(
                Definitions.CHECKSTYLE_BUNDLE,
-@@ -299,12 +297,11 @@ public class PackageObjectFactory implements ModuleFactory {
+@@ -299,12 +298,11 @@ public class PackageObjectFactory implements ModuleFactory {
        returnValue =
            ModuleReflectionUtil.getCheckstyleModules(packages, loader).stream()
                .collect(
@@ -13303,7 +13399,7 @@
      }
      return returnValue;
    }
-@@ -333,7 +330,7 @@ public class PackageObjectFactory implements ModuleFactory {
+@@ -333,7 +331,7 @@ public class PackageObjectFactory implements ModuleFactory {
    private static String joinPackageNamesWithClassName(String className, Set<String> packages) {
      return packages.stream()
          .collect(
@@ -13312,6 +13408,15 @@
                  PACKAGE_SEPARATOR + className + STRING_SEPARATOR,
                  "",
                  PACKAGE_SEPARATOR + className));
+@@ -381,7 +379,7 @@ public class PackageObjectFactory implements ModuleFactory {
+         packages.stream()
+             .map(packageName -> packageName + PACKAGE_SEPARATOR + name)
+             .flatMap(className -> Stream.of(className, className + CHECK_SUFFIX))
+-            .toList();
++            .collect(toImmutableList());
+     Object instance = null;
+     for (String possibleName : possibleNames) {
+       instance = createObject(possibleName);
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/PropertiesExpander.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/PropertiesExpander.java
 @@ -19,10 +19,12 @@
@@ -13372,18 +13477,19 @@
    }
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/SarifLogger.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/SarifLogger.java
-@@ -19,6 +19,10 @@
+@@ -19,6 +19,11 @@
  
  package com.puppycrawl.tools.checkstyle;
  
 +import static com.google.common.base.Preconditions.checkArgument;
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.nio.charset.StandardCharsets.UTF_8;
 +import static java.util.regex.Pattern.CASE_INSENSITIVE;
 +
  import com.puppycrawl.tools.checkstyle.api.AuditEvent;
  import com.puppycrawl.tools.checkstyle.api.AuditListener;
  import com.puppycrawl.tools.checkstyle.api.AutomaticBean;
-@@ -33,7 +37,6 @@ import java.io.OutputStream;
+@@ -33,7 +38,6 @@ import java.io.OutputStream;
  import java.io.OutputStreamWriter;
  import java.io.PrintWriter;
  import java.io.StringWriter;
@@ -13391,7 +13497,7 @@
  import java.util.ArrayList;
  import java.util.HashMap;
  import java.util.LinkedHashMap;
-@@ -103,7 +106,7 @@ public class SarifLogger extends AbstractAutomaticBean implements AuditListener
+@@ -103,7 +107,7 @@ public class SarifLogger extends AbstractAutomaticBean implements AuditListener
  
    /** A pattern to match a file with a Windows drive letter. */
    private static final Pattern WINDOWS_DRIVE_LETTER_PATTERN =
@@ -13400,7 +13506,7 @@
  
    /** Comma and line separator. */
    private static final String COMMA_LINE_SEPARATOR = ",\n";
-@@ -177,10 +180,8 @@ public class SarifLogger extends AbstractAutomaticBean implements AuditListener
+@@ -177,10 +181,8 @@ public class SarifLogger extends AbstractAutomaticBean implements AuditListener
     */
    public SarifLogger(OutputStream outputStream, OutputStreamOptions outputStreamOptions)
        throws IOException {
@@ -13413,7 +13519,16 @@
      closeStream = outputStreamOptions == OutputStreamOptions.CLOSE;
      loadModuleMetadata();
      report = readResource("/com/puppycrawl/tools/checkstyle/sarif/SarifReport.template");
-@@ -513,7 +514,7 @@ public class SarifLogger extends AbstractAutomaticBean implements AuditListener
+@@ -276,7 +278,7 @@ public class SarifLogger extends AbstractAutomaticBean implements AuditListener
+               final String message = messages.get(key);
+               return messageStrings.replace("${key}", key).replace("${text}", escape(message));
+             })
+-        .toList();
++        .collect(toImmutableList());
+   }
+ 
+   /**
+@@ -513,7 +515,7 @@ public class SarifLogger extends AbstractAutomaticBean implements AuditListener
          result.write(buffer, 0, length);
          length = inputStream.read(buffer);
        }
@@ -13600,6 +13715,46 @@
      closeStream = outputStreamOptions == OutputStreamOptions.CLOSE;
    }
  
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/ant/CheckstyleAntTask.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/ant/CheckstyleAntTask.java
+@@ -19,6 +19,8 @@
+ 
+ package com.puppycrawl.tools.checkstyle.ant;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
+ import com.puppycrawl.tools.checkstyle.AbstractAutomaticBean.OutputStreamOptions;
+ import com.puppycrawl.tools.checkstyle.Checker;
+ import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
+@@ -485,7 +487,7 @@ public class CheckstyleAntTask extends Task {
+     allFiles.addAll(filesFromFileSets);
+ 
+     final List<Path> filesFromPaths = scanPaths();
+-    allFiles.addAll(filesFromPaths.stream().map(Path::toFile).toList());
++    allFiles.addAll(filesFromPaths.stream().map(Path::toFile).collect(toImmutableList()));
+ 
+     return allFiles;
+   }
+@@ -559,7 +561,7 @@ public class CheckstyleAntTask extends Task {
+       allFiles.addAll(scannedFiles);
+     }
+ 
+-    return allFiles.stream().map(Path::toFile).toList();
++    return allFiles.stream().map(Path::toFile).collect(toImmutableList());
+   }
+ 
+   /**
+@@ -581,7 +583,9 @@ public class CheckstyleAntTask extends Task {
+             scanner.getBasedir()),
+         Project.MSG_VERBOSE);
+ 
+-    return Arrays.stream(fileNames).map(scanner.getBasedir().toPath()::resolve).toList();
++    return Arrays.stream(fileNames)
++        .map(scanner.getBasedir().toPath()::resolve)
++        .collect(toImmutableList());
+   }
+ 
+   /** Poor man enumeration for the formatter types. */
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/api/AbstractCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/api/AbstractCheck.java
 @@ -19,6 +19,8 @@
@@ -14067,6 +14222,26 @@
      } else if (isSuperCall(ast)) {
        final MethodNode methodNode = methodStack.getLast();
        methodNode.setCallingSuper();
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/ConstructorsDeclarationGroupingCheck.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/ConstructorsDeclarationGroupingCheck.java
+@@ -19,6 +19,8 @@
+ 
+ package com.puppycrawl.tools.checkstyle.checks.coding;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
+ import com.puppycrawl.tools.checkstyle.StatelessCheck;
+ import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
+ import com.puppycrawl.tools.checkstyle.api.DetailAST;
+@@ -97,7 +99,7 @@ public class ConstructorsDeclarationGroupingCheck extends AbstractCheck {
+       final List<DetailAST> constructorsToLog =
+           childrenAfterFirstNonConstructor.stream()
+               .filter(ConstructorsDeclarationGroupingCheck::isConstructor)
+-              .toList();
++              .collect(toImmutableList());
+ 
+       // find the last grouped constructor
+       final DetailAST lastGroupedConstructor =
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/DeclarationOrderCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/DeclarationOrderCheck.java
 @@ -161,7 +161,7 @@ public class DeclarationOrderCheck extends AbstractCheck {
@@ -14412,6 +14587,26 @@
 +      compileFlags = CASE_INSENSITIVE;
      } else {
        compileFlags = 0;
+     }
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/MatchXpathCheck.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/MatchXpathCheck.java
+@@ -19,6 +19,8 @@
+ 
+ package com.puppycrawl.tools.checkstyle.checks.coding;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
+ import com.puppycrawl.tools.checkstyle.StatelessCheck;
+ import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
+ import com.puppycrawl.tools.checkstyle.api.DetailAST;
+@@ -128,7 +130,7 @@ public class MatchXpathCheck extends AbstractCheck {
+       final List<Item> matchingItems = xpathExpression.evaluate(xpathDynamicContext);
+       return matchingItems.stream()
+           .map(item -> (DetailAST) ((AbstractNode) item).getUnderlyingNode())
+-          .toList();
++          .collect(toImmutableList());
+     } catch (XPathException exc) {
+       throw new IllegalStateException("Evaluation of Xpath query failed: " + query, exc);
      }
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/MissingNullCaseInSwitchCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/MissingNullCaseInSwitchCheck.java
@@ -14863,7 +15058,16 @@
  
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/UnusedLocalVariableCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/coding/UnusedLocalVariableCheck.java
-@@ -228,7 +228,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+@@ -19,6 +19,8 @@
+ 
+ package com.puppycrawl.tools.checkstyle.checks.coding;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
+ import com.puppycrawl.tools.checkstyle.FileStatefulCheck;
+ import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
+ import com.puppycrawl.tools.checkstyle.api.DetailAST;
+@@ -228,7 +230,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
        leaveCompilationUnit();
      } else if (isNonLocalTypeDeclaration(ast)) {
        depth--;
@@ -14872,7 +15076,7 @@
      }
    }
  
-@@ -292,7 +292,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+@@ -292,7 +294,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
      final String qualifiedName = getQualifiedTypeDeclarationName(typeDeclAst);
      final TypeDeclDesc currTypeDecl = new TypeDeclDesc(qualifiedName, depth, typeDeclAst);
      depth++;
@@ -14881,7 +15085,7 @@
      typeDeclAstToTypeDeclDesc.put(typeDeclAst, currTypeDecl);
    }
  
-@@ -302,7 +302,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+@@ -302,7 +304,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
     * @param literalNewAst literalNewAst
     */
    private void visitLocalAnonInnerClass(DetailAST literalNewAst) {
@@ -14890,7 +15094,7 @@
      anonInnerClassHolders.add(getBlockContainingLocalAnonInnerClass(literalNewAst));
    }
  
-@@ -348,8 +348,8 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+@@ -348,8 +350,8 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
     * @param variablesStack stack of all the relevant variables in the scope
     */
    private void logViolations(DetailAST scopeAst, Deque<VariableDesc> variablesStack) {
@@ -14901,7 +15105,7 @@
        if (!variableDesc.isUsed() && !variableDesc.isInstVarOrClassVar()) {
          final DetailAST typeAst = variableDesc.getTypeAst();
          if (allowUnnamedVariables) {
-@@ -431,7 +431,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+@@ -431,7 +433,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
        if (isInstanceVarInInnerClass) {
          desc.registerAsInstOrClassVar();
        }
@@ -14910,7 +15114,16 @@
      }
    }
  
-@@ -630,7 +630,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+@@ -525,7 +527,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+             typeDeclDesc -> {
+               return hasSameNameAsSuperClass(superClassName, typeDeclDesc);
+             })
+-        .toList();
++        .collect(toImmutableList());
+   }
+ 
+   /**
+@@ -630,7 +632,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
      final String className = typeDeclAst.findFirstToken(TokenTypes.IDENT).getText();
      String outerClassQualifiedName = null;
      if (!typeDeclarations.isEmpty()) {
@@ -14919,7 +15132,7 @@
      }
      return CheckUtil.getQualifiedTypeDeclarationName(
          packageName, outerClassQualifiedName, className);
-@@ -963,7 +963,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+@@ -963,7 +965,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
            instVar -> {
              final VariableDesc variableDesc = new VariableDesc(instVar.getName(), updatedScope);
              variableDesc.registerAsInstOrClassVar();
@@ -14928,7 +15141,7 @@
            });
        return instAndClassVarDeque;
      }
-@@ -974,7 +974,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
+@@ -974,7 +976,7 @@ public class UnusedLocalVariableCheck extends AbstractCheck {
       * @param variableDesc variable to be added
       */
      public void addInstOrClassVar(VariableDesc variableDesc) {
@@ -15276,11 +15489,12 @@
      return result;
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/header/MultiFileRegexpHeaderCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/header/MultiFileRegexpHeaderCheck.java
-@@ -19,6 +19,11 @@
+@@ -19,6 +19,12 @@
  
  package com.puppycrawl.tools.checkstyle.checks.header;
  
 +import static com.google.common.base.Preconditions.checkArgument;
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.nio.charset.StandardCharsets.UTF_8;
 +import static java.util.stream.Collectors.joining;
 +import static java.util.stream.Collectors.toUnmodifiableSet;
@@ -15288,7 +15502,7 @@
  import com.puppycrawl.tools.checkstyle.FileStatefulCheck;
  import com.puppycrawl.tools.checkstyle.PropertyType;
  import com.puppycrawl.tools.checkstyle.XdocsPropertyType;
-@@ -33,13 +38,11 @@ import java.io.IOException;
+@@ -33,13 +39,11 @@ import java.io.IOException;
  import java.io.InputStreamReader;
  import java.io.LineNumberReader;
  import java.net.URI;
@@ -15302,7 +15516,7 @@
  
  /**
   * <div> Checks the header of a source file against multiple header files that contain a <a
-@@ -113,7 +116,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
+@@ -113,7 +117,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
    public String getConfiguredHeaderPaths() {
      return headerFilesMetadata.stream()
          .map(HeaderFileMetadata::getHeaderFilePath)
@@ -15311,7 +15525,7 @@
    }
  
    @Override
-@@ -121,7 +124,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
+@@ -121,7 +125,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
      return headerFilesMetadata.stream()
          .map(HeaderFileMetadata::getHeaderFileUri)
          .map(URI::toASCIIString)
@@ -15320,8 +15534,12 @@
    }
  
    @Override
-@@ -133,7 +136,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
-               .toList();
+@@ -130,10 +134,10 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
+       final List<MatchResult> matchResult =
+           headerFilesMetadata.stream()
+               .map(headerFile -> matchHeader(fileText, headerFile))
+-              .toList();
++              .collect(toImmutableList());
  
        if (matchResult.stream().noneMatch(match -> match.isMatching)) {
 -        final MatchResult mismatch = matchResult.get(0);
@@ -15329,7 +15547,7 @@
          final String allConfiguredHeaderPaths = getConfiguredHeaderPaths();
          log(
              mismatch.lineNumber,
-@@ -220,8 +223,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
+@@ -220,8 +224,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
      final List<String> readerLines = new ArrayList<>();
      try (LineNumberReader lineReader =
          new LineNumberReader(
@@ -15339,7 +15557,7 @@
        String line;
        do {
          line = lineReader.readLine();
-@@ -233,9 +235,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
+@@ -233,9 +236,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
        throw new IllegalArgumentException("unable to load header file " + headerFile, exc);
      }
  
@@ -15350,7 +15568,7 @@
      return readerLines;
    }
  
-@@ -280,9 +280,7 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
+@@ -280,14 +281,14 @@ public class MultiFileRegexpHeaderCheck extends AbstractFileSetCheck
       * @throws IllegalArgumentException if the header file is invalid or cannot be read
       */
      public static HeaderFileMetadata createFromFile(String headerPath) {
@@ -15361,6 +15579,14 @@
        try {
          final URI uri = CommonUtil.getUriByFilename(headerPath);
          final List<String> readerLines = getLines(headerPath, uri);
+         final List<Pattern> patterns =
+-            readerLines.stream().map(HeaderFileMetadata::createPatternFromLine).toList();
++            readerLines.stream()
++                .map(HeaderFileMetadata::createPatternFromLine)
++                .collect(toImmutableList());
+         return new HeaderFileMetadata(uri, headerPath, patterns, readerLines);
+       } catch (CheckstyleException exc) {
+         throw new IllegalArgumentException(
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/header/RegexpHeaderCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/header/RegexpHeaderCheck.java
 @@ -19,6 +19,8 @@
@@ -15515,16 +15741,17 @@
        } else {
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/imports/UnusedImportsCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/imports/UnusedImportsCheck.java
-@@ -19,6 +19,8 @@
+@@ -19,6 +19,9 @@
  
  package com.puppycrawl.tools.checkstyle.checks.imports;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.util.regex.Pattern.CASE_INSENSITIVE;
 +
  import com.puppycrawl.tools.checkstyle.FileStatefulCheck;
  import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
  import com.puppycrawl.tools.checkstyle.api.DetailAST;
-@@ -94,11 +96,11 @@ public class UnusedImportsCheck extends AbstractCheck {
+@@ -94,11 +97,11 @@ public class UnusedImportsCheck extends AbstractCheck {
  
    /** Reference pattern. */
    private static final Pattern REFERENCE =
@@ -15538,6 +15765,24 @@
  
    /** Suffix for the star import. */
    private static final String STAR_IMPORT_SUFFIX = ".*";
+@@ -307,7 +310,7 @@ public class UnusedImportsCheck extends AbstractCheck {
+     // Process BLOCK tags
+     final List<JavadocTag> blockTags = getTargetTags(textBlock, JavadocUtil.JavadocTagType.BLOCK);
+     final List<JavadocTag> targetTags =
+-        Stream.concat(inlineTags.stream(), blockTags.stream()).toList();
++        Stream.concat(inlineTags.stream(), blockTags.stream()).collect(toImmutableList());
+ 
+     final Set<String> references = new HashSet<>();
+ 
+@@ -331,7 +334,7 @@ public class UnusedImportsCheck extends AbstractCheck {
+         .filter(tag -> isMatchingTagType(tag, javadocTagType))
+         .map(UnusedImportsCheck::bestTryToMatchReference)
+         .flatMap(Optional::stream)
+-        .toList();
++        .collect(toImmutableList());
+   }
+ 
+   /**
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/indentation/CommentsIndentationCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/indentation/CommentsIndentationCheck.java
 @@ -489,7 +489,7 @@ public class CommentsIndentationCheck extends AbstractCheck {
@@ -15589,17 +15834,18 @@
    /**
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/javadoc/AbstractJavadocCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/javadoc/AbstractJavadocCheck.java
-@@ -19,6 +19,9 @@
+@@ -19,6 +19,10 @@
  
  package com.puppycrawl.tools.checkstyle.checks.javadoc;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.util.stream.Collectors.joining;
 +import static java.util.stream.Collectors.toUnmodifiableSet;
 +
  import com.puppycrawl.tools.checkstyle.JavadocDetailNodeParser;
  import com.puppycrawl.tools.checkstyle.JavadocDetailNodeParser.ParseErrorMessage;
  import com.puppycrawl.tools.checkstyle.JavadocDetailNodeParser.ParseStatus;
-@@ -38,7 +41,6 @@ import java.util.List;
+@@ -38,7 +42,6 @@ import java.util.List;
  import java.util.Locale;
  import java.util.Map;
  import java.util.Set;
@@ -15607,7 +15853,17 @@
  
  /**
   * Base class for Checks that process Javadoc comments.
-@@ -198,7 +200,7 @@ public abstract class AbstractJavadocCheck extends AbstractCheck {
+@@ -172,7 +175,8 @@ public abstract class AbstractJavadocCheck extends AbstractCheck {
+   public void init() {
+     validateDefaultJavadocTokens();
+     if (javadocTokens.isEmpty()) {
+-      javadocTokens.addAll(Arrays.stream(getDefaultJavadocTokens()).boxed().toList());
++      javadocTokens.addAll(
++          Arrays.stream(getDefaultJavadocTokens()).boxed().collect(toImmutableList()));
+     } else {
+       final int[] acceptableJavadocTokens = getAcceptableJavadocTokens();
+       Arrays.sort(acceptableJavadocTokens);
+@@ -198,13 +202,13 @@ public abstract class AbstractJavadocCheck extends AbstractCheck {
     */
    private void validateDefaultJavadocTokens() {
      final Set<Integer> defaultTokens =
@@ -15616,7 +15872,14 @@
  
      final List<Integer> missingRequiredTokenNames =
          Arrays.stream(getRequiredJavadocTokens())
-@@ -213,9 +215,7 @@ public abstract class AbstractJavadocCheck extends AbstractCheck {
+             .boxed()
+             .filter(token -> !defaultTokens.contains(token))
+-            .toList();
++            .collect(toImmutableList());
+ 
+     if (!missingRequiredTokenNames.isEmpty()) {
+       final String message =
+@@ -213,9 +217,7 @@ public abstract class AbstractJavadocCheck extends AbstractCheck {
                "Javadoc Token \"%s\" from required javadoc "
                    + "tokens was not found in default "
                    + "javadoc tokens list in check %s",
@@ -15961,18 +16224,19 @@
      final String commentText = convertLinesToString(lines);
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/checks/metrics/AbstractClassCouplingCheck.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/checks/metrics/AbstractClassCouplingCheck.java
-@@ -19,6 +19,10 @@
+@@ -19,6 +19,11 @@
  
  package com.puppycrawl.tools.checkstyle.checks.metrics;
  
 +import static com.google.common.base.Preconditions.checkArgument;
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.util.function.Predicate.not;
 +
 +import com.google.common.collect.ImmutableSet;
  import com.puppycrawl.tools.checkstyle.FileStatefulCheck;
  import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
  import com.puppycrawl.tools.checkstyle.api.DetailAST;
-@@ -29,7 +33,6 @@ import com.puppycrawl.tools.checkstyle.utils.TokenUtil;
+@@ -29,7 +34,6 @@ import com.puppycrawl.tools.checkstyle.utils.TokenUtil;
  import java.util.ArrayDeque;
  import java.util.ArrayList;
  import java.util.Arrays;
@@ -15980,7 +16244,7 @@
  import java.util.Deque;
  import java.util.HashMap;
  import java.util.List;
-@@ -37,7 +40,6 @@ import java.util.Map;
+@@ -37,7 +41,6 @@ import java.util.Map;
  import java.util.Optional;
  import java.util.Set;
  import java.util.TreeSet;
@@ -15988,7 +16252,7 @@
  import java.util.regex.Pattern;
  
  /** Base class for coupling calculation. */
-@@ -123,7 +125,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
+@@ -123,7 +126,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
            "Stream");
  
    /** Package names to ignore. */
@@ -15997,7 +16261,7 @@
  
    /** Pattern to match brackets in a full type name. */
    private static final Pattern BRACKET_PATTERN = Pattern.compile("\\[[^]]*]");
-@@ -206,11 +208,11 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
+@@ -206,11 +209,11 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
     */
    public void setExcludedPackages(String... excludedPackages) {
      final List<String> invalidIdentifiers =
@@ -16006,7 +16270,7 @@
 -      throw new IllegalArgumentException(
 -          "the following values are not valid identifiers: " + invalidIdentifiers);
 -    }
-+        Arrays.stream(excludedPackages).filter(not(CommonUtil::isName)).toList();
++        Arrays.stream(excludedPackages).filter(not(CommonUtil::isName)).collect(toImmutableList());
 +    checkArgument(
 +        invalidIdentifiers.isEmpty(),
 +        "the following values are not valid identifiers: %s",
@@ -16014,7 +16278,7 @@
  
      this.excludedPackages = Set.of(excludedPackages);
    }
-@@ -219,7 +221,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
+@@ -219,7 +222,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
    public final void beginTree(DetailAST ast) {
      importedClassPackages.clear();
      classesContexts.clear();
@@ -16023,7 +16287,7 @@
      packageName = "";
    }
  
-@@ -294,12 +296,12 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
+@@ -294,12 +297,12 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
     * @param ast The class ast.
     */
    private void createNewClassContext(String className, DetailAST ast) {
@@ -16038,7 +16302,7 @@
    }
  
    /**
-@@ -308,7 +310,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
+@@ -308,7 +311,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
     * @param ast TYPE token.
     */
    private void visitType(DetailAST ast) {
@@ -16047,7 +16311,7 @@
    }
  
    /**
-@@ -317,7 +319,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
+@@ -317,7 +320,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
     * @param ast NEW token.
     */
    private void visitLiteralNew(DetailAST ast) {
@@ -16056,7 +16320,7 @@
    }
  
    /**
-@@ -326,7 +328,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
+@@ -326,7 +329,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
     * @param ast THROWS token.
     */
    private void visitLiteralThrows(DetailAST ast) {
@@ -16065,7 +16329,7 @@
    }
  
    /**
-@@ -337,7 +339,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
+@@ -337,7 +340,7 @@ public abstract class AbstractClassCouplingCheck extends AbstractCheck {
    private void visitAnnotationType(DetailAST annotationAST) {
      final DetailAST children = annotationAST.getFirstChild();
      final DetailAST type = children.getNextSibling();
@@ -16556,6 +16820,26 @@
    }
  
    @Override
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/filters/XpathFilterElement.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/filters/XpathFilterElement.java
+@@ -19,6 +19,8 @@
+ 
+ package com.puppycrawl.tools.checkstyle.filters;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
+ import com.puppycrawl.tools.checkstyle.TreeWalkerAuditEvent;
+ import com.puppycrawl.tools.checkstyle.TreeWalkerFilter;
+ import com.puppycrawl.tools.checkstyle.utils.CommonUtil;
+@@ -162,7 +164,7 @@ public class XpathFilterElement implements TreeWalkerFilter {
+     } else {
+       isMatching = false;
+       final List<AbstractNode> nodes =
+-          getItems(event).stream().map(AbstractNode.class::cast).toList();
++          getItems(event).stream().map(AbstractNode.class::cast).collect(toImmutableList());
+       for (AbstractNode abstractNode : nodes) {
+         isMatching =
+             abstractNode.getTokenType() == event.getTokenType()
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/grammar/JavadocCommentsLexerUtil.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/grammar/JavadocCommentsLexerUtil.java
 @@ -19,11 +19,12 @@
@@ -16638,6 +16922,44 @@
    }
  
    /**
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/meta/MetadataGeneratorUtil.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/meta/MetadataGeneratorUtil.java
+@@ -19,6 +19,8 @@
+ 
+ package com.puppycrawl.tools.checkstyle.meta;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
+ import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
+ import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
+ import com.puppycrawl.tools.checkstyle.api.DetailNode;
+@@ -191,7 +193,7 @@ public final class MetadataGeneratorUtil {
+       final List<String> configurableTokens =
+           SiteUtil.getDifference(check.getDefaultTokens(), check.getRequiredTokens()).stream()
+               .map(TokenUtil::getTokenName)
+-              .toList();
++              .collect(toImmutableList());
+       defaultValue = String.join(SiteUtil.COMMA, configurableTokens);
+     } else if (SiteUtil.JAVADOC_TOKENS.equals(property)) {
+       final AbstractJavadocCheck check = (AbstractJavadocCheck) instance;
+@@ -199,7 +201,7 @@ public final class MetadataGeneratorUtil {
+           SiteUtil.getDifference(check.getDefaultJavadocTokens(), check.getRequiredJavadocTokens())
+               .stream()
+               .map(JavadocUtil::getTokenName)
+-              .toList();
++              .collect(toImmutableList());
+       defaultValue = String.join(SiteUtil.COMMA, configurableTokens);
+     } else {
+       defaultValue = SiteUtil.getDefaultValue(property, field, instance, className);
+@@ -296,7 +298,7 @@ public final class MetadataGeneratorUtil {
+                           || fileName.endsWith("Check.java")
+                           || fileName.endsWith("Filter.java");
+                     })
+-                .toList());
++                .collect(toImmutableList()));
+       }
+     }
+ 
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/meta/ModuleDetails.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/meta/ModuleDetails.java
 @@ -19,8 +19,9 @@
@@ -16787,12 +17109,60 @@
    }
  
    /**
---- a/src/main/java/com/puppycrawl/tools/checkstyle/site/SiteUtil.java
-+++ b/src/main/java/com/puppycrawl/tools/checkstyle/site/SiteUtil.java
-@@ -19,6 +19,14 @@
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/site/PropertiesMacro.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/site/PropertiesMacro.java
+@@ -19,6 +19,8 @@
  
  package com.puppycrawl.tools.checkstyle.site;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
+ import com.puppycrawl.tools.checkstyle.PropertyType;
+ import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
+ import com.puppycrawl.tools.checkstyle.api.DetailNode;
+@@ -314,7 +316,7 @@ public class PropertiesMacro extends AbstractMacro {
+         final List<String> configurableTokens =
+             SiteUtil.getDifference(check.getAcceptableTokens(), check.getRequiredTokens()).stream()
+                 .map(TokenUtil::getTokenName)
+-                .toList();
++                .collect(toImmutableList());
+         sink.text("subset of tokens");
+ 
+         writeTokensList(sink, configurableTokens, SiteUtil.PATH_TO_TOKEN_TYPES, true);
+@@ -326,7 +328,7 @@ public class PropertiesMacro extends AbstractMacro {
+                   check.getAcceptableJavadocTokens(), check.getRequiredJavadocTokens())
+               .stream()
+               .map(JavadocUtil::getTokenName)
+-              .toList();
++              .collect(toImmutableList());
+       sink.text("subset of javadoc tokens");
+       writeTokensList(sink, configurableTokens, SiteUtil.PATH_TO_JAVADOC_TOKEN_TYPES, true);
+     } else {
+@@ -463,7 +465,7 @@ public class PropertiesMacro extends AbstractMacro {
+         final List<String> configurableTokens =
+             SiteUtil.getDifference(check.getDefaultTokens(), check.getRequiredTokens()).stream()
+                 .map(TokenUtil::getTokenName)
+-                .toList();
++                .collect(toImmutableList());
+         writeTokensList(sink, configurableTokens, SiteUtil.PATH_TO_TOKEN_TYPES, true);
+       }
+     } else if (SiteUtil.JAVADOC_TOKENS.equals(propertyName)) {
+@@ -472,7 +474,7 @@ public class PropertiesMacro extends AbstractMacro {
+           SiteUtil.getDifference(check.getDefaultJavadocTokens(), check.getRequiredJavadocTokens())
+               .stream()
+               .map(JavadocUtil::getTokenName)
+-              .toList();
++              .collect(toImmutableList());
+       writeTokensList(sink, configurableTokens, SiteUtil.PATH_TO_JAVADOC_TOKEN_TYPES, true);
+     } else {
+       final String defaultValue = getDefaultValue(propertyName, field, instance);
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/site/SiteUtil.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/site/SiteUtil.java
+@@ -19,6 +19,15 @@
+ 
+ package com.puppycrawl.tools.checkstyle.site;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.util.stream.Collectors.joining;
 +import static java.util.stream.Collectors.toCollection;
 +import static java.util.stream.Collectors.toUnmodifiableSet;
@@ -16804,7 +17174,7 @@
  import com.puppycrawl.tools.checkstyle.Checker;
  import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
  import com.puppycrawl.tools.checkstyle.ModuleFactory;
-@@ -71,7 +79,6 @@ import java.util.Optional;
+@@ -71,7 +80,6 @@ import java.util.Optional;
  import java.util.Set;
  import java.util.TreeSet;
  import java.util.regex.Pattern;
@@ -16812,7 +17182,7 @@
  import java.util.stream.IntStream;
  import java.util.stream.Stream;
  import javax.annotation.Nullable;
-@@ -142,12 +149,17 @@ public final class SiteUtil {
+@@ -142,12 +150,17 @@ public final class SiteUtil {
  
    /** Class name and their corresponding parent module name. */
    private static final Map<Class<?>, String> CLASS_TO_PARENT_MODULE =
@@ -16836,7 +17206,7 @@
  
    /** Set of properties that every check has. */
    private static final Set<String> CHECK_PROPERTIES = getProperties(AbstractCheck.class);
-@@ -170,7 +182,7 @@ public final class SiteUtil {
+@@ -170,7 +183,7 @@ public final class SiteUtil {
  
    /** Set of properties that are undocumented. Those are internal properties. */
    private static final Set<String> UNDOCUMENTED_PROPERTIES =
@@ -16845,7 +17215,7 @@
            "SuppressWithNearbyCommentFilter.fileContents", "SuppressionCommentFilter.fileContents");
  
    /** Properties that can not be gathered from class instance. */
-@@ -378,7 +390,7 @@ public final class SiteUtil {
+@@ -378,7 +391,7 @@ public final class SiteUtil {
              (path, attr) -> {
                return attr.isRegularFile() && path.toString().endsWith(TEMPLATE_FILE_EXTENSION);
              })) {
@@ -16854,7 +17224,7 @@
      } catch (IOException ioException) {
        throw new MacroExecutionException("Failed to find xdocs templates", ioException);
      }
-@@ -405,7 +417,7 @@ public final class SiteUtil {
+@@ -405,7 +418,7 @@ public final class SiteUtil {
      }
  
      // If parent class is not found, check interfaces
@@ -16863,7 +17233,7 @@
        final Class<?>[] interfaces = moduleClass.getInterfaces();
        for (Class<?> interfaceClass : interfaces) {
          parentModuleName = CLASS_TO_PARENT_MODULE.get(interfaceClass);
-@@ -415,7 +427,7 @@ public final class SiteUtil {
+@@ -415,7 +428,7 @@ public final class SiteUtil {
        }
      }
  
@@ -16872,7 +17242,7 @@
        final String message =
            String.format(
                Locale.ROOT, "Failed to find parent module for %s", moduleClass.getSimpleName());
-@@ -439,7 +451,7 @@ public final class SiteUtil {
+@@ -439,7 +452,7 @@ public final class SiteUtil {
                  prop -> {
                    return !isGlobalProperty(clss, prop) && !isUndocumentedProperty(clss, prop);
                  })
@@ -16881,7 +17251,7 @@
      properties.addAll(getNonExplicitProperties(instance, clss));
      return new TreeSet<>(properties);
    }
-@@ -577,7 +589,7 @@ public final class SiteUtil {
+@@ -577,7 +590,7 @@ public final class SiteUtil {
      treeWalkerConfig.addChild(scraperCheckConfig);
      try {
        checker.configure(defaultConfiguration);
@@ -16890,7 +17260,7 @@
        checker.process(filesToProcess);
        checker.destroy();
      } catch (CheckstyleException checkstyleException) {
-@@ -728,7 +740,7 @@ public final class SiteUtil {
+@@ -728,7 +741,7 @@ public final class SiteUtil {
          getPropertyVersionFromItsJavadoc(propertyJavadoc);
  
      if (specifiedPropertyVersionInPropertyJavadoc.isPresent()) {
@@ -16899,7 +17269,18 @@
      } else {
        final String moduleSince = getSinceVersionFromJavadoc(moduleJavadoc);
  
-@@ -973,9 +985,7 @@ public final class SiteUtil {
+@@ -809,7 +822,9 @@ public final class SiteUtil {
+    * @return the List of DetailNodes of selected type.
+    */
+   public static List<DetailNode> getNodesOfSpecificType(DetailNode[] allNodes, int neededType) {
+-    return Arrays.stream(allNodes).filter(child -> child.getType() == neededType).toList();
++    return Arrays.stream(allNodes)
++        .filter(child -> child.getType() == neededType)
++        .collect(toImmutableList());
+   }
+ 
+   /**
+@@ -973,9 +988,7 @@ public final class SiteUtil {
      if (value != null && Array.getLength(value) > 0) {
        result =
            removeSquareBrackets(
@@ -16910,7 +17291,7 @@
      }
  
      return result;
-@@ -1003,8 +1013,7 @@ public final class SiteUtil {
+@@ -1003,8 +1016,7 @@ public final class SiteUtil {
        result = "";
      } else {
        try (Stream<?> valuesStream = getValuesStream(value)) {
@@ -16920,7 +17301,7 @@
        }
      }
  
-@@ -1036,10 +1045,7 @@ public final class SiteUtil {
+@@ -1036,10 +1048,7 @@ public final class SiteUtil {
     */
    private static String getIntArrayPropertyValue(Object value) {
      try (IntStream stream = getIntStream(value)) {
@@ -16932,16 +17313,21 @@
      }
    }
  
-@@ -1148,7 +1154,7 @@ public final class SiteUtil {
+@@ -1148,8 +1157,11 @@ public final class SiteUtil {
     */
    public static List<Integer> getDifference(int[] tokens, int... subtractions) {
      final Set<Integer> subtractionsSet =
 -        Arrays.stream(subtractions).boxed().collect(Collectors.toUnmodifiableSet());
+-    return Arrays.stream(tokens).boxed().filter(token -> !subtractionsSet.contains(token)).toList();
 +        Arrays.stream(subtractions).boxed().collect(toUnmodifiableSet());
-     return Arrays.stream(tokens).boxed().filter(token -> !subtractionsSet.contains(token)).toList();
++    return Arrays.stream(tokens)
++        .boxed()
++        .filter(token -> !subtractionsSet.contains(token))
++        .collect(toImmutableList());
    }
  
-@@ -1272,8 +1278,8 @@ public final class SiteUtil {
+   /**
+@@ -1272,8 +1284,8 @@ public final class SiteUtil {
      boolean isInHrefAttribute = false;
      final StringBuilder description = new StringBuilder(128);
      final List<DetailNode> descriptionNodes = getFirstJavadocParagraphNodes(javadoc);
@@ -16952,7 +17338,7 @@
  
      while (node != null) {
        if (node.getType() == JavadocCommentsTokenTypes.TAG_ATTR_NAME
-@@ -1345,8 +1351,8 @@ public final class SiteUtil {
+@@ -1345,8 +1357,8 @@ public final class SiteUtil {
      if (firstParagraphNodes.isEmpty()) {
        result = "";
      } else {
@@ -17296,16 +17682,27 @@
    }
 --- a/src/main/java/com/puppycrawl/tools/checkstyle/utils/UnmodifiableCollectionUtil.java
 +++ b/src/main/java/com/puppycrawl/tools/checkstyle/utils/UnmodifiableCollectionUtil.java
-@@ -19,6 +19,8 @@
+@@ -19,6 +19,10 @@
  
  package com.puppycrawl.tools.checkstyle.utils;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
 +import com.google.common.collect.ImmutableMap;
 +import com.google.common.collect.ImmutableSet;
  import java.util.Arrays;
  import java.util.Collection;
  import java.util.Collections;
-@@ -80,7 +82,7 @@ public final class UnmodifiableCollectionUtil {
+@@ -56,7 +60,7 @@ public final class UnmodifiableCollectionUtil {
+    * @return An unmodifiable List containing elements of the specified type.
+    */
+   public static <S, T> List<T> unmodifiableList(Collection<S> items, Class<T> elementType) {
+-    return items.stream().map(elementType::cast).toList();
++    return items.stream().map(elementType::cast).collect(toImmutableList());
+   }
+ 
+   /**
+@@ -80,7 +84,7 @@ public final class UnmodifiableCollectionUtil {
     * @return an immutable copy of the input map
     */
    public static <K, V> Map<K, V> copyOfMap(Map<? extends K, ? extends V> map) {
@@ -17314,7 +17711,7 @@
    }
  
    /**
-@@ -91,6 +93,6 @@ public final class UnmodifiableCollectionUtil {
+@@ -91,6 +95,6 @@ public final class UnmodifiableCollectionUtil {
     * @return immutable set
     */
    public static <T> Set<T> singleton(T obj) {
@@ -17396,17 +17793,42 @@
    }
  
    /**
+--- a/src/main/java/com/puppycrawl/tools/checkstyle/xpath/XpathQueryGenerator.java
++++ b/src/main/java/com/puppycrawl/tools/checkstyle/xpath/XpathQueryGenerator.java
+@@ -19,6 +19,8 @@
+ 
+ package com.puppycrawl.tools.checkstyle.xpath;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
++
+ import com.puppycrawl.tools.checkstyle.TreeWalkerAuditEvent;
+ import com.puppycrawl.tools.checkstyle.api.DetailAST;
+ import com.puppycrawl.tools.checkstyle.api.FileText;
+@@ -143,7 +145,9 @@ public class XpathQueryGenerator {
+    * @return list of xpath queries of nodes, matching line number, column number and token type
+    */
+   public List<String> generate() {
+-    return getMatchingAstElements().stream().map(XpathQueryGenerator::generateXpathQuery).toList();
++    return getMatchingAstElements().stream()
++        .map(XpathQueryGenerator::generateXpathQuery)
++        .collect(toImmutableList());
+   }
+ 
+   /**
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/AbstractAutomaticBeanTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/AbstractAutomaticBeanTest.java
-@@ -21,6 +21,7 @@ package com.puppycrawl.tools.checkstyle;
+@@ -19,8 +19,10 @@
  
+ package com.puppycrawl.tools.checkstyle;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
  import static com.google.common.truth.Truth.assertWithMessage;
  
 +import com.google.common.collect.ImmutableList;
  import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
  import com.puppycrawl.tools.checkstyle.api.Scope;
  import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
-@@ -35,9 +36,9 @@ import org.apache.commons.beanutils.ConvertUtilsBean;
+@@ -35,9 +37,9 @@ import org.apache.commons.beanutils.ConvertUtilsBean;
  import org.apache.commons.beanutils.Converter;
  import org.junit.jupiter.api.Test;
  
@@ -17418,7 +17840,7 @@
      final TestBean testBean = new TestBean();
      final DefaultConfiguration conf = new DefaultConfiguration("testConf");
      conf.addProperty("NonExistent", "doesn't matter");
-@@ -54,7 +55,7 @@ public class AbstractAutomaticBeanTest {
+@@ -54,7 +56,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17427,7 +17849,7 @@
      final TestBean testBean = new TestBean();
      final DefaultConfiguration conf = new DefaultConfiguration("testConf");
      conf.addProperty("privateField", "doesn't matter");
-@@ -71,7 +72,7 @@ public class AbstractAutomaticBeanTest {
+@@ -71,7 +73,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17436,7 +17858,7 @@
      final TestBean testBean = new TestBean();
      testBean.configure(new DefaultConfiguration("bean config"));
      testBean.setupChild(null);
-@@ -91,7 +92,7 @@ public class AbstractAutomaticBeanTest {
+@@ -91,7 +93,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17445,7 +17867,7 @@
      final TestBean testBean = new TestBean();
      final DefaultConfiguration parentConf = new DefaultConfiguration("parentConf");
      final DefaultConfiguration childConf = new DefaultConfiguration("childConf");
-@@ -112,7 +113,7 @@ public class AbstractAutomaticBeanTest {
+@@ -112,7 +114,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17454,7 +17876,7 @@
      final TestBean testBean = new TestBean();
      final DefaultContext context = new DefaultContext();
      context.add("exceptionalMethod", 123.0f);
-@@ -133,7 +134,7 @@ public class AbstractAutomaticBeanTest {
+@@ -133,7 +135,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17463,7 +17885,7 @@
      final TestBean testBean = new TestBean();
      final DefaultContext context = new DefaultContext();
      context.add("val", "some string");
-@@ -154,7 +155,7 @@ public class AbstractAutomaticBeanTest {
+@@ -154,7 +156,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17472,7 +17894,7 @@
      final TestBean testBean = new TestBean();
      testBean.setVal(0);
      testBean.setWrong("wrongVal");
-@@ -171,7 +172,7 @@ public class AbstractAutomaticBeanTest {
+@@ -171,7 +173,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17481,7 +17903,7 @@
      final ConvertUtilsBeanStub convertUtilsBean = new ConvertUtilsBeanStub();
      TestUtil.invokeStaticMethod(
          AbstractAutomaticBean.class, "registerIntegralTypes", convertUtilsBean);
-@@ -181,7 +182,7 @@ public class AbstractAutomaticBeanTest {
+@@ -181,7 +183,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17490,7 +17912,7 @@
      final ConverterBean bean = new ConverterBean();
  
      // methods are not seen as used by reflection
-@@ -215,7 +216,7 @@ public class AbstractAutomaticBeanTest {
+@@ -215,7 +217,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17499,7 +17921,7 @@
      final ConverterBean bean = new ConverterBean();
      final DefaultConfiguration config = new DefaultConfiguration("bean");
      config.addProperty("uri", "");
-@@ -225,7 +226,7 @@ public class AbstractAutomaticBeanTest {
+@@ -225,7 +227,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17508,7 +17930,7 @@
      final ConverterBean bean = new ConverterBean();
      final DefaultConfiguration config = new DefaultConfiguration("bean");
      config.addProperty("uri", "BAD");
-@@ -242,7 +243,7 @@ public class AbstractAutomaticBeanTest {
+@@ -242,7 +244,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17517,7 +17939,16 @@
      final ConverterBean bean = new ConverterBean();
      final DefaultConfiguration config = new DefaultConfiguration("bean");
      final String patternString = "^a*$  , ^b*$ , ^c*$ ";
-@@ -260,11 +261,11 @@ public class AbstractAutomaticBeanTest {
+@@ -251,7 +253,7 @@ public class AbstractAutomaticBeanTest {
+     bean.configure(config);
+ 
+     final List<String> actualPatternStrings =
+-        Arrays.stream(bean.patterns).map(Pattern::pattern).toList();
++        Arrays.stream(bean.patterns).map(Pattern::pattern).collect(toImmutableList());
+ 
+     assertWithMessage("invalid size of result").that(bean.patterns).hasLength(3);
+     assertWithMessage("invalid result")
+@@ -260,16 +262,16 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17531,7 +17962,13 @@
      config.addProperty("patterns", patternString);
      bean.configure(config);
  
-@@ -278,7 +279,7 @@ public class AbstractAutomaticBeanTest {
+     final List<String> actualPatternStrings =
+-        Arrays.stream(bean.patterns).map(Pattern::pattern).toList();
++        Arrays.stream(bean.patterns).map(Pattern::pattern).collect(toImmutableList());
+ 
+     assertWithMessage("invalid size of result").that(bean.patterns).hasLength(1);
+     assertWithMessage("invalid result")
+@@ -278,7 +280,7 @@ public class AbstractAutomaticBeanTest {
    }
  
    @Test
@@ -17542,9 +17979,11 @@
      config.addProperty("patterns", "");
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/AbstractModuleTestSupport.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/AbstractModuleTestSupport.java
-@@ -20,7 +20,11 @@
+@@ -19,8 +19,13 @@
+ 
  package com.puppycrawl.tools.checkstyle;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
  import static com.google.common.truth.Truth.assertWithMessage;
 +import static java.nio.charset.StandardCharsets.UTF_8;
 +import static java.util.stream.Collectors.joining;
@@ -17554,7 +17993,7 @@
  import com.google.common.collect.ImmutableMap;
  import com.google.common.collect.Maps;
  import com.puppycrawl.tools.checkstyle.LocalizedMessage.Utf8Control;
-@@ -52,7 +56,6 @@ import java.util.List;
+@@ -52,7 +57,6 @@ import java.util.List;
  import java.util.Locale;
  import java.util.Map;
  import java.util.ResourceBundle;
@@ -17562,7 +18001,7 @@
  
  public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport {
  
-@@ -421,7 +424,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -421,7 +425,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
        throws Exception {
      final TestInputConfiguration testInputConfiguration = InlineConfigParser.parse(inputFile);
      final DefaultConfiguration parsedConfig = testInputConfiguration.createConfiguration();
@@ -17571,7 +18010,7 @@
      final String basePath = Path.of("").toAbsolutePath().toString();
  
      final Checker checker = createChecker(parsedConfig);
-@@ -452,7 +455,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -452,7 +456,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
      final TestInputConfiguration testInputConfiguration =
          InlineConfigParser.parseWithXmlHeader(inputFile);
      final Configuration parsedConfig = testInputConfiguration.getXmlConfiguration();
@@ -17580,7 +18019,7 @@
      final String basePath = Path.of("").toAbsolutePath().toString();
  
      final Checker checker = createChecker(parsedConfig);
-@@ -490,7 +493,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -490,7 +494,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
      final TestInputConfiguration testInputConfiguration =
          InlineConfigParser.parseWithXmlHeader(inputFile);
      final Configuration parsedConfig = testInputConfiguration.getXmlConfiguration();
@@ -17589,7 +18028,49 @@
      final String basePath = Path.of("").toAbsolutePath().toString();
  
      final Checker checker = createChecker(parsedConfig);
-@@ -713,7 +716,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -630,7 +634,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+    */
+   protected final void execute(Configuration config, String... filenames) throws Exception {
+     final Checker checker = createChecker(config);
+-    final List<File> files = Arrays.stream(filenames).map(File::new).toList();
++    final List<File> files = Arrays.stream(filenames).map(File::new).collect(toImmutableList());
+     checker.process(files);
+     checker.destroy();
+   }
+@@ -643,7 +647,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+    * @throws Exception if there is a problem during checker configuration
+    */
+   protected static void execute(Checker checker, String... filenames) throws Exception {
+-    final List<File> files = Arrays.stream(filenames).map(File::new).toList();
++    final List<File> files = Arrays.stream(filenames).map(File::new).collect(toImmutableList());
+     checker.process(files);
+     checker.destroy();
+   }
+@@ -664,9 +668,9 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+         actualViolations.stream()
+             .map(violation -> violation.substring(0, violation.indexOf(':')))
+             .map(Integer::valueOf)
+-            .toList();
++            .collect(toImmutableList());
+     final List<Integer> expectedViolationLines =
+-        testInputViolations.stream().map(TestInputViolation::getLineNo).toList();
++        testInputViolations.stream().map(TestInputViolation::getLineNo).collect(toImmutableList());
+     assertWithMessage("Violation lines for %s differ.", file)
+         .that(actualViolationLines)
+         .isEqualTo(expectedViolationLines);
+@@ -690,9 +694,9 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+         actualViolations.stream()
+             .map(violation -> violation.substring(0, violation.indexOf(':')))
+             .map(Integer::valueOf)
+-            .toList();
++            .collect(toImmutableList());
+     final List<Integer> expectedViolationLines =
+-        testInputViolations.stream().map(TestInputViolation::getLineNo).toList();
++        testInputViolations.stream().map(TestInputViolation::getLineNo).collect(toImmutableList());
+     assertWithMessage("Violation lines for %s differ.", file)
+         .that(actualViolationLines)
+         .isEqualTo(expectedViolationLines);
+@@ -713,7 +717,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
    private static void verifyContent(String expectedOutputFile, ByteArrayOutputStream outputStream)
        throws IOException {
      final String expectedContent = readFile(expectedOutputFile);
@@ -17598,7 +18079,7 @@
      assertWithMessage("Content should match").that(actualContent).isEqualTo(expectedContent);
    }
  
-@@ -741,7 +744,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -741,7 +745,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
        String expectedOutputFile, ByteArrayOutputStream outputStream, String basePath)
        throws IOException {
      final String expectedContent = readFile(expectedOutputFile);
@@ -17607,7 +18088,7 @@
  
      final String cleanedActualContent =
          rawActualContent
-@@ -754,7 +757,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -754,7 +758,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
                  })
              .map(line -> line.replace(basePath, ""))
              .map(line -> line.replace('\\', '/'))
@@ -17616,7 +18097,7 @@
  
      assertWithMessage("Content should match").that(cleanedActualContent).isEqualTo(expectedContent);
    }
-@@ -771,7 +774,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -771,7 +775,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
        throws Exception {
      stream.flush();
      stream.reset();
@@ -17625,7 +18106,7 @@
      final Checker checker = createChecker(config);
      checker.process(files);
      final Map<String, List<String>> actualViolations = getActualViolations();
-@@ -790,8 +793,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -790,8 +794,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
    private Map<String, List<String>> getActualViolations() throws IOException {
      // process each of the lines
      try (ByteArrayInputStream inputStream = new ByteArrayInputStream(stream.toByteArray());
@@ -17635,7 +18116,7 @@
        final Map<String, List<String>> actualViolations = new HashMap<>();
        for (String line = lnr.readLine(); line != null; line = lnr.readLine()) {
          if ("Audit done.".equals(line) || line.contains("at com")) {
-@@ -904,7 +906,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
+@@ -904,7 +907,7 @@ public abstract class AbstractModuleTestSupport extends AbstractPathTestSupport
    protected static String[] removeSuppressed(
        String[] actualViolations, String... suppressedViolations) {
      final List<String> actualViolationsList =
@@ -17886,7 +18367,14 @@
              1, 1, "messages.properties", "key", null, SeverityLevel.ERROR, null, getClass(), null);
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/CheckerTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/CheckerTest.java
-@@ -25,7 +25,12 @@ import static com.puppycrawl.tools.checkstyle.DefaultLogger.AUDIT_FINISHED_MESSA
+@@ -19,13 +19,19 @@
+ 
+ package com.puppycrawl.tools.checkstyle;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
+ import static com.google.common.truth.Truth.assertWithMessage;
+ import static com.puppycrawl.tools.checkstyle.Checker.EXCEPTION_MSG;
+ import static com.puppycrawl.tools.checkstyle.DefaultLogger.AUDIT_FINISHED_MESSAGE;
  import static com.puppycrawl.tools.checkstyle.DefaultLogger.AUDIT_STARTED_MESSAGE;
  import static com.puppycrawl.tools.checkstyle.checks.NewlineAtEndOfFileCheck.MSG_KEY_NO_NEWLINE_EOF;
  import static com.puppycrawl.tools.checkstyle.checks.sizes.LineLengthCheck.MSG_KEY;
@@ -17899,7 +18387,7 @@
  import com.puppycrawl.tools.checkstyle.AbstractAutomaticBean.OutputStreamOptions;
  import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
  import com.puppycrawl.tools.checkstyle.api.AbstractFileSetCheck;
-@@ -76,16 +81,13 @@ import java.nio.charset.StandardCharsets;
+@@ -76,16 +82,13 @@ import java.nio.charset.StandardCharsets;
  import java.nio.file.Files;
  import java.util.ArrayList;
  import java.util.Arrays;
@@ -17916,7 +18404,7 @@
  import org.junit.jupiter.api.Test;
  import org.junit.jupiter.api.io.TempDir;
  
-@@ -107,8 +109,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -107,8 +110,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    private File createTempFile(String prefix, String suffix) throws IOException {
@@ -17926,7 +18414,7 @@
      return Files.createFile(temporaryFolder.toPath().resolve(name)).toFile();
    }
  
-@@ -139,7 +140,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -139,7 +141,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -17935,7 +18423,7 @@
      final Checker checker = new Checker();
      final DebugAuditAdapter auditAdapter = new DebugAuditAdapter();
      checker.addListener(auditAdapter);
-@@ -154,7 +155,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -154,7 +156,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
      checker.destroy();
  
      final File tempFile = createTempFile("junit");
@@ -17944,7 +18432,7 @@
      final SortedSet<Violation> violations = new TreeSet<>();
      violations.add(
          new Violation(
-@@ -176,7 +177,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -176,7 +178,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -17953,7 +18441,7 @@
      final Checker checker = new Checker();
      final DebugAuditAdapter auditAdapter = new DebugAuditAdapter();
      checker.addListener(auditAdapter);
-@@ -232,7 +233,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -232,7 +234,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -17962,7 +18450,7 @@
      final Checker checker = new Checker();
      final DebugAuditAdapter auditAdapter = new DebugAuditAdapter();
      final DebugAuditAdapter aa2 = new DebugAuditAdapter();
-@@ -289,21 +290,21 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -289,21 +291,21 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -17987,7 +18475,7 @@
      final Checker checker = new Checker();
      final TestBeforeExecutionFileFilter filter = new TestBeforeExecutionFileFilter();
      final TestBeforeExecutionFileFilter f2 = new TestBeforeExecutionFileFilter();
-@@ -312,7 +313,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -312,7 +314,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
      checker.removeBeforeExecutionFileFilter(filter);
  
      f2.resetFilter();
@@ -17996,7 +18484,7 @@
      assertWithMessage("Checker.acceptFileStarted() doesn't call filter")
          .that(f2.wasCalled())
          .isTrue();
-@@ -322,7 +323,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -322,7 +324,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18005,7 +18493,7 @@
      final Checker checker = new Checker();
      final DebugFilter filter = new DebugFilter();
  
-@@ -338,7 +339,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -338,7 +340,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18014,7 +18502,7 @@
      final Checker checker = new Checker();
      final DebugFilter filter = new DebugFilter();
      final DebugFilter f2 = new DebugFilter();
-@@ -359,7 +360,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -359,7 +361,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18023,7 +18511,7 @@
      final DefaultConfiguration checkerConfig = new DefaultConfiguration("configuration");
      checkerConfig.addProperty("charset", StandardCharsets.UTF_8.name());
      checkerConfig.addProperty("cacheFile", createTempFile("junit").getPath());
-@@ -400,7 +401,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -400,7 +402,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18032,7 +18520,7 @@
      final DefaultConfiguration checkerConfig = new DefaultConfiguration("configuration");
      checkerConfig.addProperty("charset", StandardCharsets.UTF_8.name());
      final File tempFile = createTempFile("junit");
-@@ -435,7 +436,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -435,7 +437,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18041,7 +18529,7 @@
      // all  that is set by reflection, so just make code coverage be happy
      final Checker checker = new Checker();
      checker.setBasedir("some");
-@@ -459,14 +460,14 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -459,14 +461,14 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18058,7 +18546,7 @@
      final Checker checker = new Checker();
  
      try {
-@@ -480,7 +481,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -480,7 +482,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18067,7 +18555,7 @@
      final Checker checker = new Checker();
      final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
  
-@@ -494,7 +495,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -494,7 +496,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18076,7 +18564,7 @@
      final Checker checker = new Checker();
      final ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
      checker.setModuleClassLoader(contextClassLoader);
-@@ -525,7 +526,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -525,7 +527,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18085,7 +18573,7 @@
      final Checker checker = new Checker();
      final PackageObjectFactory factory =
          new PackageObjectFactory(new HashSet<>(), Thread.currentThread().getContextClassLoader());
-@@ -543,7 +544,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -543,7 +545,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18094,7 +18582,7 @@
      final DefaultConfiguration checkConfig = createModuleConfig(HiddenFieldCheck.class);
      checkConfig.addProperty("$$No such property", null);
      try {
-@@ -562,7 +563,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -562,7 +564,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18103,7 +18591,7 @@
      final Checker checker = new Checker();
      final PackageObjectFactory factory =
          new PackageObjectFactory(new HashSet<>(), Thread.currentThread().getContextClassLoader());
-@@ -575,12 +576,12 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -575,12 +577,12 @@ public class CheckerTest extends AbstractModuleTestSupport {
      final List<AuditListener> listeners =
          TestUtil.getInternalStateListAuditListener(checker, "listeners");
      assertWithMessage("Invalid child listener class")
@@ -18118,7 +18606,7 @@
      final Checker checker = new Checker();
      final PackageObjectFactory factory =
          new PackageObjectFactory(new HashSet<>(), Thread.currentThread().getContextClassLoader());
-@@ -606,8 +607,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -606,8 +608,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
  
    /** It is OK to have long test method name here as it describes the test purpose. */
    @Test
@@ -18128,7 +18616,7 @@
      assertWithMessage("ExternalResourceHolder has changed his parent")
          .that(ExternalResourceHolder.class.isAssignableFrom(HiddenFieldCheck.class))
          .isFalse();
-@@ -643,7 +643,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -643,7 +644,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18137,7 +18625,7 @@
      final Checker checker = new Checker();
      final PackageObjectFactory factory =
          new PackageObjectFactory(new HashSet<>(), Thread.currentThread().getContextClassLoader());
-@@ -684,7 +684,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -684,7 +685,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18146,7 +18634,7 @@
      final DefaultConfiguration checkerConfig = createRootConfig(null);
      checkerConfig.addProperty("charset", StandardCharsets.UTF_8.name());
      final File cacheFile = createTempFile("junit");
-@@ -732,7 +732,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -732,7 +733,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18155,7 +18643,7 @@
      final DefaultConfiguration violationCheck =
          createModuleConfig(DummyFileSetViolationCheck.class);
      final DefaultConfiguration checkerConfig = new DefaultConfiguration("myConfig");
-@@ -745,7 +745,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -745,7 +746,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
      checker.configure(checkerConfig);
      checker.addListener(getBriefUtLogger());
  
@@ -18164,7 +18652,7 @@
      checker.clearCache();
      // invoke destroy to persist cache
      final PropertyCacheFile cache =
-@@ -761,7 +761,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -761,7 +762,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18173,7 +18661,7 @@
      final Checker checker = new Checker();
      checker.setFileExtensions(".test1", "test2");
      final String[] actual = TestUtil.getInternalState(checker, "fileExtensions", String[].class);
-@@ -771,7 +771,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -771,7 +772,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18182,7 +18670,7 @@
      // The idea of the test is to check that when cache file is not set,
      // the invocation of clearCache method does not throw an exception.
      final Checker checker = new Checker();
-@@ -791,7 +791,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -791,7 +792,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
     *     does not require serialization
     */
    @Test
@@ -18191,7 +18679,7 @@
      // Assume that I/O error is happened when we try to invoke 'lastModified()' method.
      final String errorMessage =
          "Java Virtual Machine is broken"
-@@ -850,7 +850,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -850,7 +851,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
     *     does not require serialization
     */
    @Test
@@ -18200,7 +18688,7 @@
      // Assume that I/O error is happened when we try to invoke 'lastModified()' method.
      final String errorMessage =
          "Java Virtual Machine is broken"
-@@ -908,8 +908,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -908,8 +909,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
  
    /** It is OK to have long test method name here as it describes the test purpose. */
    @Test
@@ -18210,7 +18698,7 @@
      assertWithMessage("ExternalResourceHolder has changed its parent")
          .that(ExternalResourceHolder.class.isAssignableFrom(DummyFilter.class))
          .isFalse();
-@@ -954,8 +953,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -954,8 +954,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    /** It is OK to have long test method name here as it describes the test purpose. */
    // -@cs[ExecutableStatementCount] This test needs to verify many things.
    @Test
@@ -18220,7 +18708,7 @@
      // Use case (https://github.com/checkstyle/checkstyle/pull/3092#issuecomment-218162436):
      // Imagine that cache exists in a file. New version of Checkstyle appear.
      // New release contains update to a some check to have additional external resource.
-@@ -1035,7 +1033,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1035,7 +1034,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18229,7 +18717,7 @@
  
      final String filePath = getPath("InputCheckerClearDetailAstLazyLoadCache.java");
  
-@@ -1044,7 +1042,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1044,7 +1043,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18238,7 +18726,7 @@
      final File cacheFile = createTempFile("junit");
      final DefaultConfiguration violationCheck =
          createModuleConfig(DummyFileSetViolationCheck.class);
-@@ -1071,7 +1069,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1071,7 +1070,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18247,7 +18735,7 @@
      final DefaultConfiguration checkConfig = createModuleConfig(CheckWhichThrowsError.class);
      final String filePath = getPath("InputChecker.java");
      try {
-@@ -1085,7 +1083,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1085,7 +1084,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18256,7 +18744,7 @@
      final File cacheFile = createTempFile("junit");
  
      final DefaultConfiguration checkConfig = createModuleConfig(CheckWhichThrowsError.class);
-@@ -1102,7 +1100,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1102,7 +1101,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
  
      final String filePath = getPath("InputChecker.java");
      try {
@@ -18265,7 +18753,7 @@
        assertWithMessage("Exception is expected").fail();
      } catch (CheckstyleException exc) {
        assertWithMessage("Error message is not expected")
-@@ -1130,7 +1128,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1130,7 +1129,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
     *     does not require serialization
     */
    @Test
@@ -18274,7 +18762,7 @@
      final File cacheFile = createTempFile("junit");
  
      final DefaultConfiguration checkerConfig = new DefaultConfiguration("configuration");
-@@ -1206,7 +1204,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1206,7 +1205,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
     *     does not require serialization
     */
    @Test
@@ -18283,7 +18771,7 @@
      final File cacheFile = createTempFile("junit");
  
      final DefaultConfiguration checkerConfig = new DefaultConfiguration("configuration");
-@@ -1277,7 +1275,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1277,7 +1276,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
     *     does not require serialization
     */
    @Test
@@ -18292,7 +18780,7 @@
      final String errorMessage = "Security Exception";
      final RuntimeException expectedError = new SecurityException(errorMessage);
  
-@@ -1325,7 +1323,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1325,7 +1324,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
     *     does not require serialization
     */
    @Test
@@ -18301,7 +18789,7 @@
      final File cacheFile = createTempFile("junit");
  
      final DefaultConfiguration checkerConfig = new DefaultConfiguration("configuration");
-@@ -1384,7 +1382,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1384,7 +1383,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18310,7 +18798,7 @@
      final String filePath = getPath("InputChecker.java");
      final String[] expected = {
        "1: " + getCheckMessage(EXCEPTION_MSG, "java.lang.IndexOutOfBoundsException: test"),
-@@ -1394,7 +1392,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1394,7 +1393,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18319,7 +18807,7 @@
      final String[] expected = {
        "17:17: violation", "21:49: violation",
      };
-@@ -1402,7 +1400,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1402,7 +1401,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18328,7 +18816,7 @@
      final String[] expected = {
        "18:17: violation", "22:37: violation",
      };
-@@ -1411,11 +1409,11 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1411,11 +1410,11 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18342,7 +18830,7 @@
      final List<String> expected = Arrays.asList("beginProcessing", "finishProcessing", "destroy");
      assertWithMessage("Method calls were not expected")
          .that(fileSet.getMethodCalls())
-@@ -1423,7 +1421,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1423,7 +1422,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18351,7 +18839,7 @@
      final DummyFileSet fileSet = new DummyFileSet();
      final Checker checker = new Checker();
      checker.addFileSetCheck(fileSet);
-@@ -1433,7 +1431,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1433,7 +1432,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18360,7 +18848,7 @@
      final Checker checker = new Checker();
      final DebugAuditAdapter auditAdapter = new DebugAuditAdapter();
      final PackageObjectFactory factory =
-@@ -1450,14 +1448,14 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1450,14 +1449,14 @@ public class CheckerTest extends AbstractModuleTestSupport {
      checker.setModuleFactory(factory);
      checker.setupChild(createModuleConfig(DebugAuditAdapter.class));
      // Let's try fire some events
@@ -18377,7 +18865,7 @@
      final Checker checker = new Checker();
      final TestBeforeExecutionFileFilter fileFilter = new TestBeforeExecutionFileFilter();
      final PackageObjectFactory factory =
-@@ -1473,14 +1471,14 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1473,14 +1472,14 @@ public class CheckerTest extends AbstractModuleTestSupport {
          };
      checker.setModuleFactory(factory);
      checker.setupChild(createModuleConfig(TestBeforeExecutionFileFilter.class));
@@ -18394,7 +18882,7 @@
      final Checker checker = new Checker();
      final DummyFileSet fileSet = new DummyFileSet();
      final PackageObjectFactory factory =
-@@ -1502,7 +1500,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1502,7 +1501,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
  
    // -@cs[CheckstyleTestMakeup] must use raw class to directly initialize DefaultLogger
    @Test
@@ -18403,7 +18891,7 @@
      final Checker checker = new Checker();
      try (CloseAndFlushTestByteArrayOutputStream testInfoOutputStream =
              new CloseAndFlushTestByteArrayOutputStream();
-@@ -1537,7 +1535,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1537,7 +1536,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
  
    // -@cs[CheckstyleTestMakeup] must use raw class to directly initialize DefaultLogger
    @Test
@@ -18412,7 +18900,7 @@
      final Checker checker = new Checker();
      try (CloseAndFlushTestByteArrayOutputStream testInfoOutputStream =
          new CloseAndFlushTestByteArrayOutputStream()) {
-@@ -1558,7 +1556,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1558,7 +1557,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18421,7 +18909,7 @@
      // we need to test a module with two instances, one with id and the other not
      final DefaultConfiguration moduleConfig1 = createModuleConfig(NewlineAtEndOfFileCheck.class);
      final DefaultConfiguration moduleConfig2 = createModuleConfig(NewlineAtEndOfFileCheck.class);
-@@ -1595,10 +1593,9 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1595,10 +1594,9 @@ public class CheckerTest extends AbstractModuleTestSupport {
  
      // super.verify does not work here, for we change the logger
      out.flush();
@@ -18434,7 +18922,16 @@
        // we need to ignore the unrelated lines
        final List<String> actual =
            lnr.lines()
-@@ -1623,7 +1620,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1606,7 +1604,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+               .filter(line -> !getCheckMessage(AUDIT_FINISHED_MESSAGE).equals(line))
+               .limit(expected.length)
+               .sorted()
+-              .toList();
++              .collect(toImmutableList());
+       Arrays.sort(expected);
+ 
+       for (int i = 0; i < expected.length; i++) {
+@@ -1623,7 +1621,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18443,7 +18940,7 @@
      final Checker checker = createChecker(createModuleConfig(TranslationCheck.class));
      final OutputStream infoStream = new ByteArrayOutputStream();
      final OutputStream errorStream = new ByteArrayOutputStream();
-@@ -1636,7 +1633,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1636,7 +1634,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
      checker.setCacheFile(cacheFile.getAbsolutePath());
  
      final File testFile = createTempFile("testFile", ".java");
@@ -18452,7 +18949,7 @@
      checker.process(files);
  
      assertWithMessage("Cached file should not be processed twice")
-@@ -1647,7 +1644,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1647,7 +1645,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -18461,7 +18958,7 @@
      final String[] expected = {
        "14: " + getCheckMessage(LineLengthCheck.class, MSG_KEY, 80, 225),
      };
-@@ -1663,7 +1660,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1663,7 +1661,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
     */
    @SuppressForbidden
    @Test
@@ -18470,7 +18967,7 @@
      final DefaultConfiguration checkConfig = createModuleConfig(CheckWhichThrowsError.class);
  
      final DefaultConfiguration treeWalkerConfig = createModuleConfig(TreeWalker.class);
-@@ -1692,7 +1689,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1692,7 +1690,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
     * complicate code.
     */
    @Test
@@ -18479,7 +18976,7 @@
      final DefaultConfiguration newLineAtEndOfFileConfig =
          createModuleConfig(NewlineAtEndOfFileCheck.class);
  
-@@ -1971,7 +1968,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
+@@ -1971,7 +1969,7 @@ public class CheckerTest extends AbstractModuleTestSupport {
      }
  
      public List<String> getMethodCalls() {
@@ -25598,17 +26095,18 @@
      final Violation message2 = createSampleViolationWithColumn(2);
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/bdd/InlineConfigParser.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/bdd/InlineConfigParser.java
-@@ -19,6 +19,9 @@
+@@ -19,6 +19,10 @@
  
  package com.puppycrawl.tools.checkstyle.bdd;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
 +import static java.util.stream.Collectors.joining;
 +import static java.util.stream.Collectors.toUnmodifiableMap;
 +
  import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
  import com.puppycrawl.tools.checkstyle.PropertiesExpander;
  import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
-@@ -50,7 +53,6 @@ import java.util.Properties;
+@@ -50,7 +54,6 @@ import java.util.Properties;
  import java.util.Set;
  import java.util.regex.Matcher;
  import java.util.regex.Pattern;
@@ -25616,7 +26114,7 @@
  import org.xml.sax.InputSource;
  
  public final class InlineConfigParser {
-@@ -562,7 +564,7 @@ public final class InlineConfigParser {
+@@ -562,7 +565,7 @@ public final class InlineConfigParser {
     * @return true if a file provides xml configuration, otherwise false.
     */
    private static boolean checkIsXmlConfig(List<String> lines) {
@@ -25625,7 +26123,7 @@
    }
  
    private static void setModules(
-@@ -570,7 +572,7 @@ public final class InlineConfigParser {
+@@ -570,7 +573,7 @@ public final class InlineConfigParser {
        String inputFilePath,
        List<String> lines)
        throws Exception {
@@ -25634,7 +26132,19 @@
        throw new CheckstyleException(
            "Config not specified on top."
                + "Please see other inputs for examples of what is required.");
-@@ -663,7 +665,7 @@ public final class InlineConfigParser {
+@@ -597,7 +600,10 @@ public final class InlineConfigParser {
+   }
+ 
+   private static List<String> getInlineConfig(List<String> lines) {
+-    return lines.stream().skip(1).takeWhile(line -> !line.startsWith("*/")).toList();
++    return lines.stream()
++        .skip(1)
++        .takeWhile(line -> !line.startsWith("*/"))
++        .collect(toImmutableList());
+   }
+ 
+   private static void handleXmlConfig(
+@@ -663,7 +669,7 @@ public final class InlineConfigParser {
                      return prop.getName() != null && prop.getDefaultValue() != null;
                    })
                .collect(
@@ -25643,7 +26153,7 @@
                        ModulePropertyDetails::getName, ModulePropertyDetails::getDefaultValue)));
      }
  
-@@ -756,7 +758,7 @@ public final class InlineConfigParser {
+@@ -756,7 +762,7 @@ public final class InlineConfigParser {
                    number -> {
                      return BigDecimal.valueOf(number).stripTrailingZeros().toPlainString();
                    })
@@ -25652,7 +26162,7 @@
      } else if (value instanceof int[] ints) {
        result = Arrays.toString(ints).replaceAll("[\\[\\]\\s]", "");
      } else if (value instanceof boolean[] booleans) {
-@@ -790,14 +792,14 @@ public final class InlineConfigParser {
+@@ -790,14 +796,14 @@ public final class InlineConfigParser {
        propertyType = actualDefault.getClass();
        final int[] arr = (int[]) actualDefault;
        actualDefaultAsString =
@@ -25669,7 +26179,7 @@
      } else {
        actualDefault = getPropertyDefaultValue(checkInstance, propertyName);
        if (actualDefault == null) {
-@@ -857,7 +859,7 @@ public final class InlineConfigParser {
+@@ -857,7 +863,7 @@ public final class InlineConfigParser {
    }
  
    private static String toStringForBitSetValue(BitSet bitSet) {
@@ -25678,7 +26188,7 @@
    }
  
    private static String toStringForCollectionValue(Collection<?> collection) {
-@@ -923,7 +925,7 @@ public final class InlineConfigParser {
+@@ -923,7 +929,7 @@ public final class InlineConfigParser {
                      return String.format(
                          Locale.ROOT, "%s = (default)%s", entry.getKey(), entry.getValue());
                    })
@@ -25687,7 +26197,16 @@
  
        final String message =
            String.format(
-@@ -1045,8 +1047,8 @@ public final class InlineConfigParser {
+@@ -962,7 +968,7 @@ public final class InlineConfigParser {
+     final List<String> missingProperties =
+         defaultProperties.keySet().stream()
+             .filter(propertyName -> !actualProperties.containsKey(propertyName))
+-            .toList();
++            .collect(toImmutableList());
+ 
+     validateProperties(matchedProperties, missingProperties);
+   }
+@@ -1045,8 +1051,8 @@ public final class InlineConfigParser {
      final List<ModuleInputConfiguration> moduleLists = inputConfigBuilder.getChildrenModules();
      final boolean specifyViolationMessage =
          moduleLists.size() == 1
@@ -58240,9 +58759,11 @@
          getNonCompilablePath("InputSemicolonBetweenImports.java"), expected);
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/grammar/GeneratedJavaTokenTypesTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/grammar/GeneratedJavaTokenTypesTest.java
-@@ -20,12 +20,12 @@
+@@ -19,13 +19,14 @@
+ 
  package com.puppycrawl.tools.checkstyle.grammar;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
  import static com.google.common.truth.Truth.assertWithMessage;
 +import static java.util.Collections.lastIndexOfSubList;
  
@@ -58254,7 +58775,7 @@
  import java.util.List;
  import java.util.Objects;
  import java.util.Set;
-@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
+@@ -39,7 +40,7 @@ import org.junit.jupiter.api.Test;
   * @noinspectionreason ClassIndependentOfModule - architecture of test modules requires this
   *     structure
   */
@@ -58263,7 +58784,7 @@
  
    /**
     * The following tokens are not declared in the lexer's 'tokens' block, they will always appear
-@@ -68,7 +68,7 @@ public class GeneratedJavaTokenTypesTest {
+@@ -68,7 +69,7 @@ public class GeneratedJavaTokenTypesTest {
     * <p>Issue: <a href="https://github.com/checkstyle/checkstyle/issues/505">#505</a>
     */
    @Test
@@ -58272,7 +58793,7 @@
      final String message =
          """
                  A token's number has changed. Please open\
-@@ -327,7 +327,7 @@ public class GeneratedJavaTokenTypesTest {
+@@ -327,15 +328,15 @@ public class GeneratedJavaTokenTypesTest {
     * unused tokens and cause Collections#lastIndexOfSubList to return a -1 and fail the test.
     */
    @Test
@@ -58281,7 +58802,8 @@
      final VocabularyImpl vocabulary = (VocabularyImpl) JavaLanguageLexer.VOCABULARY;
      final String[] nullableSymbolicNames = vocabulary.getSymbolicNames();
      final List<String> allTokenNames =
-@@ -335,7 +335,7 @@ public class GeneratedJavaTokenTypesTest {
+-        Arrays.stream(nullableSymbolicNames).filter(Objects::nonNull).toList();
++        Arrays.stream(nullableSymbolicNames).filter(Objects::nonNull).collect(toImmutableList());
  
      // Get the starting index of the sublist of tokens, or -1 if sublist
      // is not present.
@@ -61611,9 +62133,11 @@
          final Node description = column.get(2);
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/CommitValidationTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/CommitValidationTest.java
-@@ -20,9 +20,10 @@
+@@ -19,10 +19,12 @@
+ 
  package com.puppycrawl.tools.checkstyle.internal;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
  import static com.google.common.truth.Truth.assertWithMessage;
 +import static java.util.Collections.emptyIterator;
  
@@ -61623,7 +62147,7 @@
  import java.util.Iterator;
  import java.util.LinkedList;
  import java.util.List;
-@@ -58,10 +59,10 @@ import org.junit.jupiter.api.Test;
+@@ -58,10 +60,10 @@ import org.junit.jupiter.api.Test;
   *
   * <p>Filtered commit list is checked if their messages has proper structure.
   */
@@ -61636,7 +62160,7 @@
  
    private static final String ISSUE_COMMIT_MESSAGE_REGEX_PATTERN = "^Issue #\\d+: .*$";
    private static final String PR_COMMIT_MESSAGE_REGEX_PATTERN = "^Pull #\\d+: .*$";
-@@ -96,14 +97,14 @@ public class CommitValidationTest {
+@@ -96,14 +98,14 @@ public class CommitValidationTest {
        CommitsResolutionMode.BY_LAST_COMMIT_AUTHOR;
  
    @Test
@@ -61653,7 +62177,7 @@
      assertWithMessage("should not accept commit message with periods on end")
          .that(validateCommitMessage("minor: Test. Test."))
          .isEqualTo(3);
-@@ -145,7 +146,7 @@ public class CommitValidationTest {
+@@ -145,7 +147,7 @@ public class CommitValidationTest {
    }
  
    @Test
@@ -61662,7 +62186,7 @@
      assertWithMessage("should accept release commit message for preparing release")
          .that(
              validateCommitMessage("[maven-release-plugin] " + "prepare release checkstyle-10.8.0"))
-@@ -160,7 +161,7 @@ public class CommitValidationTest {
+@@ -160,7 +162,7 @@ public class CommitValidationTest {
    }
  
    @Test
@@ -61671,7 +62195,7 @@
      assertWithMessage("should accept proper revert commit message")
          .that(
              validateCommitMessage(
-@@ -181,7 +182,7 @@ public class CommitValidationTest {
+@@ -181,7 +183,7 @@ public class CommitValidationTest {
    }
  
    @Test
@@ -61680,7 +62204,7 @@
      assertWithMessage("should accept commit message with supplemental prefix")
          .that(0)
          .isEqualTo(
-@@ -211,7 +212,7 @@ public class CommitValidationTest {
+@@ -211,7 +213,7 @@ public class CommitValidationTest {
    }
  
    @Test
@@ -61689,7 +62213,7 @@
      final List<RevCommit> lastCommits = getCommitsToCheck();
      for (RevCommit commit : filterValidCommits(lastCommits)) {
        final String commitMessage = commit.getFullMessage();
-@@ -297,7 +298,7 @@ public class CommitValidationTest {
+@@ -297,7 +299,7 @@ public class CommitValidationTest {
          second = git.log().add(secondParent).call().iterator();
        } else {
          first = git.log().call().iterator();
@@ -61698,7 +62222,18 @@
        }
  
        revCommitIteratorPair =
-@@ -384,8 +385,8 @@ public class CommitValidationTest {
+@@ -317,7 +319,9 @@ public class CommitValidationTest {
+   private static List<RevCommit> getCommitsByCounter(Iterator<RevCommit> previousCommitsIterator) {
+     final Spliterator<RevCommit> spliterator =
+         Spliterators.spliteratorUnknownSize(previousCommitsIterator, Spliterator.ORDERED);
+-    return StreamSupport.stream(spliterator, false).limit(PREVIOUS_COMMITS_TO_CHECK_COUNT).toList();
++    return StreamSupport.stream(spliterator, false)
++        .limit(PREVIOUS_COMMITS_TO_CHECK_COUNT)
++        .collect(toImmutableList());
+   }
+ 
+   private static List<RevCommit> getCommitsByLastCommitAuthor(
+@@ -384,8 +388,8 @@ public class CommitValidationTest {
      private final Iterator<RevCommit> second;
  
      private RevCommitsPair() {
@@ -61798,7 +62333,15 @@
  
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/XdocsCategoryIndexTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/XdocsCategoryIndexTest.java
-@@ -58,7 +58,7 @@ import org.w3c.dom.NodeList;
+@@ -19,6 +19,7 @@
+ 
+ package com.puppycrawl.tools.checkstyle.internal;
+ 
++import static com.google.common.collect.ImmutableList.toImmutableList;
+ import static com.google.common.truth.Truth.assertWithMessage;
+ 
+ import com.puppycrawl.tools.checkstyle.AbstractModuleTestSupport;
+@@ -58,7 +59,7 @@ import org.w3c.dom.NodeList;
   *   <li>{@code mvn plexus-component-metadata:generate-metadata} (for custom macro/parser discovery)
   * </ul>
   */
@@ -61807,7 +62350,7 @@
  
    private static final Path XDOC_CHECKS_DIR = Path.of("src", "site", "xdoc", "checks");
  
-@@ -68,7 +68,7 @@ public class XdocsCategoryIndexTest extends AbstractModuleTestSupport {
+@@ -68,7 +69,7 @@ public class XdocsCategoryIndexTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -61816,7 +62359,16 @@
      final List<Path> checkXdocFiles = getCheckXdocFiles();
  
      for (final Path checkXdocFile : checkXdocFiles) {
-@@ -202,7 +202,7 @@ public class XdocsCategoryIndexTest extends AbstractModuleTestSupport {
+@@ -147,7 +148,7 @@ public class XdocsCategoryIndexTest extends AbstractModuleTestSupport {
+           .filter(path -> path.toString().endsWith(".xml"))
+           .filter(path -> !"index.xml".equals(path.getFileName().toString()))
+           .filter(path -> !"property_types.xml".equals(path.getFileName().toString()))
+-          .toList();
++          .collect(toImmutableList());
+     }
+   }
+ 
+@@ -202,7 +203,7 @@ public class XdocsCategoryIndexTest extends AbstractModuleTestSupport {
            && "Description".equals(subsectionElement.getAttribute("name"))) {
          final Optional<String> description = getDescriptionFromSubsection(subsectionElement);
          if (description.isPresent()) {
@@ -61825,7 +62377,7 @@
          }
        }
      }
-@@ -375,7 +375,7 @@ public class XdocsCategoryIndexTest extends AbstractModuleTestSupport {
+@@ -375,7 +376,7 @@ public class XdocsCategoryIndexTest extends AbstractModuleTestSupport {
        Element rowElement, Map<String, CheckIndexInfo> indexedChecks) {
      final List<Element> cellElements = getChildrenElementsByTagName(rowElement, "td");
      if (cellElements.size() >= 2) {
@@ -62022,7 +62574,7 @@
        final String fileName = file.getName();
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/XdocsPagesTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/XdocsPagesTest.java
-@@ -22,6 +22,10 @@ package com.puppycrawl.tools.checkstyle.internal;
+@@ -22,7 +22,12 @@ package com.puppycrawl.tools.checkstyle.internal;
  import static com.google.common.collect.ImmutableList.toImmutableList;
  import static com.google.common.truth.Truth.assertWithMessage;
  import static java.lang.Integer.parseInt;
@@ -62031,9 +62583,11 @@
 +import static java.util.stream.Collectors.joining;
 +import static java.util.stream.Collectors.toUnmodifiableSet;
  
++import com.google.common.collect.ImmutableList;
  import com.puppycrawl.tools.checkstyle.Checker;
  import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
-@@ -56,7 +60,6 @@ import java.util.ArrayList;
+ import com.puppycrawl.tools.checkstyle.ConfigurationLoader.IgnoredModulesOptions;
+@@ -56,7 +61,6 @@ import java.util.ArrayList;
  import java.util.Arrays;
  import java.util.BitSet;
  import java.util.Collection;
@@ -62041,7 +62595,7 @@
  import java.util.HashMap;
  import java.util.HashSet;
  import java.util.Iterator;
-@@ -70,7 +73,6 @@ import java.util.Set;
+@@ -70,7 +74,6 @@ import java.util.Set;
  import java.util.TreeSet;
  import java.util.regex.Matcher;
  import java.util.regex.Pattern;
@@ -62049,7 +62603,7 @@
  import java.util.stream.IntStream;
  import java.util.stream.Stream;
  import javax.xml.parsers.DocumentBuilder;
-@@ -90,7 +92,7 @@ import org.xml.sax.InputSource;
+@@ -90,7 +93,7 @@ import org.xml.sax.InputSource;
   * following commands have to be executed: - mvn clean compile - Required for next command - mvn
   * plexus-component-metadata:generate-metadata - Required to find custom macros and parser
   */
@@ -62058,7 +62612,7 @@
    private static final Path SITE_PATH = Path.of("src/site/site.xml");
  
    private static final Path AVAILABLE_CHECKS_PATH = Path.of("src/site/xdoc/checks.xml");
-@@ -105,7 +107,7 @@ public class XdocsPagesTest {
+@@ -105,7 +108,7 @@ public class XdocsPagesTest {
    private static final Pattern DESCRIPTION_VERSION =
        Pattern.compile("^Since Checkstyle \\d+\\.\\d+(\\.\\d+)?");
  
@@ -62067,7 +62621,7 @@
  
    private static final List<String> XML_FILESET_LIST =
        List.of(
-@@ -164,7 +166,7 @@ public class XdocsPagesTest {
+@@ -164,7 +167,7 @@ public class XdocsPagesTest {
            "CustomImportOrder.customImportOrderRules");
  
    private static final Set<String> SUN_MODULES =
@@ -62076,7 +62630,7 @@
    // ignore the not yet properly covered modules while testing newly added ones
    // add proper sections to the coverage report and integration tests
    // and then remove this list eventually
-@@ -234,7 +236,7 @@ public class XdocsPagesTest {
+@@ -234,7 +237,7 @@ public class XdocsPagesTest {
            "WhitespaceAround");
  
    private static final Set<String> GOOGLE_MODULES =
@@ -62085,7 +62639,7 @@
  
    private static final Set<String> NON_MODULE_XDOC =
        Set.of(
-@@ -272,12 +274,12 @@ public class XdocsPagesTest {
+@@ -272,12 +275,12 @@ public class XdocsPagesTest {
     * @throws Exception if something goes wrong
     */
    @BeforeAll
@@ -62100,7 +62654,7 @@
      final String availableChecks = Files.readString(AVAILABLE_CHECKS_PATH);
  
      CheckUtil.getSimpleNames(CheckUtil.getCheckstyleChecks()).stream()
-@@ -304,7 +306,7 @@ public class XdocsPagesTest {
+@@ -304,7 +307,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62109,7 +62663,7 @@
      final String siteContent = Files.readString(SITE_PATH);
  
      for (Path path : XdocUtil.getXdocsConfigFilePaths(XdocUtil.getXdocsFilePaths())) {
-@@ -328,7 +330,7 @@ public class XdocsPagesTest {
+@@ -328,7 +331,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62118,7 +62672,7 @@
      validateModulesSyncWithTheirSummaries(
          AVAILABLE_CHECKS_PATH,
          (Path path) -> {
-@@ -401,7 +403,7 @@ public class XdocsPagesTest {
+@@ -401,7 +404,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62127,7 +62681,7 @@
      final Map<String, String> summaries = readSummaries(AVAILABLE_CHECKS_PATH);
      for (Path path : XdocUtil.getXdocsConfigFilePaths(XdocUtil.getXdocsFilePaths())) {
        final String fileName = path.getFileName().toString();
-@@ -437,7 +439,7 @@ public class XdocsPagesTest {
+@@ -437,7 +440,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62136,7 +62690,7 @@
      validateFilterTypeIndexPage(AVAILABLE_FILTERS_PATH);
      validateFilterTypeIndexPage(AVAILABLE_FILE_FILTERS_PATH);
    }
-@@ -504,7 +506,7 @@ public class XdocsPagesTest {
+@@ -504,7 +507,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62145,7 +62699,43 @@
      final NodeList nodes = getTagSourcesNode(SITE_PATH, "item");
  
      for (int nodeIndex = 0; nodeIndex < nodes.getLength(); nodeIndex++) {
-@@ -555,7 +557,7 @@ public class XdocsPagesTest {
+@@ -512,7 +515,7 @@ public class XdocsPagesTest {
+ 
+       if ("Checks".equals(XmlUtil.getNameAttributeOfNode(current))) {
+         final List<String> groupNames = getNames(current);
+-        final List<String> groupNamesSorted = groupNames.stream().sorted().toList();
++        final List<String> groupNamesSorted = ImmutableList.sortedCopyOf(groupNames);
+ 
+         assertWithMessage("Group" + NAMES_MUST_BE_IN_ALPHABETICAL_ORDER_SITE_PATH)
+             .that(groupNames)
+@@ -525,7 +528,7 @@ public class XdocsPagesTest {
+         while (index < totalGroups) {
+           if ("item".equals(groupNode.getNodeName())) {
+             final List<String> checkNames = getNames(groupNode);
+-            final List<String> checkNamesSorted = checkNames.stream().sorted().toList();
++            final List<String> checkNamesSorted = ImmutableList.sortedCopyOf(checkNames);
+             assertWithMessage("Check" + NAMES_MUST_BE_IN_ALPHABETICAL_ORDER_SITE_PATH)
+                 .that(checkNames)
+                 .containsExactlyElementsIn(checkNamesSorted)
+@@ -537,7 +540,7 @@ public class XdocsPagesTest {
+       }
+       if ("Filters".equals(XmlUtil.getNameAttributeOfNode(current))) {
+         final List<String> filterNames = getNames(current);
+-        final List<String> filterNamesSorted = filterNames.stream().sorted().toList();
++        final List<String> filterNamesSorted = ImmutableList.sortedCopyOf(filterNames);
+         assertWithMessage("Filter" + NAMES_MUST_BE_IN_ALPHABETICAL_ORDER_SITE_PATH)
+             .that(filterNames)
+             .containsExactlyElementsIn(filterNamesSorted)
+@@ -545,7 +548,7 @@ public class XdocsPagesTest {
+       }
+       if ("File Filters".equals(XmlUtil.getNameAttributeOfNode(current))) {
+         final List<String> fileFilterNames = getNames(current);
+-        final List<String> fileFilterNamesSorted = fileFilterNames.stream().sorted().toList();
++        final List<String> fileFilterNamesSorted = ImmutableList.sortedCopyOf(fileFilterNames);
+         assertWithMessage("File Filter" + NAMES_MUST_BE_IN_ALPHABETICAL_ORDER_SITE_PATH)
+             .that(fileFilterNames)
+             .containsExactlyElementsIn(fileFilterNamesSorted)
+@@ -555,7 +558,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62154,7 +62744,16 @@
      final Path allChecks = Path.of("src/site/xdoc/checks.xml");
      validateOrder(allChecks, "Check");
  
-@@ -663,7 +665,7 @@ public class XdocsPagesTest {
+@@ -591,7 +594,7 @@ public class XdocsPagesTest {
+     for (int nodeIndex = 0; nodeIndex < nodes.getLength(); nodeIndex++) {
+       final Node current = nodes.item(nodeIndex);
+       final List<String> names = getNamesFromIndexPage(current);
+-      final List<String> namesSorted = names.stream().sorted().toList();
++      final List<String> namesSorted = ImmutableList.sortedCopyOf(names);
+ 
+       assertWithMessage(name + NAMES_MUST_BE_IN_ALPHABETICAL_ORDER_SITE_PATH + path)
+           .that(names)
+@@ -663,7 +666,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62163,7 +62762,7 @@
      for (Path path : XdocUtil.getXdocsFilePaths()) {
        final String fileName = path.getFileName().toString();
        final NodeList subSections = getTagSourcesNode(path, "subsection");
-@@ -716,7 +718,7 @@ public class XdocsPagesTest {
+@@ -716,7 +719,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62172,7 +62771,7 @@
      for (Path path : XdocUtil.getXdocsFilePaths()) {
        final String fileName = path.getFileName().toString();
        final NodeList sources = getTagSourcesNode(path, "source");
-@@ -837,7 +839,7 @@ public class XdocsPagesTest {
+@@ -837,7 +840,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62181,7 +62780,7 @@
      final ModuleFactory moduleFactory = TestUtil.getPackageObjectFactory();
  
      for (Path path : XdocUtil.getXdocsConfigFilePaths(XdocUtil.getXdocsFilePaths())) {
-@@ -894,7 +896,7 @@ public class XdocsPagesTest {
+@@ -894,7 +897,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62190,7 +62789,7 @@
      final ModuleFactory moduleFactory = TestUtil.getPackageObjectFactory();
  
      final Path path = Path.of(XdocUtil.DIRECTORY_PATH + "/config.xml");
-@@ -1122,7 +1124,7 @@ public class XdocsPagesTest {
+@@ -1122,7 +1125,7 @@ public class XdocsPagesTest {
                    .that(columns)
                    .hasSize(5);
  
@@ -62199,7 +62798,7 @@
                tablePropertyNames.add(propertyName);
              });
  
-@@ -1212,7 +1214,7 @@ public class XdocsPagesTest {
+@@ -1212,7 +1215,7 @@ public class XdocsPagesTest {
        if (skip) {
          assertWithMessage(
                  fileName + " section '" + sectionName + "' should have the specific title")
@@ -62208,7 +62807,7 @@
              .isEqualTo("name");
          assertWithMessage(
                  fileName + " section '" + sectionName + "' should have the specific title")
-@@ -1240,7 +1242,7 @@ public class XdocsPagesTest {
+@@ -1240,7 +1243,7 @@ public class XdocsPagesTest {
            .that(didTokens)
            .isFalse();
  
@@ -62217,7 +62816,7 @@
        assertWithMessage(
                fileName
                    + " section '"
-@@ -1318,7 +1320,7 @@ public class XdocsPagesTest {
+@@ -1318,7 +1321,7 @@ public class XdocsPagesTest {
              .map(nonNullField -> nonNullField.getAnnotation(XdocsPropertyType.class))
              .map(propertyType -> propertyType.value().getDescription())
              .map(SiteUtil::simplifyTypeName)
@@ -62226,7 +62825,7 @@
      final String expectedValue =
          getModulePropertyExpectedValue(sectionName, propertyName, field, fieldClass, instance);
  
-@@ -1597,7 +1599,7 @@ public class XdocsPagesTest {
+@@ -1597,7 +1600,7 @@ public class XdocsPagesTest {
          final Object[] array = (Object[]) value;
          valuesStream = Arrays.stream(array);
        }
@@ -62235,7 +62834,7 @@
      }
  
      if (result.isEmpty()) {
-@@ -1625,8 +1627,7 @@ public class XdocsPagesTest {
+@@ -1625,8 +1628,7 @@ public class XdocsPagesTest {
      } else {
        stream = Arrays.stream((int[]) value);
      }
@@ -62245,7 +62844,7 @@
      if (result.isEmpty()) {
        result = "{}";
      }
-@@ -1702,7 +1703,7 @@ public class XdocsPagesTest {
+@@ -1702,7 +1704,7 @@ public class XdocsPagesTest {
        result =
            XmlUtil.getChildrenElements(node).stream()
                .map(Node::getTextContent)
@@ -62254,7 +62853,7 @@
      }
      return result;
    }
-@@ -1925,7 +1926,7 @@ public class XdocsPagesTest {
+@@ -1925,7 +1927,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62263,7 +62862,7 @@
      for (Path path : XdocUtil.getXdocsStyleFilePaths(XdocUtil.getXdocsFilePaths())) {
        final String fileName = path.getFileName().toString();
        final String styleName = fileName.substring(0, fileName.lastIndexOf('_'));
-@@ -1962,7 +1963,7 @@ public class XdocsPagesTest {
+@@ -1962,7 +1964,7 @@ public class XdocsPagesTest {
  
          if (!"--".equals(ruleName)) {
            validateStyleAnchors(
@@ -62272,7 +62871,7 @@
          }
  
          validateStyleModules(
-@@ -2393,7 +2394,7 @@ public class XdocsPagesTest {
+@@ -2393,7 +2395,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62281,7 +62880,7 @@
      for (Path path : XdocUtil.getXdocsTemplatesFilePaths()) {
        final String fileName = path.getFileName().toString();
        final NodeList sources = getTagSourcesNode(path, "macro");
-@@ -2466,7 +2467,7 @@ public class XdocsPagesTest {
+@@ -2466,7 +2468,7 @@ public class XdocsPagesTest {
    }
  
    @Test
@@ -62345,9 +62944,11 @@
        final String checkNameInconsistentErrorMsg =
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/XpathRegressionTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/XpathRegressionTest.java
-@@ -20,7 +20,12 @@
+@@ -19,8 +19,14 @@
+ 
  package com.puppycrawl.tools.checkstyle.internal;
  
++import static com.google.common.collect.ImmutableList.toImmutableList;
  import static com.google.common.truth.Truth.assertWithMessage;
 +import static java.util.function.Function.identity;
 +import static java.util.stream.Collectors.toCollection;
@@ -62358,7 +62959,7 @@
  import com.puppycrawl.tools.checkstyle.AbstractModuleTestSupport;
  import com.puppycrawl.tools.checkstyle.Definitions;
  import com.puppycrawl.tools.checkstyle.checks.javadoc.AbstractJavadocCheck;
-@@ -38,19 +43,17 @@ import java.util.List;
+@@ -38,19 +44,17 @@ import java.util.List;
  import java.util.Locale;
  import java.util.Map;
  import java.util.Set;
@@ -62380,7 +62981,7 @@
            "NoCodeInFile (reason is that AST is not generated for a file not containing code)",
            "Regexp (reason is at  #7759)",
            "RegexpSinglelineJava (reason is at  #7759)");
-@@ -81,14 +84,14 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
+@@ -81,14 +85,14 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
    // Older regex-based checks that are under INCOMPATIBLE_JAVADOC_CHECK_NAMES
    // but not subclasses of AbstractJavadocCheck.
    private static final Set<Class<?>> REGEXP_JAVADOC_CHECKS =
@@ -62397,7 +62998,7 @@
  
    private static final Set<String> SIMPLE_CHECK_NAMES = getSimpleCheckNames();
    private static final Map<String, String> ALLOWED_DIRECTORY_AND_CHECKS =
-@@ -111,9 +114,7 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
+@@ -111,9 +115,7 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
  
    private static Map<String, String> getAllowedDirectoryAndChecks() {
      return SIMPLE_CHECK_NAMES.stream()
@@ -62408,7 +63009,7 @@
    }
  
    private static Set<String> getInternalModules() {
-@@ -123,11 +124,11 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
+@@ -123,11 +125,11 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
                final String[] packageTokens = moduleName.split("\\.");
                return packageTokens[packageTokens.length - 1];
              })
@@ -62422,7 +63023,7 @@
      javaDir = Path.of("src/it/java/" + getPackageLocation());
      inputDir = Path.of(getPath(""));
    }
-@@ -143,12 +144,12 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
+@@ -143,12 +145,12 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -62437,7 +63038,7 @@
      // add the extra checks
      abstractJavadocCheckNames.addAll(REGEXP_JAVADOC_CHECKS);
      final Set<String> abstractJavadocCheckSimpleNames =
-@@ -162,7 +163,7 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
+@@ -162,11 +164,12 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -62446,7 +63047,13 @@
      final Set<String> compatibleChecks = new HashSet<>();
      final Pattern pattern = Pattern.compile("^XpathRegression(.+)Test\\.java$");
      try (Stream<Path> javaPathsStream = Files.walk(Path.of(javaDir.toString()))) {
-@@ -201,7 +202,7 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
+-      final List<Path> javaPaths = javaPathsStream.filter(Files::isRegularFile).toList();
++      final List<Path> javaPaths =
++          javaPathsStream.filter(Files::isRegularFile).collect(toImmutableList());
+ 
+       for (Path path : javaPaths) {
+         assertWithMessage(path + " is not a regular file").that(Files.isRegularFile(path)).isTrue();
+@@ -201,7 +204,7 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
      final Set<String> allChecks = new HashSet<>(SIMPLE_CHECK_NAMES);
      allChecks.removeAll(INCOMPATIBLE_JAVADOC_CHECK_NAMES);
      allChecks.removeAll(INCOMPATIBLE_CHECK_NAMES);
@@ -62455,7 +63062,7 @@
      allChecks.removeAll(NO_VIOLATION_MODULES);
      allChecks.removeAll(compatibleChecks);
      allChecks.removeAll(INTERNAL_MODULES);
-@@ -215,7 +216,7 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
+@@ -215,10 +218,11 @@ public class XpathRegressionTest extends AbstractModuleTestSupport {
    }
  
    @Test
@@ -62463,7 +63070,12 @@
 +  void validateInputFiles() throws Exception {
      try (DirectoryStream<Path> dirs = Files.newDirectoryStream(inputDir, IS_DIRECTORY);
          Stream<Path> testPathsStream = Files.walk(Path.of(javaDir.toString()))) {
-       final List<Path> testDirs = testPathsStream.filter(Files::isDirectory).toList();
+-      final List<Path> testDirs = testPathsStream.filter(Files::isDirectory).toList();
++      final List<Path> testDirs =
++          testPathsStream.filter(Files::isDirectory).collect(toImmutableList());
+ 
+       for (Path dir : dirs) {
+         // input directory must be named in lower case
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/testmodules/CheckstyleAntTaskLogStub.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/testmodules/CheckstyleAntTaskLogStub.java
 @@ -19,9 +19,10 @@
