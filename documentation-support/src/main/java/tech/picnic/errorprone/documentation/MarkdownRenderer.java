@@ -2,6 +2,7 @@ package tech.picnic.errorprone.documentation;
 
 import static java.util.Objects.requireNonNull;
 
+import com.google.common.base.CharMatcher;
 import com.sun.source.doctree.DocCommentTree;
 import com.sun.source.doctree.DocTree;
 import com.sun.source.doctree.DocTree.Kind;
@@ -57,7 +58,7 @@ final class MarkdownRenderer {
    */
   private void append(DocTree node) {
     switch (node) {
-      case TextTree text -> markdown.append(text.getBody());
+      case TextTree text -> appendText(text.getBody());
       case LiteralTree literal -> appendLiteral(literal);
       case LinkTree link -> appendLink(link);
       case SnippetTree snippet -> appendSnippet(snippet);
@@ -67,9 +68,16 @@ final class MarkdownRenderer {
     }
   }
 
+  private void appendText(String text) {
+    /* Outside code blocks indentation is insignificant, but Markdown may treat it as code. */
+    markdown.append(preformatted ? text : text.replaceAll("\n +", "\n"));
+  }
+
   private void appendLiteral(LiteralTree literal) {
     String body = literal.getBody().getBody();
-    if (preformatted || literal.getKind() == Kind.LITERAL) {
+    if (preformatted) {
+      appendPreformatted(body);
+    } else if (literal.getKind() == Kind.LITERAL) {
       markdown.append(body);
     } else {
       appendCode(body);
@@ -89,7 +97,7 @@ final class MarkdownRenderer {
 
   private void appendSnippet(SnippetTree snippet) {
     startCodeBlock();
-    markdown.append(
+    appendPreformatted(
         requireNonNull(snippet.getBody(), "External snippets are not supported").getBody());
     endCodeBlock();
   }
@@ -130,6 +138,16 @@ final class MarkdownRenderer {
 
   private void appendCode(String code) {
     markdown.append('`').append(code).append('`');
+  }
+
+  /**
+   * Appends the given code without the leading line break and common indentation that older JDKs,
+   * such as JDK 21, retain in the content of inline tags.
+   */
+  // XXX: Omitting either operation yields a mutant that survives on more recent JDKs, but not on
+  // JDK 21.
+  private void appendPreformatted(String code) {
+    markdown.append(CharMatcher.is('\n').trimLeadingFrom(code.stripIndent()));
   }
 
   private void startCodeBlock() {

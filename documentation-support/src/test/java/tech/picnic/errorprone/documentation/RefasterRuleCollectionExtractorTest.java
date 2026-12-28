@@ -233,6 +233,8 @@ final class RefasterRuleCollectionExtractorTest {
                 new Rule("RuleWithEmptyJavadoc", "Collection description.", WARNING))));
   }
 
+  @SuppressWarnings(
+      "ErrorProneTestHelperSourceFormat" /* The Javadoc is deliberately formatted unconventionally. */)
   @Test
   void javadocMarkup(@TempDir Path outputDirectory) {
     Compilation.compileWithDocumentationGenerator(
@@ -247,14 +249,16 @@ final class RefasterRuleCollectionExtractorTest {
         " * <p><strong>Warning:</strong> these rules are {@code contrived}.",
         " *",
         " * <pre>{@code",
-        " * List<String> strings = new ArrayList<>();",
+        " * for (String string : strings) {",
+        " *   string.strip();",
+        " * }",
         " * }</pre>",
         " */",
         "@OnlineDocumentation",
         "final class MarkupRules {",
         "  /**",
         "   * Prefer {@link String#isEmpty()} over {@link String#length() the alternative}, as",
-        "   * discussed <a href=\"https://example.com\">here</a>.",
+        "   *     discussed <a href=\"https://example.com\">here</a>.",
         "   *",
         "   * <P>See {@linkplain String#chars()}, which is <EM>very</EM> <code>useful</code>,",
         "   * <BR>and costs {@literal <1ms}.",
@@ -287,6 +291,19 @@ final class RefasterRuleCollectionExtractorTest {
         "      return 2;",
         "    }",
         "  }",
+        "",
+        "  /**",
+        "   * <pre>",
+        "   *if (true) {",
+        "   *  tight();",
+        "   *}</pre>",
+        "   */",
+        "  static final class RawPreformattedRule {",
+        "    @BeforeTemplate",
+        "    int before() {",
+        "      return 3;",
+        "    }",
+        "  }",
         "}");
 
     verifyGeneratedFileContent(
@@ -301,13 +318,15 @@ final class RefasterRuleCollectionExtractorTest {
             **Warning:** these rules are `contrived`.
 
             ```java
-            List<String> strings = new ArrayList<>();
+            for (String string : strings) {
+              string.strip();
+            }
             ```\
             """,
             ImmutableList.of(
                 new Rule(
                     "MyRule",
-                    /* Line breaks within a paragraph are retained; Markdown treats them as such. */
+                    /* Within a paragraph line breaks are retained, but indentation is not. */
                     """
                     Prefer `String#isEmpty()` over the alternative, as
                     discussed <a href="https://example.com">here</a>.
@@ -336,6 +355,17 @@ final class RefasterRuleCollectionExtractorTest {
 
                     ```java
                     tight();
+                    ```\
+                    """,
+                    SUGGESTION),
+                new Rule(
+                    "RawPreformattedRule",
+                    """
+                    ```java
+
+                    if (true) {
+                      tight();
+                    }
                     ```\
                     """,
                     SUGGESTION))));
