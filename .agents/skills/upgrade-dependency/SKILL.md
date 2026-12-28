@@ -17,7 +17,8 @@ for the upgrade commit conventions. Then:
    `integration-tests/*-init.patch` files, preserving the existing coordinate
    convention (which may reference a BOM artifact rather than the dependency
    itself).
-2. **Run a full build** to verify the upgrade.
+2. **Run a full build** to verify the upgrade. Make only changes that the new
+   release requires or enables; leave other improvements for a separate PR.
 3. **Check past upgrade commits** for this dependency to learn the URL pattern:
    `git log --grep='^Upgrade {Name}' --format='%B%n---' -n 10`.
 4. **Discover intermediate releases** between old and new versions using the

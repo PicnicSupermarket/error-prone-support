@@ -15,9 +15,12 @@ Use this skill to apply automated fixes and resolve build warnings.
    wrong, undo them and fix the underlying bug.
 2. **Commit** auto-fix changes (if any).
 3. **Full build**: Run `./run-full-build.sh`.
-4. If the build **fails**, run `mvn clean verify -Pself-check -DskipTests
-   -Dverification.warn` to collect all warnings. Ignore warnings that are
-   non-actionable or unrelated to the current change. **Batch-fix** the
-   remaining warnings in one pass, then re-run `./run-full-build.sh`.
+4. If the build **fails**, collect all warnings of the failing phase. For the
+   first, run `mvn clean install -s settings.xml -DskipTests
+   -Dverification.warn`. For the second, which needs a successful first phase,
+   run `mvn clean verify -s settings.xml -Perror-prone-fork -Pself-check
+   -DskipTests -Dverification.warn`. Ignore warnings that are non-actionable or
+   unrelated to the current change. **Batch-fix** the remaining warnings in one
+   pass, then re-run `./run-full-build.sh`.
 5. **Repeat** steps 3-4 until the build passes.
 6. **Commit** any manual fixes.
