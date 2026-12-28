@@ -110,7 +110,8 @@ fi
 if has_files '*.java' '*pom.xml' && is_available 'Java and POM files' mvn --version; then
   # The `fmt-maven-plugin` bypasses Maven's logger, and so ignores `--quiet`.
   # Discard its output, but not any errors logged by Maven.
-  # XXX: Drop this workaround once the plugin uses Maven's logger.
+  # XXX: Drop this workaround once the plugin uses Maven's logger. See
+  # https://github.com/spotify/fmt-maven-plugin/pull/212.
   mvn --quiet -T1C -Dorg.slf4j.simpleLogger.logFile=System.err fmt:format sortpom:sort > /dev/null
 fi
 
