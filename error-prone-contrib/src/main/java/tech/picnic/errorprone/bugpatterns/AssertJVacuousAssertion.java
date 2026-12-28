@@ -14,6 +14,7 @@ import static com.google.errorprone.matchers.Matchers.toType;
 import static tech.picnic.errorprone.utils.Documentation.BUG_PATTERNS_BASE_URL;
 
 import com.google.auto.service.AutoService;
+import com.google.common.collect.Streams;
 import com.google.errorprone.BugPattern;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
@@ -24,6 +25,7 @@ import com.google.errorprone.matchers.Description;
 import com.google.errorprone.matchers.Matcher;
 import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.util.TreeScanner;
@@ -39,13 +41,19 @@ import tech.picnic.errorprone.utils.SourceCode;
  * array, map or stream, but that also pass if there are no elements.
  *
  * <p>Assertions are not flagged if the subject is evidently non-empty, or if the enclosing method
- * also asserts this. No fix is suggested for methods with parameters, such as parameterized tests
- * and shared helper methods, as for some arguments the absence of elements may be legitimate.
+ * also asserts this. No fix is suggested inside methods and lambda expressions with parameters,
+ * such as parameterized tests, shared helper methods and per-element assertions, as for some
+ * arguments the absence of elements may be legitimate.
  */
 // XXX: `isSubsetOf` and negative assertions such as `noneMatch` also pass if there are no elements.
 // These are not flagged, because generally that is intentional.
 // XXX: `extracting` may yield a property of a non-enumerable object, in which case assertions about
 // the object itself, such as `hasNoNullFieldsOrProperties`, say nothing about these elements.
+// XXX: Some assertions that are deemed to establish the presence of elements don't do so, such as
+// `hasSize(0)`, `hasSizeGreaterThanOrEqualTo(0)` and `hasSameClassAs`. Likewise, `Stream.of(array)`
+// may yield an empty stream.
+// XXX: A fix is also suggested inside loops, though for some iterations the absence of elements may
+// be legitimate.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "This assertion also passes if there are no elements; assert that there are some",
@@ -67,25 +75,35 @@ public final class AssertJVacuousAssertion extends BugChecker
               "hasOnlyElementsOfTypes",
               "have");
   private static final Matcher<ExpressionTree> NON_EMPTINESS_ASSERTION =
-      instanceMethod()
-          .anyClass()
-          .withNameMatching(
-              Pattern.compile(
-                  """
-                  any.*|\
-                  (are|have)(AtLeast|Exactly).*|\
-                  contains.*|\
-                  elements?|\
-                  endsWith|\
-                  first|\
-                  has(?!OnlyElements|SizeLess).*|\
-                  isNotEmpty|\
-                  last|\
-                  satisfies.+|\
-                  singleElement|\
-                  startsWith|\
-                  zipSatisfy\
-                  """));
+      allOf(
+          instanceMethod()
+              .anyClass()
+              .withNameMatching(
+                  Pattern.compile(
+                      """
+                      any.*|\
+                      (are|have)(AtLeast|Exactly).*|\
+                      contains.*|\
+                      elements?|\
+                      endsWith|\
+                      first|\
+                      has(?!OnlyElements|SizeLess).*|\
+                      isNotEmpty|\
+                      last|\
+                      satisfies(Exactly|Only).*|\
+                      singleElement|\
+                      startsWith|\
+                      zipSatisfy\
+                      """)),
+          not(
+              toType(
+                  MethodInvocationTree.class,
+                  allOf(
+                      instanceMethod().anyClass().named("hasSizeBetween"),
+                      argument(
+                          0,
+                          (tree, state) ->
+                              Integer.valueOf(0).equals(ASTHelpers.constValue(tree)))))));
   private static final Matcher<ExpressionTree> SAME_ELEMENTS_ASSERTION =
       allOf(
           instanceMethod().onDescendantOf("org.assertj.core.api.Assert"),
@@ -94,7 +112,8 @@ public final class AssertJVacuousAssertion extends BugChecker
               instanceMethod()
                   .anyClass()
                   .withNameMatching(
-                      Pattern.compile("element|filteredOn.*|first|flat.*|last|singleElement"))));
+                      Pattern.compile(
+                          "element|extractingByKey|filteredOn.*|first|flat.*|last|singleElement"))));
   private static final Matcher<ExpressionTree> NON_EMPTY_EXPRESSION =
       anyOf(
           toType(
@@ -145,10 +164,16 @@ public final class AssertJVacuousAssertion extends BugChecker
         .map(subject ->
             describeMatch(
                 tree,
-                method.getParameters().isEmpty()
+                method.getParameters().isEmpty() && !isInParameterizedLambda(state)
                     ? SuggestedFix.postfixWith(ASTHelpers.getReceiver(tree), ".isNotEmpty()")
                     : SuggestedFix.emptyFix()))
         .orElse(Description.NO_MATCH);
+  }
+
+  private static boolean isInParameterizedLambda(VisitorState state) {
+    return Streams.stream(state.getPath())
+        .anyMatch(tree ->
+            tree instanceof LambdaExpressionTree lambda && !lambda.getParameters().isEmpty());
   }
 
   private static boolean isAssertedNonEmpty(
