@@ -13,6 +13,7 @@ import org.assertj.core.api.AbstractIntegerAssert;
 import org.assertj.core.api.AbstractStringAssert;
 import org.assertj.core.api.ObjectAssert;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.IsInstanceOfNonErasedType;
 import tech.picnic.errorprone.refaster.matchers.IsNullLiteral;
 
 /** Refaster rules related to AssertJ assertions over arbitrary objects. */
@@ -23,7 +24,7 @@ final class AssertJObjectRules {
   /** Prefer {@link ObjectAssert#isInstanceOf(Class)} over more contrived alternatives. */
   static final class AssertThatIsInstanceOfClass<S, T> {
     @BeforeTemplate
-    AbstractBooleanAssert<?> before(S actual) {
+    AbstractBooleanAssert<?> before(@NotMatches(IsInstanceOfNonErasedType.class) S actual) {
       return assertThat(Refaster.<T>isInstance(actual)).isTrue();
     }
 
@@ -51,7 +52,7 @@ final class AssertJObjectRules {
   /** Prefer {@link ObjectAssert#isNotInstanceOf(Class)} over more contrived alternatives. */
   static final class AssertThatIsNotInstanceOfClass<S, T> {
     @BeforeTemplate
-    AbstractBooleanAssert<?> before(S actual) {
+    AbstractBooleanAssert<?> before(@NotMatches(IsInstanceOfNonErasedType.class) S actual) {
       return assertThat(Refaster.<T>isInstance(actual)).isFalse();
     }
 

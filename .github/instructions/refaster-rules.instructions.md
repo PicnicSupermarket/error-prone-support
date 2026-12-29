@@ -1084,20 +1084,21 @@ The `unmigratedMethods` list in `@TypeMigration` is managed by the
 
 ## Reference: Available matchers (for `@Matches` / `@NotMatches`)
 
-| Matcher                               | What it checks                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `IsArray`                             | Expression type is an array                                                                             |
-| `IsCharacter`                         | Expression type is `char` or `Character`                                                                |
-| `IsEmpty`                             | Expression is an empty collection, array, string literal or other type of expression considered "empty" |
-| `IsIdentityOperation`                 | Expression is an identity function (e.g., `x -> x`, `identity()`)                                       |
-| `IsLambdaExpressionOrMethodReference` | Expression is a lambda or method reference                                                              |
-| `IsList`                              | Expression type implements `java.util.List`                                                             |
-| `IsMultidimensionalArray`             | Expression type is a multidimensional array                                                             |
-| `IsNullLiteral`                       | Expression is the `null` literal                                                                        |
-| `IsRefasterAsVarargs`                 | Expression is a `Refaster.asVarargs(...)` call                                                          |
-| `RequiresComputation`                 | Expression is not a simple literal, identifier, or member select                                        |
-| `ReturnsMono`                         | Expression returns `Mono<T>`                                                                            |
-| `ThrowsCheckedException`              | Expression may throw a checked exception                                                                |
+| Matcher                               | What it checks                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `IsArray`                             | Expression type is an array                                                                                                 |
+| `IsCharacter`                         | Expression type is `char` or `Character`                                                                                    |
+| `IsEmpty`                             | Expression is an empty collection, array, string literal or other type of expression considered "empty"                     |
+| `IsIdentityOperation`                 | Expression is an identity function (e.g., `x -> x`, `identity()`)                                                           |
+| `IsInstanceOfNonErasedType`           | Expression is part of an `instanceof` expression with a type that is not supported by class literals (e.g., `List<?>`, `T`) |
+| `IsLambdaExpressionOrMethodReference` | Expression is a lambda or method reference                                                                                  |
+| `IsList`                              | Expression type implements `java.util.List`                                                                                 |
+| `IsMultidimensionalArray`             | Expression type is a multidimensional array                                                                                 |
+| `IsNullLiteral`                       | Expression is the `null` literal                                                                                            |
+| `IsRefasterAsVarargs`                 | Expression is a `Refaster.asVarargs(...)` call                                                                              |
+| `RequiresComputation`                 | Expression is not a simple literal, identifier, or member select                                                            |
+| `ReturnsMono`                         | Expression returns `Mono<T>`                                                                                                |
+| `ThrowsCheckedException`              | Expression may throw a checked exception                                                                                    |
 
 [bug-checkers]: bug-checkers.instructions.md
 [java-style]: java-style.instructions.md

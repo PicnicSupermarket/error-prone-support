@@ -7,16 +7,20 @@ import org.assertj.core.api.AbstractAssert;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class AssertJObjectRulesTest implements RefasterRuleCollectionTestCase {
-  AbstractAssert<?, ?> testAssertThatIsInstanceOfClass() {
-    return assertThat("foo" instanceof String).isTrue();
+  ImmutableSet<AbstractAssert<?, ?>> testAssertThatIsInstanceOfClass() {
+    return ImmutableSet.of(
+        assertThat(ImmutableSet.of() instanceof ImmutableSet<?>).isTrue(),
+        assertThat("foo" instanceof String).isTrue());
   }
 
   AbstractAssert<?, ?> testAssertThatIsInstanceOf() {
     return assertThat(String.class.isInstance("foo")).isTrue();
   }
 
-  AbstractAssert<?, ?> testAssertThatIsNotInstanceOfClass() {
-    return assertThat("foo" instanceof String).isFalse();
+  ImmutableSet<AbstractAssert<?, ?>> testAssertThatIsNotInstanceOfClass() {
+    return ImmutableSet.of(
+        assertThat(ImmutableSet.of() instanceof ImmutableSet<?>).isFalse(),
+        assertThat("foo" instanceof String).isFalse());
   }
 
   AbstractAssert<?, ?> testAssertThatIsEqualTo() {
