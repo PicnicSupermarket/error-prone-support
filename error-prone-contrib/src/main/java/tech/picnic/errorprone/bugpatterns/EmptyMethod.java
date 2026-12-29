@@ -6,6 +6,7 @@ import static com.google.errorprone.BugPattern.StandardTags.SIMPLIFICATION;
 import static com.google.errorprone.matchers.ChildMultiMatcher.MatchType.AT_LEAST_ONE;
 import static com.google.errorprone.matchers.Matchers.annotations;
 import static com.google.errorprone.matchers.Matchers.anyOf;
+import static com.google.errorprone.matchers.Matchers.contains;
 import static com.google.errorprone.matchers.Matchers.enclosingClass;
 import static com.google.errorprone.matchers.Matchers.isType;
 import static tech.picnic.errorprone.utils.Documentation.BUG_PATTERNS_BASE_URL;
@@ -18,8 +19,10 @@ import com.google.errorprone.bugpatterns.BugChecker.MethodTreeMatcher;
 import com.google.errorprone.matchers.Description;
 import com.google.errorprone.matchers.Matcher;
 import com.google.errorprone.util.ASTHelpers;
+import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
+import com.sun.tools.javac.code.Symbol.MethodSymbol;
 import tech.picnic.errorprone.utils.SourceCode;
 
 /** A {@link BugChecker} that flags empty methods that seemingly can simply be deleted. */
@@ -55,10 +58,22 @@ public final class EmptyMethod extends BugChecker implements MethodTreeMatcher {
       return Description.NO_MATCH;
     }
 
-    if (ASTHelpers.methodCanBeOverridden(ASTHelpers.getSymbol(tree))) {
+    MethodSymbol method = ASTHelpers.getSymbol(tree);
+    if (ASTHelpers.methodCanBeOverridden(method)) {
       return Description.NO_MATCH;
     }
 
-    return describeMatch(tree, SourceCode.deleteWithTrailingWhitespace(tree, state));
+    Description.Builder description = buildDescription(tree);
+    if (method.isPrivate() && !isUsedInCompilationUnit(method, state)) {
+      description.addFix(SourceCode.deleteWithTrailingWhitespace(tree, state));
+    }
+
+    return description.build();
+  }
+
+  // XXX: Reflective usages, such as of `writeObject` methods during serialization, aren't detected.
+  private static boolean isUsedInCompilationUnit(MethodSymbol method, VisitorState state) {
+    return contains(ExpressionTree.class, (t, s) -> method.equals(ASTHelpers.getSymbol(t)))
+        .matches(state.getPath().getCompilationUnit(), state);
   }
 }
