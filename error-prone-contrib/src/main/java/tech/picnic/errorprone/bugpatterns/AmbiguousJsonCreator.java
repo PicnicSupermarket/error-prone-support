@@ -61,16 +61,14 @@ public final class AmbiguousJsonCreator extends BugChecker implements Annotation
             .map(Symbol.VarSymbol.class::cast)
             .anyMatch(varSymbol -> !varSymbol.getSimpleName().contentEquals("DEFAULT"));
 
-    if (customMode) {
-      return Description.NO_MATCH;
-    }
+    return customMode ? Description.NO_MATCH : describeMatch(tree, suggestFix(tree, state));
+  }
 
+  private static SuggestedFix suggestFix(AnnotationTree tree, VisitorState state) {
     SuggestedFix.Builder fix = SuggestedFix.builder();
     String jsonCreator =
         SuggestedFixes.qualifyType(state, fix, "com.fasterxml.jackson.annotation.JsonCreator");
-    return describeMatch(
-        tree,
-        fix.replace(tree, "@%s(mode = %s.Mode.DELEGATING)".formatted(jsonCreator, jsonCreator))
-            .build());
+    return fix.replace(tree, "@%s(mode = %s.Mode.DELEGATING)".formatted(jsonCreator, jsonCreator))
+        .build();
   }
 }

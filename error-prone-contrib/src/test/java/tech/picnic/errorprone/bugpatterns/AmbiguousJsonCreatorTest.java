@@ -145,66 +145,49 @@ final class AmbiguousJsonCreatorTest {
             "    return FOO;",
             "  }",
             "}")
-        .doTest();
-  }
-
-  @Test
-  void replacementWithFullyQualifiedAnnotation() {
-    BugCheckerRefactoringTestHelper.newInstance(AmbiguousJsonCreator.class, getClass())
         .addInputLines(
-            "FullyQualified.java",
-            "",
-            "enum FullyQualified {",
+            "B.java",
+            "enum B {",
             "  FOO;",
             "",
             "  @com.fasterxml.jackson.annotation.JsonCreator",
-            "  static FullyQualified of(String s) {",
+            "  public static B of(String s) {",
             "    return FOO;",
+            "  }",
+            "",
+            "  enum C {",
+            "    BAR;",
+            "",
+            "    @interface JsonCreator {}",
+            "",
+            "    @com.fasterxml.jackson.annotation.JsonCreator",
+            "    public static C of(String s) {",
+            "      return BAR;",
+            "    }",
             "  }",
             "}")
         .addOutputLines(
-            "FullyQualified.java",
+            "B.java",
             "import com.fasterxml.jackson.annotation.JsonCreator;",
             "",
-            "enum FullyQualified {",
+            "enum B {",
             "  FOO;",
             "",
             "  @JsonCreator(mode = JsonCreator.Mode.DELEGATING)",
-            "  static FullyQualified of(String s) {",
+            "  public static B of(String s) {",
             "    return FOO;",
             "  }",
-            "}")
-        .doTest();
-  }
-
-  @Test
-  void replacementWithConflictingJsonCreator() {
-    BugCheckerRefactoringTestHelper.newInstance(AmbiguousJsonCreator.class, getClass())
-        .addInputLines(
-            "Conflicting.java",
             "",
-            "enum Conflicting {",
-            "  FOO;",
+            "  enum C {",
+            "    BAR;",
             "",
-            "  @interface JsonCreator {}",
+            "    @interface JsonCreator {}",
             "",
-            "  @com.fasterxml.jackson.annotation.JsonCreator",
-            "  static Conflicting of(String s) {",
-            "    return FOO;",
-            "  }",
-            "}")
-        .addOutputLines(
-            "Conflicting.java",
-            "",
-            "enum Conflicting {",
-            "  FOO;",
-            "",
-            "  @interface JsonCreator {}",
-            "",
-            "  @com.fasterxml.jackson.annotation.JsonCreator(",
-            "      mode = com.fasterxml.jackson.annotation.JsonCreator.Mode.DELEGATING)",
-            "  static Conflicting of(String s) {",
-            "    return FOO;",
+            "    @com.fasterxml.jackson.annotation.JsonCreator(",
+            "        mode = com.fasterxml.jackson.annotation.JsonCreator.Mode.DELEGATING)",
+            "    public static C of(String s) {",
+            "      return BAR;",
+            "    }",
             "  }",
             "}")
         .doTest();
