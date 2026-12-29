@@ -24,8 +24,12 @@ import com.google.errorprone.CodeTransformer;
 import com.google.errorprone.CompositeCodeTransformer;
 import com.google.errorprone.ErrorProneFlags;
 import com.google.errorprone.ErrorProneOptions.Severity;
+import com.google.errorprone.ErrorProneOptions.SeverityOverride;
+import com.google.errorprone.ErrorProneOptions.SeverityOverride.BulkOverride;
+import com.google.errorprone.ErrorProneOptions.SeverityOverride.CheckSeverity;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import com.google.errorprone.annotations.Var;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.bugpatterns.BugChecker.CompilationUnitTreeMatcher;
 import com.google.errorprone.fixes.ErrorProneEndPosTable;
@@ -84,15 +88,71 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
   @CanIgnoreReturnValue
   @Override
   public Description matchCompilationUnit(CompilationUnitTree tree, VisitorState state) {
-    /* First, collect all matches. */
+    /* First, collect all matches of enabled Refaster rules. */
     List<Description> matches = new ArrayList<>();
-    codeTransformer.apply(state.getPath(), state.context, matches::add);
+    codeTransformer.apply(
+        state.getPath(),
+        state.context,
+        match ->
+            getSeverity(match.severity(), state)
+                .ifPresent(severity -> matches.add(augmentDescription(match, severity))));
 
     /* Then apply them. */
     applyMatches(matches, ErrorProneEndPosTable.create(tree), state);
 
     /* Any matches were already reported by the code above, directly to the `VisitorState`. */
     return Description.NO_MATCH;
+  }
+
+  /**
+   * Returns the severity with which to report matches of a Refaster rule with the given default
+   * severity, if the rule is enabled.
+   *
+   * <p>Each Refaster rule is treated as a separate check that is subject to the severity flags that
+   * apply to this bug checker, with {@code -Xep:Refaster:DEFAULT} restoring the rule's own default
+   * severity. Like {@link com.google.errorprone.scanner.ScannerSupplier#applyOverrides}, this
+   * method applies these flags in command-line order.
+   */
+  private Optional<SeverityLevel> getSeverity(SeverityLevel ruleSeverity, VisitorState state) {
+    @Var Optional<SeverityLevel> severity = Optional.of(ruleSeverity);
+    for (SeverityOverride override : state.errorProneOptions().severityOverrides()) {
+      severity =
+          switch (override) {
+            case BulkOverride.ALL_DISABLED_CHECKS_AS_WARNINGS ->
+                severity.or(() -> Optional.of(WARNING));
+            case BulkOverride.ALL_ERRORS_AS_WARNINGS -> severity.map(s -> s == ERROR ? WARNING : s);
+            case BulkOverride.ALL_SUGGESTIONS_AS_WARNINGS ->
+                severity.map(s -> s == SUGGESTION ? WARNING : s);
+            case BulkOverride.DISABLE_ALL_WARNINGS -> severity.filter(s -> s != WARNING);
+            case BulkOverride.DISABLE_ALL_CHECKS -> Optional.empty();
+            case CheckSeverity(String checkName, Severity checkSeverity)
+                when checkName.equals(canonicalName()) ->
+                switch (checkSeverity) {
+                  case OFF -> Optional.empty();
+                  case DEFAULT -> Optional.of(ruleSeverity);
+                  case WARN -> Optional.of(WARNING);
+                  case ERROR -> Optional.of(ERROR);
+                };
+            case CheckSeverity otherCheckSeverity -> severity;
+          };
+    }
+    return severity;
+  }
+
+  /**
+   * Returns a copy of the given {@link Description} with the given severity, reported under the
+   * check name "Refaster Rule" and with the Refaster rule name prepended to its message.
+   */
+  @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
+  private static Description augmentDescription(Description description, SeverityLevel severity) {
+    return Description.builder(
+            description.position,
+            "Refaster Rule",
+            description.getLink(),
+            String.join(": ", description.checkName, description.getRawMessage()))
+        .overrideSeverity(severity)
+        .addAllFixes(description.fixes)
+        .build();
   }
 
   /**
@@ -105,7 +165,7 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
    */
   // XXX: This selection logic solves an issue described in
   // https://github.com/google/error-prone/issues/559. Consider contributing it back upstream.
-  private void applyMatches(
+  private static void applyMatches(
       Iterable<Description> allMatches, ErrorProneEndPosTable endPositions, VisitorState state) {
     ImmutableList<Description> byReplacementSize =
         ImmutableList.sortedCopyOf(
@@ -122,50 +182,10 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
          * This suggested fix does not overlap with any ("larger") replacement seen until now, so
          * apply it.
          */
-        state.reportMatch(augmentDescription(description, getSeverityOverride(state)));
+        state.reportMatch(description);
         replacedSections.addAll(ranges);
       }
     }
-  }
-
-  private Optional<SeverityLevel> getSeverityOverride(VisitorState state) {
-    return Optional.ofNullable(state.errorProneOptions().getSeverityMap().get(canonicalName()))
-        .flatMap(Refaster::toSeverityLevel);
-  }
-
-  private static Optional<SeverityLevel> toSeverityLevel(Severity severity) {
-    return switch (severity) {
-      case DEFAULT -> Optional.empty();
-      case WARN -> Optional.of(WARNING);
-      case ERROR -> Optional.of(ERROR);
-      default -> throw new IllegalStateException("Unsupported severity='%s'".formatted(severity));
-    };
-  }
-
-  /**
-   * Updates the given {@link Description}'s details by standardizing the reported check name,
-   * updating the associated message, and optionally overriding its severity.
-   *
-   * <p>The assigned severity is overridden only if this bug checker's severity was explicitly
-   * configured.
-   *
-   * <p>The original check name (i.e. the Refaster rule name) is prepended to the {@link
-   * Description}'s message. The replacement check name ("Refaster Rule", a name which includes a
-   * space) is chosen such that it is guaranteed not to match any canonical bug checker name (as
-   * that could cause {@link VisitorState#reportMatch(Description)}} to override the reported
-   * severity).
-   */
-  @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
-  private static Description augmentDescription(
-      Description description, Optional<SeverityLevel> severityOverride) {
-    return Description.builder(
-            description.position,
-            "Refaster Rule",
-            description.getLink(),
-            String.join(": ", description.checkName, description.getRawMessage()))
-        .overrideSeverity(severityOverride.orElseGet(description::severity))
-        .addAllFixes(description.fixes)
-        .build();
   }
 
   private static int getReplacedCodeSize(

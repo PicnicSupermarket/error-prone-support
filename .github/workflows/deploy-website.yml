@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -48,8 +48,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # XXX: `website/Gemfile.lock` is not tracked, so the gem versions, and
+      # thereby the bundler cache key, depend on when the lock file is
+      # generated. Consider committing it.
       - name: Set up Ruby
-        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           working-directory: ./website
           bundler-cache: true
@@ -66,7 +69,7 @@ jobs:
         # rules" terminology on our website and in the code.
         run: bundle exec htmlproofer --disable-external --no-check-external-hash ./_site
       - name: Upload website as artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./website/_site
   deploy:
@@ -78,12 +81,13 @@ jobs:
       pages: write # To deploy the built site to GitHub Pages.
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    cache-mode: none
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >

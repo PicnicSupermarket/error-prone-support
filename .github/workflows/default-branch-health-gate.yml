@@ -14,6 +14,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 permissions: {}
+cache-mode: none
 jobs:
   check:
     name: Check default branch health
@@ -26,7 +27,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >

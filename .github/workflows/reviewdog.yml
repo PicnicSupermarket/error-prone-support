@@ -5,6 +5,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 permissions: {}
+cache-mode: read
 env:
   MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
 jobs:
@@ -17,7 +18,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -31,12 +32,20 @@ jobs:
             raw.githubusercontent.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-Linux-
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@5d4481650d2563723ad6c5e8f009ac8fd746e3e8 # v1.22.0
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           java-version: 25.0.5
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
+          cache-enabled: false
       - name: Set up Reviewdog
         uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
         with:
@@ -74,5 +83,3 @@ jobs:
         uses: reviewdog/action-suggester@fd22a83b1ebc13fd8aee5d57b06793fce6f20fb9 # v1.27.1
         with:
           tool_name: Error Prone
-      - name: Remove installed project artifacts
-        run: mvn dependency:purge-local-repository -DmanualInclude='${project.groupId}' -DresolutionFuzziness=groupId

@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
   queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 permissions: {}
+cache-mode: read
 env:
   MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
 jobs:
@@ -27,7 +28,7 @@ jobs:
     environment: sonar
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -42,13 +43,21 @@ jobs:
             sc-cleancode-sensorcache-eu-central-1-prod.s3.amazonaws.com:443
             *.sonarcloud.io:443
             sonarcloud.io:443
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-Linux-
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@5d4481650d2563723ad6c5e8f009ac8fd746e3e8 # v1.22.0
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           checkout-fetch-depth: 0
           java-version: 25.0.5
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
+          cache-enabled: false
       - name: Perform SonarCloud analysis
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

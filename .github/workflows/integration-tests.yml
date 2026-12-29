@@ -2,9 +2,12 @@
 #
 # The tests run in the following scenarios:
 # - Any time code is pushed to the default branch.
-# - When a user leaves a pull request comment containing the string
-#   `/integration-test [name...]`. If no integration test names are specified,
-#   all tests are executed.
+# - When a trusted user leaves a pull request comment or submits a pull request
+#   review containing the string `/integration-test [name...]`. If no
+#   integration test names are specified, all tests are executed.
+#
+# Due to GitHub's security model, for integration tests triggered by pull
+# request reviews on forked repositories, no status update comment is posted.
 #
 # XXX: Review whether the build matrix should also vary JDK or OS versions.
 # XXX: Have the integration test scripts select the JDK version to use, rather
@@ -13,29 +16,34 @@ name: Run integration tests
 on:
   issue_comment:
     types: [ created ]
+  pull_request_review:
+    types: [ submitted ]
   push:
     branches: [ master ]
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.issue.number || github.ref }}-${{ github.event_name == 'issue_comment' && github.event.issue.pull_request != null && contains(github.event.comment.body, '/integration-test') }}
-  cancel-in-progress: ${{ github.event_name == 'issue_comment' }}
-  queue: ${{ github.event_name == 'issue_comment' && 'single' || 'max' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.event.issue.number || github.event.pull_request.number }}-${{ github.event_name != 'push' && contains(github.event.comment.body || github.event.review.body, '/integration-test') && contains(' OWNER MEMBER COLLABORATOR ', format(' {0} ', github.event.comment.author_association || github.event.review.author_association)) }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+  queue: ${{ github.event_name != 'push' && 'single' || 'max' }}
 permissions: {}
 env:
   MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
-  CHECKOUT_REF: ${{ github.event.issue.pull_request && format('refs/pull/{0}/head', github.event.issue.number) || github.ref }}
+  REQUEST_BODY: ${{ github.event.comment.body || github.event.review.body }}
+  CHECKOUT_REF: ${{ github.event_name == 'push' && github.ref || format('refs/pull/{0}/head', github.event.issue.number || github.event.pull_request.number) }}
 jobs:
   matrix:
     name: Determine integration test matrix
-    if: ${{ github.event_name == 'push' || (github.event.issue.pull_request && contains(github.event.comment.body, '/integration-test')) }}
+    if: ${{ github.event_name == 'push' || (github.event.issue.pull_request || github.event.pull_request) && contains(github.event.comment.body || github.event.review.body, '/integration-test') && contains(' OWNER MEMBER COLLABORATOR ', format(' {0} ', github.event.comment.author_association || github.event.review.author_association)) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    cache-mode: none
     permissions:
       contents: read
     outputs:
+      cache-key-suffix: ${{ steps.dependency-cache.outputs.key-suffix }}
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -46,6 +54,11 @@ jobs:
           ref: ${{ env.CHECKOUT_REF }}
           sparse-checkout: integration-tests
           persist-credentials: false
+      - name: Determine dependency cache key suffix
+        id: dependency-cache
+        env:
+          INPUTS_HASH: ${{ hashFiles('integration-tests/*.sh', 'integration-tests/*-init.patch') }}
+        run: echo "key-suffix=$(date -u +%G-W%V)-${INPUTS_HASH}" >> "${GITHUB_OUTPUT}"
       - name: Determine integration tests to run
         id: set-matrix
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -56,9 +69,9 @@ jobs:
               .filter(f => f.endsWith('.sh') && f !== 'run-integration-test.sh')
               .map(f => f.slice(0, -3));
 
-            const comment = context.payload.comment?.body;
-            if (comment) {
-              const match = comment.match(/\/integration-test\s+(.*)/);
+            const requestBody = process.env.REQUEST_BODY;
+            if (requestBody) {
+              const match = requestBody.match(/\/integration-test\s+(.*)/);
               if (match) {
                 const requested = match[1].split(/[\s,]+/).map(s => s.trim());
                 const valid = requested.filter(t => allTests.includes(t)).sort();
@@ -76,13 +89,14 @@ jobs:
     if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    cache-mode: none
     permissions:
       pull-requests: write # To post a PR comment.
     outputs:
       comment_id: ${{ steps.post-comment.outputs.commentId }}
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -113,6 +127,9 @@ jobs:
     if: ${{ !cancelled() && needs.matrix.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 35
+    # This job builds untrusted pull request code and third-party code, neither
+    # of which should be able to write to the cache.
+    cache-mode: read
     permissions:
       contents: read
     strategy:
@@ -121,7 +138,7 @@ jobs:
         integration-test: ${{ fromJson(needs.matrix.outputs.matrix) }}
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -134,22 +151,42 @@ jobs:
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
             results-receiver.actions.githubusercontent.com:443
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-Linux-
+      - name: Restore integration test dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven-repository
+          key: integration-test-${{ matrix.integration-test }}-${{ needs.matrix.outputs.cache-key-suffix }}
+          # On `push` a cache miss causes a new entry to be saved, which should
+          # contain only dependencies that are currently used.
+          restore-keys: ${{ github.event_name != 'push' && format('integration-test-{0}-', matrix.integration-test) || '' }}
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@5d4481650d2563723ad6c5e8f009ac8fd746e3e8 # v1.22.0
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
           java-version: |
             21.0.13
             25.0.5
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
+          cache-enabled: false
       - name: Install project to local Maven repository
         run: mvn install -DskipTests -Dverification.skip
       - name: Apply patches
         env:
           INTEGRATION_TEST: ${{ matrix.integration-test }}
           JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
+        # Dependencies absent from the shared local Maven repository are stored
+        # separately, such that they can be cached without also caching the
+        # project artifacts installed above.
         run: |
+          export MAVEN_OPTS="-Dmaven.repo.local=${RUNNER_TEMP}/maven-repository -Dmaven.repo.local.tail=${HOME}/.m2/repository"
           "./integration-tests/${INTEGRATION_TEST}.sh" --phase=patch "${{ runner.temp }}/artifacts"
       # The `validate` job replays the changes recorded here, so these
       # artifacts are uploaded even if this job reported unexpected changes; in
@@ -162,8 +199,6 @@ jobs:
           path: "${{ runner.temp }}/artifacts"
           if-no-files-found: error
           retention-days: 7
-      - name: Remove installed project artifacts
-        run: mvn dependency:purge-local-repository -DmanualInclude='${project.groupId}' -DresolutionFuzziness=groupId
   validate:
     name: Validate patched code
     # Runs even if the `patch` job reported unexpected changes, so that the
@@ -172,6 +207,9 @@ jobs:
     if: ${{ !cancelled() && needs.matrix.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 25
+    # This job builds untrusted pull request code and third-party code, neither
+    # of which should be able to write to the cache.
+    cache-mode: read
     permissions:
       contents: read
     strategy:
@@ -180,7 +218,7 @@ jobs:
         integration-test: ${{ fromJson(needs.matrix.outputs.matrix) }}
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -202,44 +240,117 @@ jobs:
         with:
           name: "integration-test-patch-${{ matrix.integration-test }}"
           path: "${{ runner.temp }}/artifacts"
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-Linux-
+      - name: Restore integration test dependencies
+        id: restore-dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven-repository
+          key: integration-test-${{ matrix.integration-test }}-${{ needs.matrix.outputs.cache-key-suffix }}
+          # See the `patch` job for an explanation of the `restore-keys` used.
+          restore-keys: ${{ github.event_name != 'push' && format('integration-test-{0}-', matrix.integration-test) || '' }}
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@5d4481650d2563723ad6c5e8f009ac8fd746e3e8 # v1.22.0
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
           java-version: |
             21.0.13
             25.0.5
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
+          cache-enabled: false
       - name: Install project to local Maven repository
         run: mvn install -DskipTests -Dverification.skip
       - name: Validate patched code
         env:
           INTEGRATION_TEST: ${{ matrix.integration-test }}
           JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
+        # See the `patch` job for an explanation of the `MAVEN_OPTS` used.
         run: |
+          export MAVEN_OPTS="-Dmaven.repo.local=${RUNNER_TEMP}/maven-repository -Dmaven.repo.local.tail=${HOME}/.m2/repository"
           "./integration-tests/${INTEGRATION_TEST}.sh" --phase=validate "${{ runner.temp }}/artifacts"
+      # The dependencies resolved by this job are a superset of those resolved
+      # by the `patch` job.
+      - name: Upload integration test dependencies
+        if: ${{ github.event_name == 'push' && steps.restore-dependencies.outputs.cache-hit != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: "integration-test-dependencies-${{ matrix.integration-test }}"
+          path: ${{ runner.temp }}/maven-repository
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload artifacts on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: "integration-test-validate-${{ matrix.integration-test }}"
           path: "${{ runner.temp }}/artifacts"
-      - name: Remove installed project artifacts
-        run: mvn dependency:purge-local-repository -DmanualInclude='${project.groupId}' -DresolutionFuzziness=groupId
+  # Saves the dependencies resolved by the `validate` job. That job does not do
+  # so itself, as it executes third-party code: with write access to the cache,
+  # such code could also poison the entries used by other workflows, including
+  # those restored by jobs that hold publishing secrets. This job requires such
+  # access, and thus deliberately does not declare a `cache-mode`.
+  cache-dependencies:
+    name: Cache integration test dependencies
+    # Runs even if some `validate` jobs failed, so that the dependencies
+    # resolved by the others are cached.
+    needs: [ matrix, validate ]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.matrix.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        integration-test: ${{ fromJson(needs.matrix.outputs.matrix) }}
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            results-receiver.actions.githubusercontent.com:443
+      - name: Check for existing cache entry
+        id: find-dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven-repository
+          key: integration-test-${{ matrix.integration-test }}-${{ needs.matrix.outputs.cache-key-suffix }}
+          lookup-only: true
+      - name: Download integration test dependencies
+        if: ${{ steps.find-dependencies.outputs.cache-hit != 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          # Unlike `name`, `pattern` does not cause a failure if the artifact
+          # is absent, such as when the associated `validate` job failed.
+          pattern: "integration-test-dependencies-${{ matrix.integration-test }}"
+          path: ${{ runner.temp }}/maven-repository
+      - name: Save integration test dependencies
+        if: ${{ steps.find-dependencies.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven-repository
+          key: ${{ steps.find-dependencies.outputs.cache-primary-key }}
   report:
     name: Report integration test result
     needs: [ acknowledge, patch, validate ]
     # Using `always()` ensures that this job runs even if previous jobs failed
     # or were cancelled.
-    if: ${{ always() && github.event.issue.pull_request && needs.acknowledge.outputs.comment_id }}
+    if: ${{ always() && needs.acknowledge.outputs.comment_id }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    cache-mode: none
     permissions:
       pull-requests: write # To update the PR comment.
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >

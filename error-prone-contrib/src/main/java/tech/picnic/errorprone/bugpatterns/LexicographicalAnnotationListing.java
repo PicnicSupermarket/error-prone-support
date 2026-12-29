@@ -20,6 +20,7 @@ import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.ModifiersTree;
 import com.sun.source.tree.Tree;
+import com.sun.tools.javac.code.Flags;
 import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.TypeAnnotations.AnnotationType;
 import java.util.Comparator;
@@ -37,7 +38,10 @@ import tech.picnic.errorprone.utils.SourceCode;
  * resolution, and can even avoid it if two branches add the same annotation.
  */
 // XXX: Consider also flagging annotations that aren't part of a `ModifiersTree`, such as those on
-//  `AnnotatedTypeTree`, `ModuleTree`, `NewArrayTree`, `PackageTree` and `TypeParameterTree`.
+// `AnnotatedTypeTree`, `ModuleTree`, `NewArrayTree`, `PackageTree` and `TypeParameterTree`.
+// XXX: Record component annotations that apply neither to fields nor to types, such as
+// `@Target(PARAMETER)` annotations, are not considered, as `javac` drops them from the record
+// field's `ModifiersTree`. Consider recovering them using `RecordComponent#getOriginalAnnos()`.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Sort annotations lexicographically where possible",
@@ -78,6 +82,12 @@ public final class LexicographicalAnnotationListing extends BugChecker
         requireNonNull(
             ASTHelpers.getSymbol(ASTHelpers.findEnclosingNode(state.getPath(), Tree.class)),
             "Cannot find enclosing symbol");
+    // XXX: Use `ASTHelpers.isMandated(Symbol)` once we depend on Error Prone 2.55.0+.
+    if ((symbol.flags() & Flags.MANDATED) != 0) {
+      /* Skip implicit constructs such as compact record constructor parameters. */
+      return Description.NO_MATCH;
+    }
+
     Comparator<AnnotationTree> comparator =
         comparing(
                 (AnnotationTree annotation) ->

@@ -10,6 +10,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.conclusion }}
   cancel-in-progress: true
 permissions: {}
+cache-mode: read
 env:
   MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
 jobs:
@@ -25,7 +26,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -35,20 +36,56 @@ jobs:
             objects.githubusercontent.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
+      - name: Restore Maven and local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ${{ runner.tool_cache }}/maven
+          key: maven-repository-Linux-
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@5d4481650d2563723ad6c5e8f009ac8fd746e3e8 # v1.22.0
+        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           java-version: 25.0.5
           java-distribution: temurin
-          maven-version: 3.10.2
+          maven-version: 3.10.3
+          cache-enabled: false
       - name: Download Pitest analysis artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pitest-reports
-          path: ./target/pit-reports-ci
+          path: ${{ runner.temp }}/target/pit-reports-ci
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Identify PR
+        id: identify-pr
+        # The artifact is produced by untrusted code from the pull request, so
+        # the pull request and commit to update are instead derived from the
+        # triggering workflow run. If that pull request has since been updated
+        # or closed, or if multiple pull requests match, then the results are
+        # discarded.
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const run = context.payload.workflow_run;
+            const { data: prs } = await github.rest.pulls.list({
+              ...context.repo,
+              head: `${run.head_repository.owner.login}:${run.head_branch}`,
+            });
+            const matches = prs.filter(({ head }) => head.sha === run.head_sha);
+            if (matches.length === 1) {
+              fs.writeFileSync(
+                '${{ runner.temp }}/target/pit-reports-ci/github-pr.json',
+                JSON.stringify({ pull_request: matches[0] }),
+              );
+              core.setOutput('found', true);
+            }
       - name: Update PR
+        if: ${{ steps.identify-pr.outputs.found == 'true' }}
+        # The `updatePR` goal reads `target/pit-reports-ci` relative to the
+        # working directory.
+        working-directory: ${{ runner.temp }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -DrepoToken="${GITHUB_TOKEN}" pitest-github:updatePR
+        run: mvn -f "${GITHUB_WORKSPACE}" -DrepoToken="${GITHUB_TOKEN}" -DdeleteOldSummaries pitest-github:updatePR
