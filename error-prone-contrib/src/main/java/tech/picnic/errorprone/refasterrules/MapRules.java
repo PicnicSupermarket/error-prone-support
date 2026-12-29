@@ -26,6 +26,8 @@ final class MapRules {
    */
   // XXX: We could add a rule for `new EnumMap(Map<K, ? extends V> m)`, but that constructor does
   // not allow an empty non-EnumMap to be provided.
+  // XXX: If `K` is a type variable, then the suggested code doesn't compile, as `K.class` is
+  // invalid.
   @SuppressWarnings("NonApiType" /* Refaster templates declare the most specific return type. */)
   static final class NewEnumMapClass<K extends Enum<K>, V> {
     @BeforeTemplate
