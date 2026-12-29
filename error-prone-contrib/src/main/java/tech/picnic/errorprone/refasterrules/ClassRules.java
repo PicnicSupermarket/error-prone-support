@@ -38,19 +38,6 @@ final class ClassRules {
     }
   }
 
-  /** Prefer {@code Refaster.<T>clazz()::isInstance} over more verbose alternatives. */
-  static final class ClassIsInstance<T, S> {
-    @BeforeTemplate
-    Predicate<S> before() {
-      return o -> Refaster.<T>isInstance(o);
-    }
-
-    @AfterTemplate
-    Predicate<S> after() {
-      return Refaster.<T>clazz()::isInstance;
-    }
-  }
-
   /** Prefer {@code clazz::isInstance} over more verbose alternatives. */
   // XXX: Drop this rule once the `MethodReferenceUsage` rule is enabled by default.
   static final class ClassIsInstanceWithClass<T, S> {

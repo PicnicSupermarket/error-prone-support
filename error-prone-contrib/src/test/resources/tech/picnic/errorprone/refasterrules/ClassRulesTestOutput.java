@@ -13,10 +13,6 @@ final class ClassRulesTest implements RefasterRuleCollectionTestCase {
     return "foo" instanceof CharSequence;
   }
 
-  Predicate<String> testClassIsInstance() {
-    return CharSequence.class::isInstance;
-  }
-
   Predicate<String> testClassIsInstanceWithClass() {
     Class<?> clazz = CharSequence.class;
     return clazz::isInstance;
