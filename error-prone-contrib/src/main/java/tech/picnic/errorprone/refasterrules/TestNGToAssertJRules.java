@@ -5,16 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.fail;
 import static org.assertj.core.api.Assertions.offset;
-import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertEqualsNoOrder;
-import static org.testng.Assert.assertFalse;
-import static org.testng.Assert.assertNotEquals;
-import static org.testng.Assert.assertNotNull;
-import static org.testng.Assert.assertNotSame;
-import static org.testng.Assert.assertNull;
-import static org.testng.Assert.assertSame;
-import static org.testng.Assert.assertThrows;
-import static org.testng.Assert.assertTrue;
 
 import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.DoNotCall;
@@ -35,7 +25,6 @@ import org.assertj.core.api.Assertions;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.assertj.core.data.Offset;
 import org.testng.Assert;
-import org.testng.Assert.ThrowingRunnable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
 import tech.picnic.errorprone.refaster.annotation.TypeMigration;
 import tech.picnic.errorprone.refaster.matchers.IsLambdaExpressionOrMethodReference;
@@ -65,7 +54,16 @@ import tech.picnic.errorprone.refaster.matchers.IsLambdaExpressionOrMethodRefere
 // XXX: As-is these rules do not result in a complete migration:
 // - Expressions containing comments are skipped due to a limitation of Refaster.
 // - Assertions inside lambda expressions are also skipped. Unclear why.
+// XXX: Deprecation warnings are suppressed for the whole class, as `@TypeMigration` references the
+// deprecated `Assert` class. As a result, any deprecated AssertJ API usages in `@AfterTemplate`
+// methods go unnoticed. Suppressing these warnings per `@BeforeTemplate` method instead requires
+// that `@TypeMigration` support referencing types without a class literal.
 @OnlineDocumentation
+@SuppressWarnings({
+  "deprecation" /* This class targets the deprecated TestNG `Assert` API. */,
+  "StaticImport" /* Deprecation warnings on static imports cannot be suppressed. */,
+  "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
+})
 @TypeMigration(
     of = Assert.class,
     unmigratedMethods = {
@@ -160,7 +158,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsTrue {
     @BeforeTemplate
     void before(boolean actual) {
-      assertTrue(actual);
+      Assert.assertTrue(actual);
     }
 
     @AfterTemplate
@@ -174,7 +172,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsTrue {
     @BeforeTemplate
     void before(boolean actual, String newErrorMessage) {
-      assertTrue(actual, newErrorMessage);
+      Assert.assertTrue(actual, newErrorMessage);
     }
 
     @AfterTemplate
@@ -188,7 +186,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsFalse {
     @BeforeTemplate
     void before(boolean actual) {
-      assertFalse(actual);
+      Assert.assertFalse(actual);
     }
 
     @AfterTemplate
@@ -202,7 +200,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsFalse {
     @BeforeTemplate
     void before(boolean actual, String newErrorMessage) {
-      assertFalse(actual, newErrorMessage);
+      Assert.assertFalse(actual, newErrorMessage);
     }
 
     @AfterTemplate
@@ -216,7 +214,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsNull {
     @BeforeTemplate
     void before(Object actual) {
-      assertNull(actual);
+      Assert.assertNull(actual);
     }
 
     @AfterTemplate
@@ -230,7 +228,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsNull {
     @BeforeTemplate
     void before(Object actual, String newErrorMessage) {
-      assertNull(actual, newErrorMessage);
+      Assert.assertNull(actual, newErrorMessage);
     }
 
     @AfterTemplate
@@ -244,7 +242,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsNotNull {
     @BeforeTemplate
     void before(Object actual) {
-      assertNotNull(actual);
+      Assert.assertNotNull(actual);
     }
 
     @AfterTemplate
@@ -258,7 +256,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsNotNull {
     @BeforeTemplate
     void before(Object actual, String newErrorMessage) {
-      assertNotNull(actual, newErrorMessage);
+      Assert.assertNotNull(actual, newErrorMessage);
     }
 
     @AfterTemplate
@@ -272,7 +270,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsSameAs {
     @BeforeTemplate
     void before(Object actual, Object expected) {
-      assertSame(actual, expected);
+      Assert.assertSame(actual, expected);
     }
 
     @AfterTemplate
@@ -286,7 +284,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsSameAs {
     @BeforeTemplate
     void before(Object actual, String newErrorMessage, Object expected) {
-      assertSame(actual, expected, newErrorMessage);
+      Assert.assertSame(actual, expected, newErrorMessage);
     }
 
     @AfterTemplate
@@ -300,7 +298,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsNotSameAs {
     @BeforeTemplate
     void before(Object actual, Object other) {
-      assertNotSame(actual, other);
+      Assert.assertNotSame(actual, other);
     }
 
     @AfterTemplate
@@ -314,7 +312,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsNotSameAs {
     @BeforeTemplate
     void before(Object actual, String newErrorMessage, Object other) {
-      assertNotSame(actual, other, newErrorMessage);
+      Assert.assertNotSame(actual, other, newErrorMessage);
     }
 
     @AfterTemplate
@@ -329,177 +327,177 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsEqualTo {
     @BeforeTemplate
     void before(boolean actual, boolean expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(boolean actual, Boolean expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Boolean actual, boolean expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Boolean actual, Boolean expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(byte actual, byte expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(byte actual, Byte expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Byte actual, byte expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Byte actual, Byte expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(char actual, char expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(char actual, Character expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Character actual, char expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Character actual, Character expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(short actual, short expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(short actual, Short expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Short actual, short expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Short actual, Short expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(int actual, int expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(int actual, Integer expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Integer actual, int expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Integer actual, Integer expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(long actual, long expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(long actual, Long expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Long actual, long expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Long actual, Long expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(float actual, float expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(float actual, Float expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Float actual, float expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Float actual, Float expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(double actual, double expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(double actual, Double expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Double actual, double expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Double actual, Double expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Object actual, Object expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(String actual, String expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Map<?, ?> actual, Map<?, ?> expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @AfterTemplate
@@ -514,177 +512,177 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsEqualTo {
     @BeforeTemplate
     void before(boolean actual, String newErrorMessage, boolean expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(boolean actual, String newErrorMessage, Boolean expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Boolean actual, String newErrorMessage, boolean expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Boolean actual, String newErrorMessage, Boolean expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(byte actual, String newErrorMessage, byte expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(byte actual, String newErrorMessage, Byte expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Byte actual, String newErrorMessage, byte expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Byte actual, String newErrorMessage, Byte expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(char actual, String newErrorMessage, char expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(char actual, String newErrorMessage, Character expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Character actual, String newErrorMessage, char expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Character actual, String newErrorMessage, Character expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(short actual, String newErrorMessage, short expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(short actual, String newErrorMessage, Short expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Short actual, String newErrorMessage, short expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Short actual, String newErrorMessage, Short expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(int actual, String newErrorMessage, int expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(int actual, String newErrorMessage, Integer expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Integer actual, String newErrorMessage, int expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Integer actual, String newErrorMessage, Integer expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(long actual, String newErrorMessage, long expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(long actual, String newErrorMessage, Long expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Long actual, String newErrorMessage, long expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Long actual, String newErrorMessage, Long expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(float actual, String newErrorMessage, float expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(float actual, String newErrorMessage, Float expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Float actual, String newErrorMessage, float expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Float actual, String newErrorMessage, Float expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(double actual, String newErrorMessage, double expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(double actual, String newErrorMessage, Double expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Double actual, String newErrorMessage, double expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Double actual, String newErrorMessage, Double expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Object actual, String newErrorMessage, Object expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(String actual, String newErrorMessage, String expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Map<?, ?> actual, String newErrorMessage, Map<?, ?> expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @AfterTemplate
@@ -698,7 +696,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsCloseToOffsetFloat {
     @BeforeTemplate
     void before(float actual, float expected, float value) {
-      assertEquals(actual, expected, value);
+      Assert.assertEquals(actual, expected, value);
     }
 
     @AfterTemplate
@@ -712,7 +710,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsCloseToOffsetFloat {
     @BeforeTemplate
     void before(float actual, String newErrorMessage, float expected, float value) {
-      assertEquals(actual, expected, value, newErrorMessage);
+      Assert.assertEquals(actual, expected, value, newErrorMessage);
     }
 
     @AfterTemplate
@@ -728,7 +726,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsCloseToOffsetDouble {
     @BeforeTemplate
     void before(double actual, double expected, double value) {
-      assertEquals(actual, expected, value);
+      Assert.assertEquals(actual, expected, value);
     }
 
     @AfterTemplate
@@ -744,7 +742,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsCloseToOffsetDouble {
     @BeforeTemplate
     void before(double actual, String newErrorMessage, double expected, double value) {
-      assertEquals(actual, expected, value, newErrorMessage);
+      Assert.assertEquals(actual, expected, value, newErrorMessage);
     }
 
     @AfterTemplate
@@ -758,47 +756,47 @@ final class TestNGToAssertJRules {
   static final class AssertThatContainsExactly {
     @BeforeTemplate
     void before(boolean[] actual, boolean[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(byte[] actual, byte[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(char[] actual, char[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(short[] actual, short[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(int[] actual, int[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(long[] actual, long[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(float[] actual, float[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(double[] actual, double[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @BeforeTemplate
     void before(Object[] actual, Object[] expected) {
-      assertEquals(actual, expected);
+      Assert.assertEquals(actual, expected);
     }
 
     @AfterTemplate
@@ -812,47 +810,47 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageContainsExactly {
     @BeforeTemplate
     void before(boolean[] actual, String newErrorMessage, boolean[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(byte[] actual, String newErrorMessage, byte[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(char[] actual, String newErrorMessage, char[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(short[] actual, String newErrorMessage, short[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(int[] actual, String newErrorMessage, int[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(long[] actual, String newErrorMessage, long[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(float[] actual, String newErrorMessage, float[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(double[] actual, String newErrorMessage, double[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Object[] actual, String newErrorMessage, Object[] expected) {
-      assertEquals(actual, expected, newErrorMessage);
+      Assert.assertEquals(actual, expected, newErrorMessage);
     }
 
     @AfterTemplate
@@ -868,7 +866,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatContainsExactlyOffsetFloat {
     @BeforeTemplate
     void before(float[] actual, float[] values, float value) {
-      assertEquals(actual, values, value);
+      Assert.assertEquals(actual, values, value);
     }
 
     @AfterTemplate
@@ -884,7 +882,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageContainsExactlyOffsetFloat {
     @BeforeTemplate
     void before(float[] actual, String newErrorMessage, float[] values, float value) {
-      assertEquals(actual, values, value, newErrorMessage);
+      Assert.assertEquals(actual, values, value, newErrorMessage);
     }
 
     @AfterTemplate
@@ -900,7 +898,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatContainsExactlyOffsetDouble {
     @BeforeTemplate
     void before(double[] actual, double[] values, double value) {
-      assertEquals(actual, values, value);
+      Assert.assertEquals(actual, values, value);
     }
 
     @AfterTemplate
@@ -916,7 +914,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageContainsExactlyOffsetDouble {
     @BeforeTemplate
     void before(double[] actual, String newErrorMessage, double[] values, double value) {
-      assertEquals(actual, values, value, newErrorMessage);
+      Assert.assertEquals(actual, values, value, newErrorMessage);
     }
 
     @AfterTemplate
@@ -932,7 +930,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatContainsExactlyInAnyOrder {
     @BeforeTemplate
     void before(Object[] actual, Object[] expected) {
-      assertEqualsNoOrder(actual, expected);
+      Assert.assertEqualsNoOrder(actual, expected);
     }
 
     @AfterTemplate
@@ -948,7 +946,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageContainsExactlyInAnyOrder {
     @BeforeTemplate
     void before(Object[] actual, String newErrorMessage, Object[] expected) {
-      assertEqualsNoOrder(actual, expected, newErrorMessage);
+      Assert.assertEqualsNoOrder(actual, expected, newErrorMessage);
     }
 
     @AfterTemplate
@@ -968,7 +966,7 @@ final class TestNGToAssertJRules {
       S, T extends S> {
     @BeforeTemplate
     void before(Iterator<S> actual, Iterator<T> elements) {
-      assertEquals(actual, elements);
+      Assert.assertEquals(actual, elements);
     }
 
     @AfterTemplate
@@ -991,7 +989,7 @@ final class TestNGToAssertJRules {
       S, T extends S> {
     @BeforeTemplate
     void before(Iterator<S> actual, String newErrorMessage, Iterator<T> elements) {
-      assertEquals(actual, elements, newErrorMessage);
+      Assert.assertEquals(actual, elements, newErrorMessage);
     }
 
     @AfterTemplate
@@ -1017,12 +1015,12 @@ final class TestNGToAssertJRules {
   static final class AssertThatContainsExactlyElementsOf<S, T extends S> {
     @BeforeTemplate
     void before(Iterable<S> actual, Iterable<T> iterable) {
-      assertEquals(actual, iterable);
+      Assert.assertEquals(actual, iterable);
     }
 
     @BeforeTemplate
     void before(Collection<S> actual, Collection<T> iterable) {
-      assertEquals(actual, iterable);
+      Assert.assertEquals(actual, iterable);
     }
 
     @AfterTemplate
@@ -1043,12 +1041,12 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageContainsExactlyElementsOf<S, T extends S> {
     @BeforeTemplate
     void before(Iterable<S> actual, String newErrorMessage, Iterable<T> iterable) {
-      assertEquals(actual, iterable, newErrorMessage);
+      Assert.assertEquals(actual, iterable, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Collection<S> actual, String newErrorMessage, Collection<T> iterable) {
-      assertEquals(actual, iterable, newErrorMessage);
+      Assert.assertEquals(actual, iterable, newErrorMessage);
     }
 
     @AfterTemplate
@@ -1067,7 +1065,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatHasSameElementsAs<S, T extends S> {
     @BeforeTemplate
     void before(Set<S> actual, Set<T> iterable) {
-      assertEquals(actual, iterable);
+      Assert.assertEquals(actual, iterable);
     }
 
     @AfterTemplate
@@ -1086,7 +1084,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageHasSameElementsAs<S, T extends S> {
     @BeforeTemplate
     void before(Set<S> actual, String newErrorMessage, Set<T> iterable) {
-      assertEquals(actual, iterable, newErrorMessage);
+      Assert.assertEquals(actual, iterable, newErrorMessage);
     }
 
     @AfterTemplate
@@ -1100,62 +1098,62 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsNotEqualTo {
     @BeforeTemplate
     void before(boolean actual, boolean other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(byte actual, byte other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(char actual, char other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(short actual, short other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(int actual, int other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(long actual, long other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(float actual, float other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(double actual, double other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(Object actual, Object other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(String actual, String other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(Set<?> actual, Set<?> other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @BeforeTemplate
     void before(Map<?, ?> actual, Map<?, ?> other) {
-      assertNotEquals(actual, other);
+      Assert.assertNotEquals(actual, other);
     }
 
     @AfterTemplate
@@ -1169,62 +1167,62 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsNotEqualTo {
     @BeforeTemplate
     void before(boolean actual, String newErrorMessage, boolean other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(byte actual, String newErrorMessage, byte other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(char actual, String newErrorMessage, char other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(short actual, String newErrorMessage, short other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(int actual, String newErrorMessage, int other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(long actual, String newErrorMessage, long other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(float actual, String newErrorMessage, float other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(double actual, String newErrorMessage, double other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Object actual, String newErrorMessage, Object other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(String actual, String newErrorMessage, String other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Set<?> actual, String newErrorMessage, Set<?> other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @BeforeTemplate
     void before(Map<?, ?> actual, String newErrorMessage, Map<?, ?> other) {
-      assertNotEquals(actual, other, newErrorMessage);
+      Assert.assertNotEquals(actual, other, newErrorMessage);
     }
 
     @AfterTemplate
@@ -1240,7 +1238,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsNotCloseToOffsetFloat {
     @BeforeTemplate
     void before(float actual, float expected, float value) {
-      assertNotEquals(actual, expected, value);
+      Assert.assertNotEquals(actual, expected, value);
     }
 
     @AfterTemplate
@@ -1256,7 +1254,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsNotCloseToOffsetFloat {
     @BeforeTemplate
     void before(float actual, String newErrorMessage, float expected, float value) {
-      assertNotEquals(actual, expected, value, newErrorMessage);
+      Assert.assertNotEquals(actual, expected, value, newErrorMessage);
     }
 
     @AfterTemplate
@@ -1272,7 +1270,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatIsNotCloseToOffsetDouble {
     @BeforeTemplate
     void before(double actual, double expected, double value) {
-      assertNotEquals(actual, expected, value);
+      Assert.assertNotEquals(actual, expected, value);
     }
 
     @AfterTemplate
@@ -1288,7 +1286,7 @@ final class TestNGToAssertJRules {
   static final class AssertThatWithFailMessageIsNotCloseToOffsetDouble {
     @BeforeTemplate
     void before(double actual, String newErrorMessage, double expected, double value) {
-      assertNotEquals(actual, expected, value, newErrorMessage);
+      Assert.assertNotEquals(actual, expected, value, newErrorMessage);
     }
 
     @AfterTemplate
@@ -1304,8 +1302,9 @@ final class TestNGToAssertJRules {
   static final class AssertThatThrownBy {
     @BeforeTemplate
     void before(
-        @Matches(IsLambdaExpressionOrMethodReference.class) ThrowingRunnable shouldRaiseThrowable) {
-      assertThrows(shouldRaiseThrowable);
+        @Matches(IsLambdaExpressionOrMethodReference.class)
+            Assert.ThrowingRunnable shouldRaiseThrowable) {
+      Assert.assertThrows(shouldRaiseThrowable);
     }
 
     @AfterTemplate
@@ -1319,9 +1318,10 @@ final class TestNGToAssertJRules {
   static final class AssertThatThrownByIsInstanceOf<T extends Throwable> {
     @BeforeTemplate
     void before(
-        @Matches(IsLambdaExpressionOrMethodReference.class) ThrowingRunnable shouldRaiseThrowable,
+        @Matches(IsLambdaExpressionOrMethodReference.class)
+            Assert.ThrowingRunnable shouldRaiseThrowable,
         Class<T> type) {
-      assertThrows(type, shouldRaiseThrowable);
+      Assert.assertThrows(type, shouldRaiseThrowable);
     }
 
     @AfterTemplate
