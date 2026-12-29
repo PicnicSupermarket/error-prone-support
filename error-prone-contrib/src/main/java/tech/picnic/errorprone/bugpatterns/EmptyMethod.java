@@ -4,6 +4,7 @@ import static com.google.errorprone.BugPattern.LinkType.CUSTOM;
 import static com.google.errorprone.BugPattern.SeverityLevel.SUGGESTION;
 import static com.google.errorprone.BugPattern.StandardTags.SIMPLIFICATION;
 import static com.google.errorprone.matchers.ChildMultiMatcher.MatchType.AT_LEAST_ONE;
+import static com.google.errorprone.matchers.Matchers.SERIALIZATION_METHODS;
 import static com.google.errorprone.matchers.Matchers.annotations;
 import static com.google.errorprone.matchers.Matchers.anyOf;
 import static com.google.errorprone.matchers.Matchers.contains;
@@ -54,6 +55,7 @@ public final class EmptyMethod extends BugChecker implements MethodTreeMatcher {
         || !tree.getBody().getStatements().isEmpty()
         || ASTHelpers.containsComments(tree, state)
         || PERMITTED_ANNOTATION.matches(tree, state)
+        || SERIALIZATION_METHODS.matches(tree, state)
         || IN_POSSIBLE_TEST_HELPER_CLASS.matches(tree, state)) {
       return Description.NO_MATCH;
     }
@@ -71,7 +73,7 @@ public final class EmptyMethod extends BugChecker implements MethodTreeMatcher {
     return description.build();
   }
 
-  // XXX: Reflective usages, such as of `writeObject` methods during serialization, aren't detected.
+  // XXX: Reflective usages, such as through `MethodHandles.Lookup#findStatic`, aren't detected.
   private static boolean isUsedInCompilationUnit(MethodSymbol method, VisitorState state) {
     return contains(ExpressionTree.class, (t, s) -> method.equals(ASTHelpers.getSymbol(t)))
         .matches(state.getPath().getCompilationUnit(), state);

@@ -24,6 +24,13 @@ final class EmptyMethodTest {
             "  // BUG: Diagnostic contains:",
             "  static void m4() {}",
             "",
+            "  // BUG: Diagnostic contains:",
+            "  private void m5() {}",
+            "",
+            "  void m6() {",
+            "    m5();",
+            "  }",
+            "",
             "  interface F {",
             "    void fun();",
             "  }",
@@ -34,9 +41,11 @@ final class EmptyMethodTest {
             "}")
         .addSourceLines(
             "B.java",
+            "import java.io.ObjectOutputStream;",
+            "import java.io.Serializable;",
             "import org.aspectj.lang.annotation.Pointcut;",
             "",
-            "final class B implements A.F {",
+            "final class B implements A.F, Serializable {",
             "  @Override",
             "  public void fun() {}",
             "",
@@ -57,6 +66,8 @@ final class EmptyMethodTest {
             "",
             "  @Pointcut",
             "  void m7() {}",
+            "",
+            "  private void writeObject(ObjectOutputStream out) {}",
             "}")
         .doTest();
   }
@@ -79,11 +90,18 @@ final class EmptyMethodTest {
             "",
             "  private void invokedMethod() {}",
             "",
+            "  private void invokedMethod(String s) {}",
+            "",
             "  private void referencedMethod() {}",
             "",
             "  Runnable m() {",
             "    invokedMethod();",
+            "    new Nested().nestedMethod();",
             "    return this::referencedMethod;",
+            "  }",
+            "",
+            "  static class Nested {",
+            "    private void nestedMethod() {}",
             "  }",
             "}")
         .addOutputLines(
@@ -101,7 +119,12 @@ final class EmptyMethodTest {
             "",
             "  Runnable m() {",
             "    invokedMethod();",
+            "    new Nested().nestedMethod();",
             "    return this::referencedMethod;",
+            "  }",
+            "",
+            "  static class Nested {",
+            "    private void nestedMethod() {}",
             "  }",
             "}")
         .doTest();
