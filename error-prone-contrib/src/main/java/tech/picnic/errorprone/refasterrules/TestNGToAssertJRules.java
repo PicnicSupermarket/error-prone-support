@@ -54,16 +54,8 @@ import tech.picnic.errorprone.refaster.matchers.IsLambdaExpressionOrMethodRefere
 // XXX: As-is these rules do not result in a complete migration:
 // - Expressions containing comments are skipped due to a limitation of Refaster.
 // - Assertions inside lambda expressions are also skipped. Unclear why.
-// XXX: Deprecation warnings are suppressed for the whole class, as `@TypeMigration` references the
-// deprecated `Assert` class. As a result, any deprecated AssertJ API usages in `@AfterTemplate`
-// methods go unnoticed. Suppressing these warnings per `@BeforeTemplate` method instead requires
-// that `@TypeMigration` support referencing types without a class literal.
 @OnlineDocumentation
-@SuppressWarnings({
-  "deprecation" /* This class targets the deprecated TestNG `Assert` API. */,
-  "StaticImport" /* Deprecation warnings on static imports cannot be suppressed. */,
-  "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
-})
+@SuppressWarnings("deprecation" /* Rules target deprecated API. */)
 @TypeMigration(
     of = Assert.class,
     unmigratedMethods = {
