@@ -37,12 +37,11 @@ import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
 import tech.picnic.errorprone.refaster.matchers.IsArray;
 
 /** Refaster rules related to AssertJ expressions and statements. */
-// XXX: `assertThat(cmp.compare(a, b)).isZero()` -> make something nicer.
-// ^ And variants.
+// XXX: `assertThat(cmp.compare(a, b)).isZero()` -> make something nicer. (And variants.)
 // XXX: Consider splitting this class into multiple classes.
 // XXX: Some of these rules may not apply given the updated TestNG rewrite rules. Review.
-// XXX: For the rules that "unwrap" explicitly enumerated collections, also introduce variants
-// with explicitly enumerated sorted collections. (Requires that the type bound is Comparable.)
+// XXX: For the rules that "unwrap" explicitly enumerated collections, also introduce variants with
+// explicitly enumerated sorted collections. (Requires that the type bound is Comparable.)
 // XXX: Handle `.isEqualTo(explicitlyEnumeratedCollection)`. Can be considered equivalent to
 // `.containsOnly(elements)`. (This does mean the auto-generated code needs to be more advanced.
 // Ponder this.)
@@ -60,15 +59,14 @@ import tech.picnic.errorprone.refaster.matchers.IsArray;
 // XXX: `assertThat(optional.map(fun)).hasValue(v)` ->
 // `assertThat(optional).get().extracting(fun).isEqualTo(v)` (if the get fails the map was useless)
 // XXX: `someAssert.extracting(pred).isEqualTo(true)` -> `someAssert.matches(pred)`
-// XXX: `assertThat(n > k).isTrue()` -> assertThat(n).isGreaterThan(k)` (etc. Also `==`!)
-// XXX: `assertThat(n > k && n < m).isTrue()` -> assertThat(n).isStrictlyBetween(k, m)` (etc.)
-// XXX: `assertThat(ImmutableList.copyOf(iterable))` -> assertThat(iterable)` (etc.)
+// XXX: `assertThat(n > k).isTrue()` -> `assertThat(n).isGreaterThan(k)` (etc. Also `==`!)
+// XXX: `assertThat(n > k && n < m).isTrue()` -> `assertThat(n).isStrictlyBetween(k, m)` (etc.)
+// XXX: `assertThat(ImmutableList.copyOf(iterable))` -> `assertThat(iterable)` (etc.)
 // XXX: The `assertThat` rules currently don't handle the case where there's a `failMessage`. Decide
 // what to do with that.
 // XXX: Also cater for `hasSameElementsAs(Sets.newHashSet(...))` and variants?
 // XXX: Right now we use and import `Offset.offset` and `Percentage.withPercentage`. Use the AssertJ
-// methods instead. (Also in the TestNG migration.)
-//      ^ Also for `Tuple`!
+// methods instead. (Also in the TestNG migration, and for `Tuple`.)
 // XXX: `assertThatCode(x).isInstanceOf(clazz)` -> `assertThatThrownBy(x).isInstanceOf(clazz)`
 // (etc.)
 // XXX: Look into using Assertions#contentOf(URL url, Charset charset) instead of our own test
@@ -88,19 +86,18 @@ import tech.picnic.errorprone.refaster.matchers.IsArray;
 // XXX: `assertThat(ImmutableList.sortedCopyOf(cmp, values)).somethingExactOrder` -> just compare
 // "in any order".
 // XXX: Turns out a lot of this is also covered by https://github.com/palantir/assertj-automation.
-// See how we can combine these things. Do note that (at present) their Refaster rules don't
-// show up as Error Prone checks. So we'd have to build an integration for that.
+// See how we can combine these things. Do note that (at present) their Refaster rules don't show up
+// as Error Prone checks. So we'd have to build an integration for that.
 // XXX: Cover all cases listed by https://rules.sonarsource.com/java/RSPEC-5838/
 // XXX: For `E extends Comparable<? super E>`, rewrite
-// `assertThat(iterable).isEqualTo(Refaster.<Object>anyOf(ImmutableSortedSet.of(expected),
-// ImmutableSortedMultiset.of(expected)))` to `assertThat(iterable).containsExactly(expected)`.
+// `assertThat(iterable).isEqualTo(ImmutableSortedSet.of(expected))` and
+// `assertThat(iterable).isEqualTo(ImmutableSortedMultiset.of(expected))` to
+// `assertThat(iterable).containsExactly(expected)`.
 @OnlineDocumentation
 final class AssertJRules {
   private AssertJRules() {}
 
-  //
   // OptionalDouble
-  //
 
   /** Prefer {@link OptionalDoubleAssert#hasValue(double)} over more fragile alternatives. */
   // XXX: There are several other variations that can also be optimized so as to avoid
@@ -118,9 +115,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // OptionalInt
-  //
 
   /** Prefer {@link OptionalIntAssert#hasValue(int)} over more fragile alternatives. */
   // XXX: There are several other variations that can also be optimized so as to avoid
@@ -138,9 +133,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // OptionalLong
-  //
 
   /** Prefer {@link OptionalLongAssert#hasValue(long)} over more fragile alternatives. */
   // XXX: There are several other variations that can also be optimized so as to avoid
@@ -158,9 +151,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // ObjectEnumerable
-  //
 
   /** Prefer {@link ObjectEnumerableAssert#contains(Object[])} over more contrived alternatives. */
   static final class ObjectEnumerableAssertContains<S, T extends S> {
@@ -238,9 +229,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // List
-  //
 
   /**
    * Prefer {@link ListAssert#containsExactlyElementsOf(Iterable)} over less explicit alternatives.
@@ -262,9 +251,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // Set
-  //
 
   /**
    * Prefer {@link AbstractCollectionAssert#hasSameElementsAs(Iterable)} over less explicit or more
@@ -296,9 +283,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // Multiset
-  //
 
   /**
    * Prefer {@link AbstractCollectionAssert#containsExactlyInAnyOrderElementsOf(Iterable)} over less
@@ -324,9 +309,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // Map
-  //
 
   /**
    * Prefer {@link MapAssert#containsEntry(Object, Object)} over more contrived alternatives.
@@ -351,9 +334,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // Stream
-  //
 
   /** Prefer {@link ListAssert#containsAnyElementsOf(Iterable)} over less efficient alternatives. */
   // XXX: This rule assumes the `collector` doesn't completely discard certain values.
@@ -1043,9 +1024,7 @@ final class AssertJRules {
     }
   }
 
-  //
   // Predicate
-  //
 
   /** Prefer {@code assertThat(predicate).accepts(object)} over less explicit alternatives. */
   static final class AssertThatAccepts<T> {

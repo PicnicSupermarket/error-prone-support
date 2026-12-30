@@ -35,8 +35,8 @@ import tech.picnic.errorprone.utils.SourceCode;
  * refactored such that the side-effectful code does not appear accidental.
  */
 // XXX: This rule may introduce a compilation error: the `value` expression may reference a
-// non-effectively final variable, which is not allowed in the replacement lambda expression.
-// Review whether a `@Matcher` can be used to avoid this.
+// non-effectively final variable, which is not allowed in the replacement lambda expression. Review
+// whether a `@Matcher` can be used to avoid this.
 // XXX: Once the `MethodReferenceUsageCheck` bug checker becomes generally usable, consider leaving
 // the method reference cleanup to that check, and express the remainder of the logic in this class
 // using a Refaster template, i.c.w. a `@NotMatches(RequiresComputation.class)` constraint.

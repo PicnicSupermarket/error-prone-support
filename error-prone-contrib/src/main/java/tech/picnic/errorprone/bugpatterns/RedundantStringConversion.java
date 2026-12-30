@@ -236,23 +236,23 @@ public final class RedundantStringConversion extends BugChecker
         .flatMap(args -> tryFix(args.get(index), state, ANY_EXPR));
   }
 
-  // XXX: Write another check that checks that Formatter patterns don't use `{}` and have a
-  // matching number of arguments of the appropriate type. Also flag explicit conversions from
-  // `Formattable` to string.
+  // XXX: Write another check that checks that Formatter patterns don't use `{}` and have a matching
+  // number of arguments of the appropriate type. Also flag explicit conversions from `Formattable`
+  // to string.
   private Optional<SuggestedFix.Builder> tryFixFormatter(
       List<? extends ExpressionTree> arguments, VisitorState state) {
     /*
-     * Formatter methods have an optional first `Locale` parameter; if present, it must be
-     * ignored. Arguments after the format string are simplified if they are of type `String`,
-     * _unless_ the simplification results in an expression of type `java.util.Formattable`,
-     * because the `%s` format specifier treats values of this type specially. (And so dropping
-     * the string conversion would change behavior.) Note that dropping the string conversion
-     * should not otherwise have any effect: if the original string argument was valid for the
-     * provided format string, then the associated format specifier must have been `%s`, which
-     * performs simple string conversion for all other types, including all primitive types.
+     * Formatter methods have an optional first `Locale` parameter; if present, it must be ignored.
+     * Arguments after the format string are simplified if they are of type `String`, _unless_ the
+     * simplification results in an expression of type `java.util.Formattable`, because the `%s`
+     * format specifier treats values of this type specially. (And so dropping the string conversion
+     * would change behavior.) Note that dropping the string conversion should not otherwise have
+     * any effect: if the original string argument was valid for the provided format string, then
+     * the associated format specifier must have been `%s`, which performs simple string conversion
+     * for all other types, including all primitive types.
      */
     // XXX: since we don't know the runtime type of the arguments, it may be that arguments which
-    // *do* implement `java.util.Formattable` are not recognized as such. We could make the check
+    // _do_ implement `java.util.Formattable` are not recognized as such. We could make the check
     // more conservative, but `Formattable` is rarely used... consider at least flagging this
     // caveat.
     return tryFixFormatterArguments(arguments, state, LOCALE, NOT_FORMATTABLE);
@@ -261,8 +261,8 @@ public final class RedundantStringConversion extends BugChecker
   private Optional<SuggestedFix.Builder> tryFixGuavaGuard(
       List<? extends ExpressionTree> arguments, VisitorState state) {
     /*
-     * All Guava guard methods accept a value to be checked, a format string and zero or more
-     * value to be plugged into said format string.
+     * All Guava guard methods accept a value to be checked, a format string and zero or more value
+     * to be plugged into said format string.
      */
     return tryFixFormatterArguments(arguments, state, ANY_EXPR, ANY_EXPR);
   }
@@ -274,12 +274,11 @@ public final class RedundantStringConversion extends BugChecker
   private Optional<SuggestedFix.Builder> tryFixSlf4jLogger(
       List<? extends ExpressionTree> arguments, VisitorState state) {
     /*
-     * SLF4J treats the final argument to a log statement specially if it is a `Throwable`: it
-     * will always choose to render the associated stacktrace, even if the argument has a
-     * matching `{}` placeholder. (In this case the `{}` will simply be logged verbatim.) So if
-     * a log statement's final argument is the string representation of a `Throwable`, then we
-     * must not strip this explicit string conversion, as that would change the statement's
-     * semantics.
+     * SLF4J treats the final argument to a log statement specially if it is a `Throwable`: it will
+     * always choose to render the associated stacktrace, even if the argument has a matching `{}`
+     * placeholder. (In this case the `{}` will simply be logged verbatim.) So if a log statement's
+     * final argument is the string representation of a `Throwable`, then we must not strip this
+     * explicit string conversion, as that would change the statement's semantics.
      */
     // XXX: Not so nice: we effectively try to simplify the final argument twice.
     boolean omitLast =

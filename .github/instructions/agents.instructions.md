@@ -1,5 +1,5 @@
 ---
-applyTo: "**/AGENTS.md,**/CLAUDE.md,**/GEMINI.md,.github/copilot-instructions.md"
+applyTo: '**/AGENTS.md,**/CLAUDE.md,**/GEMINI.md,.github/copilot-instructions.md'
 ---
 
 # Agent Configuration Conventions
@@ -15,6 +15,7 @@ files, which are readable by both humans and any AI agent. Agent-specific
 configuration is kept to a minimum.
 
 ## `AGENTS.md` is the canonical entry point
+
 <!-- check: `AGENTS.md` is the single source of truth for agent workflow -->
 
 `AGENTS.md` in the repository root is the canonical entry point for all AI
@@ -27,6 +28,7 @@ coding agents. It contains:
 Do not duplicate `AGENTS.md` content in agent-specific files.
 
 ## Use symlinks to avoid duplication across agent platforms
+
 <!-- check: Agent-specific files use symlinks to canonical sources -->
 
 When multiple agent platforms need the same content, use symbolic links rather

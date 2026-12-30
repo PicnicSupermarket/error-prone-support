@@ -1,5 +1,5 @@
 ---
-applyTo: "**/src/test/**"
+applyTo: '**/src/test/**'
 ---
 
 # Testing Conventions
@@ -16,6 +16,7 @@ For domain-specific testing conventions, see also:
 ## General conventions
 
 ### Hold tests to the same bar as the code under test
+
 <!-- check: Each new test case is clear and minimal, and covers something no other case does -->
 <!-- check: Each new test case fails if the logic it covers is removed -->
 <!-- check: New tests match existing ones in every aspect, also implicit ones -->
@@ -27,6 +28,7 @@ very carefully in every aspect, even (and especially) where the convention they
 follow is written down nowhere.
 
 ### Order test cases
+
 <!-- check: New test cases are inserted where the existing order places them -->
 <!-- check: Sequential values are renumbered after inserting a test case -->
 <!-- check: Parallel groups of test cases are kept symmetric -->
@@ -40,6 +42,7 @@ interpretations, follow the most likely one, but raise the ambiguity for
 discussion.
 
 ### Test class structure
+
 <!-- check: Test classes are named `{ClassName}Test` -->
 
 - Test class naming: `{ClassName}Test`.
@@ -51,6 +54,7 @@ discussion.
   [java-style.instructions.md][java-style].
 
 ### Test method naming
+
 <!-- check: skip -->
 
 - `BugChecker` tests use `identification()` and `replacement()`.
@@ -103,6 +107,7 @@ Utilities and matchers in `error-prone-utils` and `refaster-support` require a
 different testing approach because they are not `BugChecker`s themselves.
 
 ### Wrapper `BugChecker` pattern for matchers
+
 <!-- check: skip -->
 
 To test a `Matcher<ExpressionTree>` implementation, create a private inner
@@ -143,6 +148,7 @@ final class IsEmptyTest {
 ```
 
 ### Testing utility methods
+
 <!-- check: skip -->
 
 Utility methods that operate on AST nodes (e.g., `MoreASTHelpers`) are tested
@@ -151,6 +157,7 @@ using the same `CompilationTestHelper` approach with a custom wrapper
 diagnostics.
 
 ## Documentation module testing
+
 <!-- check: `documentation-support` tests use `Compilation.compileWithDocumentationGenerator()` -->
 <!-- check: `documentation-support` tests verify JSON output with `Json.read()` and AssertJ -->
 <!-- check: `documentation-support` tests use `@TempDir` for temporary output directories -->
@@ -183,6 +190,7 @@ a gap in test coverage, add a test case; even if the test case seems contrived.
 High mutation test coverage is a hard requirement.
 
 ### Interpreting mutation results
+
 <!-- check: Each condition in a composed `static final` matcher is covered by a test -->
 
 Each line in `mutations.csv` describes a mutation and its status:

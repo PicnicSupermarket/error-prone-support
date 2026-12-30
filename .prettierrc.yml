@@ -1,0 +1,16 @@
+embeddedLanguageFormatting: off
+overrides:
+  - files: '*.json'
+    options:
+      parser: json-stringify
+  - files: '*.md'
+    options:
+      proseWrap: always
+  - files: '*.xml'
+    options:
+      printWidth: 240
+      xmlWhitespaceSensitivity: ignore
+plugins:
+  - '@prettier/plugin-xml'
+printWidth: 79
+singleQuote: true

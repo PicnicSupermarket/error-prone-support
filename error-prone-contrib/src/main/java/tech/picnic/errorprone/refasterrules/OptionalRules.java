@@ -456,7 +456,6 @@ final class OptionalRules {
     }
   }
 
-  // XXX: Add a rule for:
-  // `optional.flatMap(x -> pred(x) ? Optional.empty() : Optional.of(x))` and variants.
-  // (Maybe canonicalize the inner expression. Maybe we rewrite it already.)
+  // XXX: Add a rule for `optional.flatMap(x -> pred(x) ? Optional.empty() : Optional.of(x))` and
+  // variants. (Maybe canonicalize the inner expression. Maybe we rewrite it already.)
 }

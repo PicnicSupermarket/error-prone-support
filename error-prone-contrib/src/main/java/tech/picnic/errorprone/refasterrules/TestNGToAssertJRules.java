@@ -63,6 +63,7 @@ import tech.picnic.errorprone.refaster.matchers.IsLambdaExpressionOrMethodRefere
  * assertion failure, the exact subtype used generally differs.
  */
 // XXX: As-is these rules do not result in a complete migration:
+//
 // - Expressions containing comments are skipped due to a limitation of Refaster.
 // - Assertions inside lambda expressions are also skipped. Unclear why.
 @OnlineDocumentation
@@ -975,7 +976,7 @@ final class TestNGToAssertJRules {
     @UseImportPolicy(STATIC_IMPORT_ALWAYS)
     void after(Iterator<S> actual, Iterator<T> elements) {
       // XXX: This is not `null`-safe.
-      // XXX: The `ImmutableList.copyOf` should actually *not* be imported statically.
+      // XXX: The `ImmutableList.copyOf` should actually _not_ be imported statically.
       assertThat(actual).toIterable().containsExactlyElementsOf(ImmutableList.copyOf(elements));
     }
   }
@@ -998,7 +999,7 @@ final class TestNGToAssertJRules {
     @UseImportPolicy(STATIC_IMPORT_ALWAYS)
     void after(Iterator<S> actual, String newErrorMessage, Iterator<T> elements) {
       // XXX: This is not `null`-safe.
-      // XXX: The `ImmutableList.copyOf` should actually *not* be imported statically.
+      // XXX: The `ImmutableList.copyOf` should actually _not_ be imported statically.
       assertThat(actual)
           .toIterable()
           .withFailMessage(newErrorMessage)

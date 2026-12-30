@@ -224,10 +224,10 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     // `X<T>`, where `T` is the type of the explicitly enumerated values passed to the expression to
     // be unwrapped. This should generally hold, given the types returned by the
     // `EXPLICIT_ITERABLE_CREATOR` expressions: `Iterable<T>`, `List<T>`, `Set<T>`, etc. For
-    // example, we don't need to consider a `StringList` defined as `class StringList extends
-    // ArrayList<String>` or a `ListMap<K, V>` defined as `abstract ListMap<K, V> extends
-    // AbstractMap<K, V> implements List<V>`. Raw types are handled by assuming `Object` as the
-    // parameter type.
+    // example, we don't need to consider a `StringList` defined as
+    // `class StringList extends ArrayList<String>` or a `ListMap<K, V>` defined as
+    // `abstract ListMap<K, V> extends AbstractMap<K, V> implements List<V>`. Raw types are handled
+    // by assuming `Object` as the parameter type.
     Type finalParameterType =
         Iterables.getOnlyElement(
             parameters.getLast().type.getTypeArguments(), state.getSymtab().objectType);
