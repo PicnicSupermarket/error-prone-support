@@ -111,17 +111,22 @@ final class StreamRules {
 
   /** Prefer {@link Stream#ofNullable(Object)} over more contrived alternatives. */
   static final class StreamOfNullable<T extends @Nullable Object> {
+    @BeforeTemplate
+    Stream<T> before(T t) {
+      return Refaster.anyOf(Stream.of(t).filter(Objects::nonNull), Optional.ofNullable(t).stream());
+    }
+
     // XXX: Drop the `java:S2583` violation suppression once SonarCloud better supports JSpecify
     // annotations.
     @BeforeTemplate
-    @SuppressWarnings(
-        "java:S2583" /* SonarCloud incorrectly believes that `object` is not `@Nullable`. */)
-    Stream<T> before(T t) {
+    @SuppressWarnings({
+      "java:S2583" /* SonarCloud incorrectly believes that `object` is not `@Nullable`. */,
+      "RefasterMutationTester" /* OpenRewrite does not match the negation of a ternary. */,
+      "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
+    })
+    Stream<T> before2(T t) {
       return Refaster.anyOf(
-          Stream.of(t).filter(Objects::nonNull),
-          Optional.ofNullable(t).stream(),
-          t != null ? Stream.of(t) : Stream.empty(),
-          t == null ? Stream.empty() : Stream.of(t));
+          t != null ? Stream.of(t) : Stream.empty(), t == null ? Stream.empty() : Stream.of(t));
     }
 
     @AfterTemplate

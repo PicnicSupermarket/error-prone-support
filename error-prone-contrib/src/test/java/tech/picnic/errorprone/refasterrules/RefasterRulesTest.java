@@ -1,8 +1,11 @@
 package tech.picnic.errorprone.refasterrules;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.ValueSource;
+import tech.picnic.errorprone.refaster.test.RefasterMutationTester;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollection;
 
 // XXX: Create a JUnit extension to automatically discover the rule collections in a given context
@@ -93,5 +96,11 @@ record RefasterRulesTest(Class<?> clazz) {
   @Test
   void validateRuleCollection() {
     RefasterRuleCollection.validate(clazz);
+  }
+
+  @Test
+  void validateRuleCollectionMutations() throws IOException {
+    RefasterMutationTester.validate(
+        clazz, Path.of("src/main/java", clazz.getName().replace('.', '/') + ".java"));
   }
 }
