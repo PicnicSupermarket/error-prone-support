@@ -69,6 +69,7 @@ which is uncommon, add it below the code block.
 
 The [commit message suggestion workflow][suggest-commit-message-workflow] adds
 the ` (#N)` suffix once the PR is created. For PRs from forks, add it manually.
+The workflow fails if the suggested commit message is not properly formatted.
 
 If the PR is stacked, meaning that it targets the branch of another PR, start
 the description with the following line, followed by a blank line:

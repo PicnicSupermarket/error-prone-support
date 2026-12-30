@@ -1,10 +1,8 @@
-name: Suggest PR commit message
+# Validates the commit message suggested in a pull request's description, a
+# comment or a review. In the absence of such a message, has Codex suggest one.
+name: Suggest or validate PR commit message
 on:
-  # XXX: As this workflow does not react to new comments and reviews, a newly
-  # posted commit message suggestion is referenced only upon the next
-  # `pull_request` run (e.g., after a push or PR edit). Consider also reacting
-  # to `issue_comment` and `pull_request_review` events, taking into account
-  # that these treat secrets and untrusted code differently.
+  # Comments and reviews are handled by `revalidate-commit-message.yml`.
   pull_request:
     types: [edited, opened, reopened, synchronize]
   workflow_dispatch:
@@ -31,38 +29,32 @@ env:
     github.com:443
     registry.npmjs.org:443
     release-assets.githubusercontent.com:443
-  # Hidden marker identifying this workflow's pull request comment.
+  # Hidden marker identifying this workflow's pull request comment. Its
+  # position prevents that comment from being recognized as a suggestion by
+  # someone else.
   COMMENT_MARKER: <!-- codex-suggested-commit-message -->
-  # Case-insensitive regular expression identifying a commit message
-  # suggestion: a "suggested commit message" phrase followed by a fenced code
-  # block. Matches up to and including the suggestion's summary line.
-  SUGGESTION_PATTERN: (?i:suggested\s+commit\s+message[^\n`]*\s*(?:```|~~~).*\r?\n(?!\s*(?:```|~~~)).*\S)
 jobs:
-  suggest:
-    name: Suggest commit message
-    # No commit message is suggested for code originating from forked
-    # repositories, as such workflow runs do not have access to the requisite
-    # secrets.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+  prepare:
+    name: Find existing commit message suggestion
     permissions:
-      contents: read
-      pull-requests: write # To read and update PR metadata and to upsert the suggested commit message comment.
+      pull-requests: write # To append the PR number to the commit message suggested in the PR description.
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    environment: codex
+    timeout-minutes: 5
+    outputs:
+      can-comment: ${{ steps.prepare.outputs.can-comment }}
+      comment-id: ${{ steps.prepare.outputs.comment-id }}
+      pr: ${{ steps.prepare.outputs.pr }}
+      reference: ${{ steps.prepare.outputs.reference }}
+      suggestion: ${{ steps.prepare.outputs.suggestion }}
     steps:
       - name: Install Harden-Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
-          # We can't disable `sudo`, as `openai/codex-action` requires it in
-          # all cases. However, that action does revoke `sudo` access before
-          # invoking the agent; see below.
-          # XXX: Consider splitting this workflow into three jobs, with
-          # `openai/codex-action` being the sole step of the second job.
-          disable-sudo-and-containers: false
-          allowed-endpoints: ${{ env.ALLOWED_ENDPOINTS }}
-      - name: Resolve and update pull request metadata
-        id: pr-details
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+      - name: Find commit message suggestion
+        id: prepare
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -79,14 +71,31 @@ jobs:
               pull_number: prNumber,
             });
 
+            // Matches a "suggested commit message" phrase followed by a fenced
+            // code block, the content of which is captured by the second
+            // group.
+            const pattern =
+              /suggested\s+commit\s+message[^\n`]*\n\s*^(`{3,}(?!`)|~{3,}(?!~)).*\r?\n(?!\s*\1)([^]*?)\r?\n {0,3}\1[`~]*\s*$/im;
+            const findSuggestion = (text) =>
+              pattern.exec(text)?.[2].replaceAll('\r\n', '\n');
+
+            // Workflow runs for PRs from forks have access to neither secrets
+            // nor a token with write permissions.
+            const isRestricted =
+              context.eventName === 'pull_request' &&
+              pr.head.repo?.id !== pr.base.repo.id;
+
             // Append the PR number to the commit message suggested in the PR
             // description, if any. This may overwrite a concurrent edit, as
             // GitHub does not support conditional updates.
-            const suggestion = pr.body?.match(
-              process.env.SUGGESTION_PATTERN,
-            )?.[0];
-            if (suggestion && !/\(#\d+\)$/.test(suggestion)) {
-              pr.body = pr.body.replace(suggestion, `$& (#${prNumber})`);
+            const summary = findSuggestion(pr.body)?.split('\n')[0].trimEnd();
+            if (!isRestricted && summary && !/\(#\d+\)$/.test(summary)) {
+              pr.body = pr.body.replace(pattern, (match) =>
+                match.replace(
+                  `\n${summary}`,
+                  (line) => `${line} (#${prNumber})`,
+                ),
+              );
               await github.rest.pulls.update({
                 ...context.repo,
                 pull_number: prNumber,
@@ -94,32 +103,14 @@ jobs:
               });
             }
 
-            core.setOutput('number', String(pr.number));
-            core.setOutput('title', pr.title ?? '');
-            core.setOutput('body', pr.body ?? '');
-            core.setOutput('author', pr.user?.login ?? '');
-            core.setOutput('baseRef', pr.base.ref ?? '');
-            core.setOutput('baseSha', pr.base.sha ?? '');
-            core.setOutput('headRef', pr.head.ref ?? '');
-            core.setOutput('headSha', pr.head.sha ?? '');
-      - name: Check existing commit message suggestions
-        id: suggestions
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          PR_NUMBER: ${{ steps.pr-details.outputs.number }}
-          PR_BODY: ${{ steps.pr-details.outputs.body }}
-        with:
-          # If someone else already suggested a commit message, then this step
-          # makes this workflow's comment (if any) reference that suggestion,
-          # and no suggestion is generated. The same holds if someone edited
-          # this workflow's comment, as such edits should not be overwritten.
-          script: |
-            const marker = process.env.COMMENT_MARKER;
+            // If someone else already suggested a commit message, then no
+            // suggestion is generated. The same holds if someone edited this
+            // workflow's comment, as such edits should not be overwritten.
             const comments = await github.paginate(
               github.rest.issues.listComments,
               {
                 ...context.repo,
-                issue_number: process.env.PR_NUMBER,
+                issue_number: prNumber,
                 per_page: 100,
               },
             );
@@ -127,34 +118,40 @@ jobs:
               github.rest.pulls.listReviews,
               {
                 ...context.repo,
-                pull_number: process.env.PR_NUMBER,
+                pull_number: prNumber,
                 per_page: 100,
               },
             );
 
             // The latest comment or review containing a suggestion takes
-            // precedence over the pull request description.
-            const isSuggestion = (text) =>
-              new RegExp(process.env.SUGGESTION_PATTERN).test(text) &&
-              !text.includes(marker);
+            // precedence over the pull request description, unless its author
+            // has not contributed before. (Organization members may be listed
+            // as contributors, if their membership is private.)
             const latest = [...comments, ...reviews]
-              .filter((item) => isSuggestion(item.body))
+              .filter(
+                (item) =>
+                  /^(COLLABORATOR|CONTRIBUTOR|MEMBER|OWNER)$/.test(
+                    item.author_association,
+                  ) && findSuggestion(item.body),
+              )
               .sort((a, b) =>
                 (a.created_at ?? a.submitted_at).localeCompare(
                   b.created_at ?? b.submitted_at,
                 ),
               )
               .at(-1);
-            const prUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/pull/${process.env.PR_NUMBER}`;
             const reference = latest
               ? `[this comment](${latest.html_url})`
-              : isSuggestion(process.env.PR_BODY)
-                ? `[the pull request description](${prUrl})`
+              : findSuggestion(pr.body)
+                ? `[the pull request description](${pr.html_url})`
                 : '';
 
             // Find the comment previously left by the bot, if any.
-            const existing = comments.find((comment) =>
-              comment.body?.includes(marker),
+            const marker = process.env.COMMENT_MARKER;
+            const existing = comments.find(
+              (comment) =>
+                comment.user?.login === 'github-actions[bot]' &&
+                comment.body?.includes(marker),
             );
             const commentNode =
               existing &&
@@ -172,37 +169,45 @@ jobs:
               ));
 
             // Determine whether the comment was edited. Note that the `[bot]`
-            // suffix is stripped because it does not seem to be present
-            // consistently.
-            const lastEditor = commentNode?.node.editor?.login?.replace(
-              /\[bot\]$/,
-              '',
-            );
+            // suffix does not seem to be present consistently.
+            const lastEditor = commentNode?.node.editor?.login;
             const edited =
-              lastEditor &&
-              lastEditor !== existing.user.login.replace(/\[bot\]$/, '');
+              lastEditor && !/^github-actions(\[bot\])?$/.test(lastEditor);
 
             core.info(
               `Other suggestion: ${reference || 'none'}; last editor: ${lastEditor ?? 'none'}.`,
             );
-            core.setOutput('generate', !reference && !edited);
-
-            const commentBody = `Suggested commit message: see ${reference}\n${marker}\n`;
-            if (
-              reference &&
-              existing &&
-              !edited &&
-              existing.body !== commentBody
-            ) {
-              await github.rest.issues.updateComment({
-                ...context.repo,
-                comment_id: existing.id,
-                body: commentBody,
-              });
-              core.info(
-                `Updated comment ${existing.id} to reference ${reference}.`,
-              );
-            }
+            core.setOutput('can-comment', !isRestricted && !edited);
+            core.setOutput('comment-id', existing?.id);
+            core.setOutput('pr', pr);
+            core.setOutput('reference', reference);
+            core.setOutput(
+              'suggestion',
+              findSuggestion(latest?.body ?? pr.body) ??
+                (edited
+                  ? findSuggestion(existing.body.replace(marker, ''))
+                  : undefined),
+            );
+  suggest:
+    name: Suggest commit message
+    needs: prepare
+    if: ${{ needs.prepare.outputs.can-comment == 'true' && !needs.prepare.outputs.reference }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: codex
+    outputs:
+      result: ${{ steps.codex.outputs.final-message }}
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          # We can't disable `sudo`, as `openai/codex-action` requires it in
+          # all cases. However, that action does revoke `sudo` access before
+          # invoking the agent; see below.
+          disable-sudo-and-containers: false
+          allowed-endpoints: ${{ env.ALLOWED_ENDPOINTS }}
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -213,28 +218,20 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ steps.pr-details.outputs.number }}
-          PR_TITLE: ${{ steps.pr-details.outputs.title }}
-          PR_BODY: ${{ steps.pr-details.outputs.body }}
-          PR_AUTHOR: ${{ steps.pr-details.outputs.author }}
-          BASE_REF: ${{ steps.pr-details.outputs.baseRef }}
-          BASE_SHA: ${{ steps.pr-details.outputs.baseSha }}
-          HEAD_REF: ${{ steps.pr-details.outputs.headRef }}
-          HEAD_SHA: ${{ steps.pr-details.outputs.headSha }}
+          PR: ${{ needs.prepare.outputs.pr }}
         with:
           script: |
             const fs = require('fs');
 
-            const env = process.env;
-            const repository = env.REPOSITORY;
-            const prNumber = env.PR_NUMBER;
-            const title = env.PR_TITLE;
-            const body = env.PR_BODY;
-            const author = env.PR_AUTHOR;
-            const baseRef = env.BASE_REF;
-            const baseSha = env.BASE_SHA;
-            const headRef = env.HEAD_REF;
-            const headSha = env.HEAD_SHA;
+            const repository = process.env.REPOSITORY;
+            const {
+              number: prNumber,
+              title,
+              body,
+              user: { login: author },
+              base: { ref: baseRef, sha: baseSha },
+              head: { ref: headRef, sha: headSha },
+            } = JSON.parse(process.env.PR);
             const commitMessageInstructions = fs
               .readFileSync(
                 '.github/instructions/commit-message.instructions.md',
@@ -353,7 +350,7 @@ jobs:
             Return a JSON object with the following shape:
             {
               "summary": "<summary line>",
-              "body": "<commit body with paragraphs wrapped at 72 characters, or empty string>"
+              "body": "<commit body, which will be formatted automatically, or empty string>"
             }
 
             Ensure the JSON is valid. Do not include additional commentary outside the JSON structure.
@@ -379,7 +376,6 @@ jobs:
           EOF
       - name: Suggest commit message with Codex
         id: codex
-        if: ${{ steps.suggestions.outputs.generate == 'true' }}
         uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
         with:
           permission-profile: suggest-commit-message
@@ -403,90 +399,151 @@ jobs:
                 },
                 "body": {
                   "type": "string",
-                  "description": "Commit message body explaining what and why, wrapped at 72 characters"
+                  "description": "Commit message body explaining what and why"
                 }
               },
               "required": ["summary", "body"],
               "additionalProperties": false
             }
-      - name: Upsert pull request comment
-        if: ${{ steps.suggestions.outputs.generate == 'true' }}
+  format:
+    name: Format or validate commit message
+    # This job executes third-party code, and so has access to neither secrets
+    # nor a token with write permissions.
+    needs: [prepare, suggest]
+    if: ${{ !cancelled() && (needs.prepare.outputs.suggestion || needs.suggest.outputs.result) }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    cache-mode: read
+    outputs:
+      message: ${{ steps.format.outputs.message }}
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            github.com:443
+            registry.npmjs.org:443
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore formatters
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools
+            node_modules
+          key: formatters-Linux-
+      - name: Install formatters
+        run: npm install --loglevel=error
+      - name: Format commit message
+        id: format
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          PR_NUMBER: ${{ steps.pr-details.outputs.number }}
-          CODEX_RESULT: ${{ steps.codex.outputs.final-message }}
+          CODEX_RESULT: ${{ needs.suggest.outputs.result }}
+          SUGGESTION: ${{ needs.prepare.outputs.suggestion }}
         with:
           script: |
-            const fs = require('fs');
+            const {
+              formatCommitMessage,
+            } = require('./.github/format-commit-message.js');
 
-            const prNumber = process.env.PR_NUMBER;
-            const codexResult = JSON.parse(process.env.CODEX_RESULT);
+            const { CODEX_RESULT, SUGGESTION } = process.env;
+            if (CODEX_RESULT) {
+              const { summary, body } = JSON.parse(CODEX_RESULT);
+              core.setOutput(
+                'message',
+                await formatCommitMessage(`${summary}\n\n${body}`),
+              );
+              return;
+            }
 
-            const summary = codexResult.summary.trim();
-            const body = codexResult.body.trim();
-            const commitMessage = body ? `${summary}\n\n${body}` : summary;
-
-            // Write the commit message to a file, so that the next step can
-            // attach it as a workflow artifact for debug purposes.
-            fs.writeFileSync(
-              '/tmp/suggested-commit-message.txt',
-              commitMessage,
-              { encoding: 'utf8' },
-            );
+            const message = await formatCommitMessage(SUGGESTION);
+            if (message !== SUGGESTION) {
+              core.setOutput('message', message);
+              // The message is untrusted. Contrary to `console.log`,
+              // `setFailed` prevents it from being interpreted as a workflow
+              // command.
+              core.setFailed(
+                `The suggested commit message is not properly formatted. Replace it with the following:\n\n${message}`,
+              );
+            }
+  report:
+    name: Update pull request comment
+    needs: [prepare, suggest, format]
+    if: ${{ !cancelled() && needs.prepare.outputs.can-comment == 'true' && (needs.prepare.outputs.reference || needs.format.outputs.message) }}
+    permissions:
+      pull-requests: write # To upsert the suggested commit message comment.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+      - name: Upsert pull request comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          COMMENT_ID: ${{ needs.prepare.outputs.comment-id }}
+          MESSAGE: ${{ needs.format.outputs.message }}
+          PR_NUMBER: ${{ fromJSON(needs.prepare.outputs.pr).number }}
+          REFERENCE: ${{ needs.prepare.outputs.reference }}
+        with:
+          script: |
+            const { COMMENT_ID, COMMENT_MARKER, MESSAGE, REFERENCE } =
+              process.env;
 
             // The suggested commit message is derived from untrusted input, so
             // fence its code block with a backtick run longer than any it
             // contains.
-            const backtickRuns = [...commitMessage.matchAll(/`+/g)].map(
+            const backtickRuns = [...MESSAGE.matchAll(/`+/g)].map(
               (match) => match[0].length,
             );
             const fence = '`'.repeat(
               Math.max(3, ...backtickRuns.map((length) => length + 1)),
             );
+            const codeBlock = `${fence}\n${MESSAGE}\n${fence}\n`;
+
+            // Used by `suggest-commit-message.sh`.
+            require('fs').writeFileSync(
+              '/tmp/suggested-commit-message.txt',
+              MESSAGE,
+            );
 
             // The comment to be upserted includes a hidden marker to identify
-            // it.
-            const marker = process.env.COMMENT_MARKER;
-            const commentBody = `Suggested commit message:\n${marker}\n\n${fence}\n${commitMessage}\n${fence}\n`;
+            // it. Any fix is collapsed, such that only one suggested commit
+            // message is clearly visible.
+            const body = !REFERENCE
+              ? `Suggested commit message:\n${COMMENT_MARKER}\n\n${codeBlock}`
+              : `Suggested commit message: see ${REFERENCE}\n${COMMENT_MARKER}\n${
+                  MESSAGE
+                    ? `\n<details>\n<summary>This commit message is not properly formatted. Expand to see a suggested fix.</summary>\n\n${codeBlock}\n</details>\n`
+                    : ''
+                }`;
 
-            const comments = await github.paginate(
-              github.rest.issues.listComments,
-              {
+            if (COMMENT_ID) {
+              // This may overwrite an edit made while this workflow was
+              // running. Avoiding that isn't worth duplicating the earlier
+              // non-bot modification check.
+              await github.rest.issues.updateComment({
                 ...context.repo,
-                issue_number: prNumber,
-                per_page: 100,
-              },
-            );
-
-            const existing = comments.find((comment) =>
-              comment.body?.includes(marker),
-            );
-            if (!existing) {
+                comment_id: COMMENT_ID,
+                body,
+              });
+            } else if (MESSAGE) {
               await github.rest.issues.createComment({
                 ...context.repo,
-                issue_number: prNumber,
-                body: commentBody,
+                issue_number: process.env.PR_NUMBER,
+                body,
               });
-              core.info('Created new commit message suggestion comment.');
-              return;
             }
-
-            if (existing.body === commentBody) {
-              core.info('Existing comment already up to date.');
-              return;
-            }
-
-            // Update an earlier comment posted by this workflow. This may
-            // overwrite an edit made while Codex was running. Avoiding that
-            // isn't worth duplicating the earlier non-bot modification check.
-            await github.rest.issues.updateComment({
-              ...context.repo,
-              comment_id: existing.id,
-              body: commentBody,
-            });
-            core.info(`Updated comment ${existing.id}.`);
       - name: Upload suggested commit message
-        if: ${{ steps.suggestions.outputs.generate == 'true' }}
+        if: ${{ needs.suggest.outputs.result }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: suggested-commit-message

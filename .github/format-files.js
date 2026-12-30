@@ -10,7 +10,9 @@
 // - In GitHub Actions workflows, `actions/github-script` code and Bash scripts
 //   are formatted, if specified using a literal block scalar (`|`). Bash
 //   commands that contain flags and do not fit on a single line are first
-//   converted to this form, with each flag placed on its own line.
+//   converted to this form, with each flag placed on its own line. The
+//   endpoints to which Harden-Runner allows access are placed on separate
+//   lines.
 // - In Markdown files, YAML front matter and Markdown, shell, XML and YAML
 //   code blocks are formatted as if they were separate files. Link reference
 //   definitions at the end of the file are sorted by name.
@@ -30,6 +32,8 @@ const prettier = require('prettier');
 const { BinCmdOperator, parse, print, walk } = require('sh-syntax');
 const { isMap, LineCounter, parseDocument } = require('yaml');
 
+// Matches endpoints that are specified on a single line.
+const INLINE_ENDPOINTS_PATTERN = /^( *)allowed-endpoints: ([\w.: -]+)$/gm;
 const FRONT_MATTER_PATTERN = /^---\n(.*?)\n---\n/gs;
 const CODE_BLOCK_PATTERN =
   /^( *)(`{3,})(bash|markdown|md|sh|shell|xml|yaml|yml)\n(.*?)\n\1\2$/gms;
@@ -212,7 +216,11 @@ async function formatWorkflow(original, options) {
       result = `${result.slice(0, start)}${header}\n${body}${trailingSpace}${result.slice(end)}`;
     }
   }
-  return result;
+  return result.replaceAll(INLINE_ENDPOINTS_PATTERN, (_, indent, endpoints) =>
+    [`${indent}allowed-endpoints: >`, ...endpoints.split(/ +/)].join(
+      `\n${indent}  `,
+    ),
+  );
 }
 
 async function formatEmbeddedFile(code, extension) {

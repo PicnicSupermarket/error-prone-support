@@ -1,0 +1,77 @@
+# Updates the outcome of a pull request's commit message validation after a
+# comment or review changed.
+#
+# The commit message with which to merge a pull request is suggested in its
+# description, a comment or a review. `suggest-commit-message.yml` validates
+# this message, but GitHub runs that workflow only if the pull request itself
+# changes. A run triggered by a comment or review would not replace the
+# earlier, possibly failed, check. So if the changed comment or review suggests
+# or suggested a commit message, this workflow re-runs the pull request's
+# latest validation.
+#
+# XXX: For reviews of pull requests from forks, GitHub does not provide the
+# write access required to do this. Re-run the validation manually instead.
+name: Revalidate suggested commit message
+on:
+  issue_comment:
+    types: [created, deleted, edited]
+  pull_request_review:
+    types: [edited, submitted]
+permissions: {}
+cache-mode: none
+jobs:
+  revalidate:
+    name: Re-run commit message validation
+    if: ${{ (github.event.issue.pull_request || github.event.pull_request.head.repo.full_name == github.repository) && (contains(github.event.comment.body || github.event.review.body, 'suggested commit message') || contains(github.event.changes.body.from, 'suggested commit message')) }}
+    permissions:
+      actions: write # To re-run the validation.
+      pull-requests: read # To determine the PR's most recent commit.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+      - name: Re-run latest validation
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: context.issue.number,
+            });
+            const findRun = async () => {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo,
+                workflow_id: 'suggest-commit-message.yml',
+                event: 'pull_request',
+                head_sha: pr.head.sha,
+              });
+              return data.workflow_runs.find(
+                ({ head_repository }) =>
+                  head_repository?.id === pr.head.repo?.id,
+              );
+            };
+
+            // An ongoing run may have missed the change, but cannot be re-run
+            // until it completes.
+            let run = await findRun();
+            while (run && run.status !== 'completed') {
+              await new Promise((resolve) => setTimeout(resolve, 10_000));
+              run = await findRun();
+            }
+
+            // Runs for first-time contributors must not start without
+            // approval.
+            if (!run || run.conclusion === 'action_required') {
+              core.warning('Found no validation to re-run.');
+              return;
+            }
+
+            await github.rest.actions.reRunWorkflow({
+              ...context.repo,
+              run_id: run.id,
+            });

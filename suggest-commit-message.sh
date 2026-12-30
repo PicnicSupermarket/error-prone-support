@@ -7,6 +7,7 @@
 # No commit message is generated if the pull request already has a suggestion
 # by someone else, or if the workflow's comment was edited manually. In that
 # case a note is written to stderr, and no commit message is written to stdout.
+# If that existing message is not properly formatted, the script fails instead.
 
 set -e -u -o pipefail
 

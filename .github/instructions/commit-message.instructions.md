@@ -64,7 +64,8 @@ what the rule does.
 
 When a commit warrants explanation beyond the subject line:
 
-- Wrap body paragraphs at 72 characters.
+- Format the message using `.github/format-commit-message.sh < {file}`, which
+  wraps body paragraphs at 72 characters.
 - Focus on "what" and "why", not implementation details.
 - Use `While there,` to describe bundled incidental changes.
 - If multiple disparate things are changed, use `Summary of changes:` followed
