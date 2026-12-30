@@ -28,8 +28,8 @@ import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
  * those matches are reported in the order in which the rules were provided.
  *
  * @param index The indexed Refaster rules, each with a function that augments its matches.
- * @param unindexedTransformers Any other {@link CodeTransformer}s, by the function that augments
- *     their matches.
+ * @param unindexedTransformers Any other {@link CodeTransformer}s, each with a function that
+ *     augments its matches.
  */
 // XXX: For any overlapping matches of equal size, `Refaster` selects the first. In practice such
 // matches concern the same AST node, such that rule order is decisive. There are two known
@@ -41,7 +41,7 @@ import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
 //    compilation yields only indexable rules.
 record IndexedCodeTransformer(
     RefasterRuleIndex<UnaryOperator<Description>> index,
-    ImmutableListMultimap<UnaryOperator<Description>, CodeTransformer> unindexedTransformers)
+    ImmutableListMultimap<CodeTransformer, UnaryOperator<Description>> unindexedTransformers)
     implements CodeTransformer {
   /**
    * Creates an {@link IndexedCodeTransformer} for the given {@link CodeTransformer}s.
@@ -51,7 +51,7 @@ record IndexedCodeTransformer(
    */
   static IndexedCodeTransformer create(ImmutableCollection<CodeTransformer> transformers) {
     ImmutableList.Builder<RuleEntry<UnaryOperator<Description>>> rules = ImmutableList.builder();
-    ImmutableListMultimap.Builder<UnaryOperator<Description>, CodeTransformer>
+    ImmutableListMultimap.Builder<CodeTransformer, UnaryOperator<Description>>
         unindexedTransformers = ImmutableListMultimap.builder();
     for (CodeTransformer transformer : transformers) {
       collect(transformer, UnaryOperator.identity(), rules::add, unindexedTransformers::put);
@@ -67,7 +67,7 @@ record IndexedCodeTransformer(
         path,
         context,
         (augmenter, description) -> listener.onDescribed(augmenter.apply(description)));
-    unindexedTransformers.forEach((augmenter, transformer) ->
+    unindexedTransformers.forEach((transformer, augmenter) ->
         transformer.apply(
             path, context, description -> listener.onDescribed(augmenter.apply(description))));
   }
@@ -82,7 +82,7 @@ record IndexedCodeTransformer(
       CodeTransformer transformer,
       UnaryOperator<Description> augmenter,
       Consumer<RuleEntry<UnaryOperator<Description>>> ruleSink,
-      BiConsumer<UnaryOperator<Description>, CodeTransformer> unindexedTransformerSink) {
+      BiConsumer<CodeTransformer, UnaryOperator<Description>> unindexedTransformerSink) {
     switch (transformer) {
       case RefasterRule<?, ?> rule -> ruleSink.accept(new RuleEntry<>(augmenter, rule));
       case AnnotatedCompositeCodeTransformer composite ->
@@ -97,7 +97,7 @@ record IndexedCodeTransformer(
           collect(delegate, augmenter, ruleSink, unindexedTransformerSink);
         }
       }
-      default -> unindexedTransformerSink.accept(augmenter, transformer);
+      default -> unindexedTransformerSink.accept(transformer, augmenter);
     }
   }
 }

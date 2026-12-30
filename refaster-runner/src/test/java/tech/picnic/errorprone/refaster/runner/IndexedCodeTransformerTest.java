@@ -32,12 +32,14 @@ final class IndexedCodeTransformerTest {
         .addSourceLines(
             "A.java",
             "class A {",
-            "  // BUG: Diagnostic contains: [3, SUGGESTION, StringOfSizeOneRule, 103, 134]",
+            "  // BUG: Diagnostic contains: [4, SUGGESTION, StringOfSizeOneRule, 103, 134]",
             "  boolean b1 = \"foo\".toCharArray().length == 1;",
             "",
-            "  // BUG: Diagnostic contains: [0, WARNING, FooRules.StringOfSizeNonZeroRule, 407, 441]",
-            "  // [1, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroRule, 409, 440]",
-            "  // [2, SUGGESTION, FooRules.StringOfSizeZeroVerboseRule, 409, 440]",
+            "  // BUG: Diagnostic contains: [0, WARNING, FooRules.StringOfSizeNonZeroRule, 610, 644]",
+            "  // [1, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroRule, 612, 643]",
+            "  // [2, SUGGESTION, FooRules.StringOfSizeZeroVerboseRule, 612, 643]",
+            "  // [3, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroRule, 612, 643]",
+            "  // [5, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroVerboseRule, 612, 643]",
             "  boolean b2 = !(\"bar\".toCharArray().length == 0);",
             "}")
         .doTest();
@@ -63,12 +65,14 @@ final class IndexedCodeTransformerTest {
       AtomicInteger index = new AtomicInteger();
       IndexedCodeTransformer.create(
               ImmutableList.of(
+                  new OpaqueCodeTransformer(rule("StringOfSizeZeroRule")),
                   annotatedComposite(
                       "FooRules",
                       CompositeCodeTransformer.compose(
                           annotatedComposite(
                               FooRules.class.getPackageName(),
                               new OpaqueCodeTransformer(rule("StringOfSizeOneRule"))))),
+                  new OpaqueCodeTransformer(rule("StringOfSizeZeroVerboseRule")),
                   CompositeCodeTransformer.compose(rule("StringOfSizeZeroRule")),
                   annotatedComposite(
                       FooRules.class.getPackageName(),
