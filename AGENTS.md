@@ -129,9 +129,9 @@ Implementation tasks must adhere to the following procedure:
       subagents.
 6.  Review your changes again, using a separate subagent for each of these
     lenses:
-    - **Behaviour.** Run the code on unusual input. Does it crash, suggest code
-      that does not compile, or do anything that its messages and documentation
-      do not say?
+    - **Behaviour.** Run the code on unusual and extreme input; reading it is
+      not enough. Does it crash, suggest code that does not compile, or do
+      anything that its messages and documentation do not say?
     - **Purpose.** Who would write the flagged code deliberately, and what do
       they lose by following the advice? Which code with the same problem is
       missed?
@@ -143,7 +143,8 @@ Implementation tasks must adhere to the following procedure:
 
     Confirm each finding before acting on it, and check that the case it
     describes is in scope. Resolve it with as little code as possible, which
-    can mean supporting less. Repeat until only minor findings remain.
+    can mean supporting less. Have the changed code reviewed again, until only
+    minor findings remain.
 
 7.  Commit your new changes (if any).
 8.  Run a quick build using
@@ -170,8 +171,9 @@ Implementation tasks must adhere to the following procedure:
       difference is not intended, undo it and fix its cause.
 14. If applicable, commit changes once more.
 
-Do not push, or open a pull request, unless asked. Report unrelated faults to
-whoever assigned the task, instead of fixing them.
+Do not push, or open a pull request, unless asked. Do not fix unrelated faults
+either: report them, along with skipped steps and unresolved findings, to
+whoever assigned the task.
 
 ## Improving this repository for agents
 
