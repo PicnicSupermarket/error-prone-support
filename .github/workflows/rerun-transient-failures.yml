@@ -1,6 +1,8 @@
 # Re-runs failed jobs of workflow runs that appear to have failed for a
 # transient reason, such as throttling by Maven Central. Stops after a run's
-# third attempt, also counting manual re-runs.
+# third attempt, also counting manual re-runs. Failed releases are not re-run:
+# someone must first check whether anything was published. See the "Releasing"
+# section of `CONTRIBUTING.md`.
 name: Rerun transient failures
 on:
   workflow_run:
@@ -11,7 +13,7 @@ cache-mode: none
 jobs:
   rerun:
     name: Rerun failed jobs after transient failure
-    if: ${{ contains(fromJSON('["cancelled", "failure"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt < 3 }}
+    if: ${{ contains(fromJSON('["cancelled", "failure"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt < 3 && github.event.workflow.name != 'Publish release' }}
     permissions:
       actions: write # To read the logs of the run and to re-run its failed jobs.
       checks: read # To read the annotations of failed jobs.
