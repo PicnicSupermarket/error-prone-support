@@ -450,5 +450,6 @@ the files you modified.
 
 - [ ] Run mutation tests
 - [ ] Kill every killable mutant
-- [ ] Each condition in a composed `static final` matcher is covered by a test
+- [ ] Each part of a regular expression or `static final` matcher is covered by
+      a test
 - [ ] Document unkillable mutants

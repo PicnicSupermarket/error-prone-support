@@ -191,7 +191,7 @@ High mutation test coverage is a hard requirement.
 
 ### Interpreting mutation results
 
-<!-- check: Each condition in a composed `static final` matcher is covered by a test -->
+<!-- check: Each part of a regular expression or `static final` matcher is covered by a test -->
 
 Each line in `mutations.csv` describes a mutation and its status:
 
@@ -204,10 +204,11 @@ For each `SURVIVED` and `NO_COVERAGE` entry, add a test that detects the
 mutation, remove the mutated code if it is redundant, or else
 [document][unkillable-mutants] why the mutant cannot be killed.
 
-Pitest does not mutate static initializers, except for the bodies of lambda
-expressions and referenced methods. A clean report thus says nothing about
-matchers composed in `static final` fields, such as `allOf(...)`: check by hand
-that dropping any of their conditions fails a test.
+Pitest does not mutate regular expressions or static initializers, except for
+the bodies of lambda expressions and referenced methods. A clean report thus
+says nothing about patterns, or about matchers composed in `static final`
+fields, such as `allOf(...)`: check by hand that dropping any part of them
+fails a test.
 
 ### Document unkillable mutants
 

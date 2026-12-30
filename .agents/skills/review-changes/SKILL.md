@@ -2,7 +2,7 @@
 name: review-changes
 description: >
   Use this skill when reviewing code changes against the project's review
-  checklist. Guides multi-pass structured review with progressive focus areas.
+  checklist. Guides multi-pass structured review through several lenses.
 ---
 
 # Review Changes
@@ -16,15 +16,9 @@ checklist. Then:
    changed (Java, workflows, scripts, documentation, etc.).
    - Any `*.md` changes always require checking the _Documentation Conventions_
      section.
-2. **First pass, correctness**: Walk through each applicable checklist item.
-   Flag and fix violations.
-3. **Second pass, simplification**: Question whether each method, abstraction,
-   and conditional is necessary. Eliminate redundancy, flatten complexity,
-   reduce code to its minimal correct form. Also, maximally mirror established
-   idioms.
-4. **Third pass, different lens**: Focus on an aspect not yet covered (e.g.,
-   naming, test coverage, error handling). Continue passes until diminishing
-   returns.
-5. **Commit** any improvements.
+2. **Walk through each applicable checklist item.** Flag and fix violations.
+3. **Review through each lens** listed in step 6 of [`AGENTS.md`][agents-md].
+4. **Commit** any improvements.
 
+[agents-md]: ../../../AGENTS.md
 [review]: ../../../.github/instructions/review.instructions.md
