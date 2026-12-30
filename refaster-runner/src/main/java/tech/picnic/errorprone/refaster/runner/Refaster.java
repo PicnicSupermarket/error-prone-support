@@ -155,8 +155,6 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
    * <p>If the suggested replacement is not a valid statement, while the matched code is used as
    * such, then the copy does not suggest a fix, and its message explains why.
    */
-  // XXX: Matches without a fix are always reported, even if the same code is also matched by
-  // another rule. Consider dropping these if that other match does suggest a fix.
   @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
   private static Description augmentDescription(
       Description description,
@@ -187,6 +185,8 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
    */
   // XXX: This selection logic solves an issue described in
   // https://github.com/google/error-prone/issues/559. Consider contributing it back upstream.
+  // XXX: Matches without a fix are always reported, even if the same code is also matched by
+  // another rule. Consider dropping these if that other match does suggest a fix.
   private static void applyMatches(
       Iterable<Description> allMatches, ErrorProneEndPosTable endPositions, VisitorState state) {
     ImmutableList<Description> byReplacementSize =

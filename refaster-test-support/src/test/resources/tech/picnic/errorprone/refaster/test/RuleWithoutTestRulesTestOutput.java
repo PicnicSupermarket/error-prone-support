@@ -6,13 +6,13 @@ final class RuleWithoutTestRulesTest implements RefasterRuleCollectionTestCase {
     return "foo".isEmpty();
   }
 
-  void testRuleWithFixlessTest() {
+  void testRuleWithoutTestedFix() {
     "foo".intern();
   }
 }
 /*
  *  ERROR: Did not encounter a test in `RuleWithoutTestRulesTestInput.java` for the following rule(s):
  *  - AnotherRuleWithoutTest
- *  - RuleWithFixlessTest
  *  - RuleWithoutTest
+ *  - RuleWithoutTestedFix
  */

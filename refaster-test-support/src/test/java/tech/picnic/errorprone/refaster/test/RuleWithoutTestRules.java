@@ -26,7 +26,7 @@ final class RuleWithoutTestRules {
     }
   }
 
-  static final class RuleWithFixlessTest {
+  static final class RuleWithoutTestedFix {
     @BeforeTemplate
     String before(String str) {
       return str.intern();

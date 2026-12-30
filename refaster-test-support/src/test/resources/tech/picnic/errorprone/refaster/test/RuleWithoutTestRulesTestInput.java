@@ -6,7 +6,7 @@ final class RuleWithoutTestRulesTest implements RefasterRuleCollectionTestCase {
     return "foo".equals("");
   }
 
-  void testRuleWithFixlessTest() {
+  void testRuleWithoutTestedFix() {
     "foo".intern();
   }
 }
