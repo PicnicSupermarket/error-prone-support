@@ -229,16 +229,17 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
       return Optional.empty();
     }
 
-    /* Rules without an `@AfterTemplate` replace nothing: they merely insert a comment. */
     return getReplacements(description, endPositions)
-        .filter(r -> r.length() > 0)
         .map(Replacement::replaceWith)
         .filter(expression -> !isStatement(expression, state))
         .findFirst();
   }
 
   private static boolean isStatement(String expression, VisitorState state) {
-    /* Refaster may suggest code that cannot be parsed; this should not fail the compilation. */
+    /*
+     * Code that cannot be parsed, such as the mere comment inserted by rules without an
+     * `@AfterTemplate`, should not fail the compilation.
+     */
     Log log = Log.instance(state.context);
     Log.DiagnosticHandler diagnosticHandler = ErrorProneLog.discardDiagnosticHandler(log);
     try {
