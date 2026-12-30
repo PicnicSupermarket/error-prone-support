@@ -317,7 +317,7 @@ final class JUnitToAssertJRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testAssertThatCodeWithFailMessageDoesNotThrowAnyExceptionString() {
-    assertDoesNotThrow((Executable) null);
+    assertDoesNotThrow((Executable) null, "foo");
     assertThatCode(() -> {}).withFailMessage("foo").doesNotThrowAnyException();
     assertDoesNotThrow((ThrowingSupplier<String>) null, "bar");
     assertThatCode(() -> toString()).withFailMessage("bar").doesNotThrowAnyException();

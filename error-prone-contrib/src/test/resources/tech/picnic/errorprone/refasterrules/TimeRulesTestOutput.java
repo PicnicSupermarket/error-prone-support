@@ -154,14 +154,14 @@ final class TimeRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<Boolean> testChronoZonedDateTimeIsBefore() {
     return ImmutableSet.of(
-        ZonedDateTime.now().isBefore(ZonedDateTime.now()),
-        !ZonedDateTime.now().isBefore(ZonedDateTime.now()));
+        ZonedDateTime.now().isBefore(ZonedDateTime.now(ZoneOffset.UTC)),
+        !ZonedDateTime.now().isBefore(ZonedDateTime.now(ZoneOffset.UTC)));
   }
 
   ImmutableSet<Boolean> testChronoZonedDateTimeIsAfter() {
     return ImmutableSet.of(
-        ZonedDateTime.now().isAfter(ZonedDateTime.now()),
-        !ZonedDateTime.now().isAfter(ZonedDateTime.now()));
+        ZonedDateTime.now().isAfter(ZonedDateTime.now(ZoneOffset.UTC)),
+        !ZonedDateTime.now().isAfter(ZonedDateTime.now(ZoneOffset.UTC)));
   }
 
   ImmutableSet<Boolean> testOffsetDateTimeIsBefore() {

@@ -30,6 +30,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Streams;
+import com.google.errorprone.refaster.Refaster;
 import java.util.Arrays;
 import java.util.DoubleSummaryStatistics;
 import java.util.IntSummaryStatistics;
@@ -103,8 +104,9 @@ final class StreamRulesTest implements RefasterRuleCollectionTestCase {
         "d" == null ? Stream.empty() : Stream.of("d"));
   }
 
-  Stream<String> testArraysStream() {
-    return Stream.of(new String[] {"foo", "bar"});
+  ImmutableSet<Stream<String>> testArraysStream() {
+    return ImmutableSet.of(
+        Stream.of(Refaster.asVarargs("foo")), Stream.of(new String[] {"bar", "baz"}));
   }
 
   Stream<Integer> testStreamIdentity() {

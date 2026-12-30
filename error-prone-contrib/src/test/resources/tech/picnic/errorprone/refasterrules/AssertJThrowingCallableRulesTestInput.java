@@ -51,7 +51,9 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
 
   AbstractObjectAssert<?, ?>
       testAssertThatThrownByIsInstanceOfIllegalArgumentExceptionClassHasMessageVarargs() {
-    return assertThatIllegalArgumentException().isThrownBy(() -> {}).withMessage("foo %s", "bar");
+    return assertThatIllegalArgumentException()
+        .isThrownBy(() -> {})
+        .withMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?>
@@ -90,7 +92,9 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
 
   AbstractObjectAssert<?, ?>
       testAssertThatThrownByIsInstanceOfIllegalStateExceptionClassHasMessageVarargs() {
-    return assertThatIllegalStateException().isThrownBy(() -> {}).withMessage("foo %s", "bar");
+    return assertThatIllegalStateException()
+        .isThrownBy(() -> {})
+        .withMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?>
@@ -127,7 +131,7 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
 
   AbstractObjectAssert<?, ?>
       testAssertThatThrownByIsInstanceOfNullPointerExceptionClassHasMessageVarargs() {
-    return assertThatNullPointerException().isThrownBy(() -> {}).withMessage("foo %s", "bar");
+    return assertThatNullPointerException().isThrownBy(() -> {}).withMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?>
@@ -159,7 +163,7 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
   }
 
   AbstractObjectAssert<?, ?> testAssertThatThrownByIsInstanceOfIOExceptionClassHasMessageVarargs() {
-    return assertThatIOException().isThrownBy(() -> {}).withMessage("foo %s", "bar");
+    return assertThatIOException().isThrownBy(() -> {}).withMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?>
@@ -197,7 +201,7 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
   AbstractObjectAssert<?, ?> testAssertThatThrownByIsInstanceOfHasMessageVarargs() {
     return assertThatExceptionOfType(IllegalArgumentException.class)
         .isThrownBy(() -> {})
-        .withMessage("foo %s", "bar");
+        .withMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?> testAssertThatThrownByIsInstanceOfHasMessageStartingWith() {

@@ -18,6 +18,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
+import com.google.errorprone.refaster.Refaster;
 import java.io.ByteArrayInputStream;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -249,7 +250,9 @@ final class ReactorRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<Flux<String>> testFluxFromArray() {
     return ImmutableSet.of(
-        Flux.fromArray(new String[] {"foo"}), Flux.fromArray(new String[] {"bar"}));
+        Flux.just(Refaster.asVarargs("foo")),
+        Flux.fromArray(new String[] {"bar"}),
+        Flux.fromArray(new String[] {"baz"}));
   }
 
   ImmutableSet<Mono<?>> testMonoIdentity() {
@@ -424,6 +427,8 @@ final class ReactorRulesTest implements RefasterRuleCollectionTestCase {
         Flux.just(1).map(n -> n),
         Flux.just(1).map(n -> n * 2),
         Flux.just(1).map(n -> n),
+        Flux.just(1).map(n -> n * 2),
+        Flux.just(1).map(n -> n),
         Flux.just(1).map(n -> n * 2));
   }
 
@@ -434,6 +439,8 @@ final class ReactorRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<Flux<Integer>> testFluxMapNotNull() {
     return ImmutableSet.of(
+        Flux.just(1).mapNotNull(n -> n),
+        Flux.just(1).mapNotNull(n -> n * 2),
         Flux.just(1).mapNotNull(n -> n),
         Flux.just(1).mapNotNull(n -> n * 2),
         Flux.just(1).mapNotNull(n -> n),

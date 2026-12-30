@@ -31,7 +31,7 @@ final class ComparatorRulesTest implements RefasterRuleCollectionTestCase {
   ImmutableSet<Comparator<String>> testNaturalOrder() {
     return ImmutableSet.of(
         String::compareTo,
-        Comparator.comparing(s -> 0),
+        Comparator.comparing(s -> "foo"),
         Comparator.comparing(identity()),
         Collections.<String>reverseOrder(reverseOrder()),
         Comparator.<String>reverseOrder().reversed());
@@ -91,7 +91,7 @@ final class ComparatorRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<Comparator<String>> testComparatorThenComparingNaturalOrder() {
     return ImmutableSet.of(
-        Comparator.<String>naturalOrder().thenComparing(s -> 0),
+        Comparator.<String>naturalOrder().thenComparing(s -> "foo"),
         Comparator.<String>naturalOrder().thenComparing(identity()));
   }
 

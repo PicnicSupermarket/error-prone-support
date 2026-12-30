@@ -56,7 +56,7 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
       testAssertThatThrownByIsInstanceOfIllegalArgumentExceptionClassHasMessageVarargs() {
     return assertThatThrownBy(() -> {})
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("foo %s", "bar");
+        .hasMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?>
@@ -101,7 +101,7 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
       testAssertThatThrownByIsInstanceOfIllegalStateExceptionClassHasMessageVarargs() {
     return assertThatThrownBy(() -> {})
         .isInstanceOf(IllegalStateException.class)
-        .hasMessage("foo %s", "bar");
+        .hasMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?>
@@ -146,7 +146,7 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
       testAssertThatThrownByIsInstanceOfNullPointerExceptionClassHasMessageVarargs() {
     return assertThatThrownBy(() -> {})
         .isInstanceOf(NullPointerException.class)
-        .hasMessage("foo %s", "bar");
+        .hasMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?>
@@ -187,7 +187,9 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
   }
 
   AbstractObjectAssert<?, ?> testAssertThatThrownByIsInstanceOfIOExceptionClassHasMessageVarargs() {
-    return assertThatThrownBy(() -> {}).isInstanceOf(IOException.class).hasMessage("foo %s", "bar");
+    return assertThatThrownBy(() -> {})
+        .isInstanceOf(IOException.class)
+        .hasMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?>
@@ -229,7 +231,7 @@ final class AssertJThrowingCallableRulesTest implements RefasterRuleCollectionTe
   AbstractObjectAssert<?, ?> testAssertThatThrownByIsInstanceOfHasMessageVarargs() {
     return assertThatThrownBy(() -> {})
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("foo %s", "bar");
+        .hasMessage("foo %s %s", "bar", 1);
   }
 
   AbstractObjectAssert<?, ?> testAssertThatThrownByIsInstanceOfHasMessageStartingWith() {

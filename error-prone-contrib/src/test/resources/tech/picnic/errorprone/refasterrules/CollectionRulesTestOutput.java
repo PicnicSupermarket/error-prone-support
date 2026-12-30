@@ -12,6 +12,7 @@ import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.google.common.collect.Streams;
+import com.google.errorprone.refaster.Refaster;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -122,8 +123,9 @@ final class CollectionRulesTest implements RefasterRuleCollectionTestCase {
     return ImmutableSet.of(1).toString();
   }
 
-  List<String> testArraysAsList() {
-    return Arrays.asList(new String[0]);
+  ImmutableSet<List<String>> testArraysAsList() {
+    return ImmutableSet.of(
+        Arrays.stream(Refaster.asVarargs("foo")).toList(), Arrays.asList(new String[] {"bar"}));
   }
 
   ImmutableSet<Object[]> testCollectionToArray() {

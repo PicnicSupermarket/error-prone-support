@@ -16,6 +16,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
+import com.google.errorprone.refaster.Refaster;
 import java.io.ByteArrayInputStream;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -255,8 +256,9 @@ final class ReactorRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<Flux<String>> testFluxFromArray() {
     return ImmutableSet.of(
-        Flux.just(new String[] {"foo"}),
-        Flux.fromStream(() -> Arrays.stream(new String[] {"bar"})));
+        Flux.just(Refaster.asVarargs("foo")),
+        Flux.just(new String[] {"bar"}),
+        Flux.fromStream(() -> Arrays.stream(new String[] {"baz"})));
   }
 
   ImmutableSet<Mono<?>> testMonoIdentity() {
@@ -425,6 +427,8 @@ final class ReactorRulesTest implements RefasterRuleCollectionTestCase {
         Flux.just(1).concatMapDelayError(n -> Flux.just(n * 2)),
         Flux.just(1).concatMapDelayError(n -> Mono.just(n), 3),
         Flux.just(1).concatMapDelayError(n -> Flux.just(n * 2), 3),
+        Flux.just(1).concatMapDelayError(n -> Mono.just(n), true, 3),
+        Flux.just(1).concatMapDelayError(n -> Flux.just(n * 2), true, 3),
         Flux.just(1).flatMap(n -> Mono.just(n), 3),
         Flux.just(1).flatMap(n -> Flux.just(n * 2), 3),
         Flux.just(1).flatMap(n -> Mono.just(n), 3, 4),
@@ -457,6 +461,8 @@ final class ReactorRulesTest implements RefasterRuleCollectionTestCase {
         Flux.just(1).concatMapDelayError(n -> Mono.fromSupplier(() -> n * 2)),
         Flux.just(1).concatMapDelayError(n -> Mono.justOrEmpty(n), 3),
         Flux.just(1).concatMapDelayError(n -> Mono.fromSupplier(() -> n * 2), 3),
+        Flux.just(1).concatMapDelayError(n -> Mono.justOrEmpty(n), true, 3),
+        Flux.just(1).concatMapDelayError(n -> Mono.fromSupplier(() -> n * 2), true, 3),
         Flux.just(1).flatMap(n -> Mono.justOrEmpty(n), 3),
         Flux.just(1).flatMap(n -> Mono.fromSupplier(() -> n * 2), 3),
         Flux.just(1).flatMap(n -> Mono.justOrEmpty(n), 3, 4),
@@ -512,7 +518,7 @@ final class ReactorRulesTest implements RefasterRuleCollectionTestCase {
   ImmutableSet<Flux<String>> testMonoThenMany() {
     return ImmutableSet.of(
         Mono.just("foo").ignoreElement().thenMany(Flux.just("bar")),
-        Mono.just("baz").ignoreElement().thenMany(Flux.just("qux")));
+        Mono.just("baz").flux().thenMany(Flux.just("qux")));
   }
 
   Flux<String> testMonoThenFlux() {
