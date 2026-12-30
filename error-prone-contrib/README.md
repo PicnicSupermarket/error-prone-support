@@ -25,8 +25,6 @@ project:
 - Document how to apply patches.
 - Merge the `website` branch, which generates a documentation page for each
   check and Refaster rule collection.
-- Add non-Java file formatting support, like we have internally at Picnic.
-  (I.e., somehow open-source that stuff.)
 
 ### BugChecker extension ideas
 
