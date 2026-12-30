@@ -186,8 +186,8 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
       if (ranges.asRanges().stream().noneMatch(replacedSections::intersects)
           && !yieldsInvalidStatement(description, endPositions, state)) {
         /*
-         * This suggested fix does not overlap with any ("larger") replacement seen until now, so
-         * apply it.
+         * This suggested fix is valid and does not overlap with any ("larger") replacement seen
+         * until now, so apply it.
          */
         state.reportMatch(description);
         replacedSections.addAll(ranges);
@@ -216,7 +216,12 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
 
   private static boolean isStatement(String expression, VisitorState state) {
     return TreeInfo.isExpressionStatement(
-        ErrorProneParser.newParser(state.context, expression, false, false, false)
+        ErrorProneParser.newParser(
+                state.context,
+                expression,
+                /* keepDocComments= */ false,
+                /* keepEndPos= */ false,
+                /* keepLineMap= */ false)
             .parseExpression());
   }
 
