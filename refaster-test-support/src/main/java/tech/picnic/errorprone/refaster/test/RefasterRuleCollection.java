@@ -61,9 +61,6 @@ import tech.picnic.errorprone.refaster.runner.Refaster;
  * TestInput.java} and {@code TestOutput.java}, respectively. Each test method's name must be
  * derived from the rule that modifies said method by prefixing {@code test}.
  */
-// XXX: This check currently only validates that one `Refaster.anyOf` branch in one
-// `@BeforeTemplate` method is covered by a test. Review how we can make sure that _all_
-// `@BeforeTemplate` methods and `Refaster.anyOf` branches are covered.
 // XXX: Look into replacing this setup with another that allows test cases to be co-located
 // with/nested within the rules. This way any rule change only requires modifications in a single
 // place, rather than in three.
@@ -116,10 +113,8 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
    * Verifies that all Refaster rules in the given collection class are covered by precisely one
    * test method, defined explicitly for the purpose of exercising that rule.
    *
-   * <p>Note that a passing test does not guarantee full coverage: this test does not ascertain that
-   * all {@code com.google.errorprone.refaster.Refaster#anyOf} branches are tested. Likewise for
-   * {@code com.google.errorprone.refaster.annotation.BeforeTemplate} methods in case there are
-   * multiple.
+   * <p>Note that a passing test does not guarantee full coverage; use {@link
+   * RefasterMutationTester#validate(Class, java.nio.file.Path)} to find untested code.
    *
    * @param clazz The Refaster rule collection under test.
    */
@@ -248,7 +243,7 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
     return value.substring(index + 1);
   }
 
-  private static String loadResource(Class<?> contextClass, String resource) {
+  static String loadResource(Class<?> contextClass, String resource) {
     URL url = Resources.getResource(contextClass, resource);
     try {
       return Resources.toString(url, UTF_8);

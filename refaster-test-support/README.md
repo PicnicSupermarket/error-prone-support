@@ -80,3 +80,22 @@ src/
              -- two methods named `testExample1Rule` and
              -- `testExample2Rule`.
 ```
+
+## How to find untested or redundant code
+
+The above does not guarantee that the test input file exercises all code in a
+rule collection. `RefasterMutationTester#validate` additionally reports any
+`@BeforeTemplate` method, `Refaster#anyOf` argument, and `@Matches` or
+`@NotMatches` constraint that can be dropped without affecting how that file is
+rewritten:
+
+```java
+RefasterMutationTester.validate(
+    MyRules.class, Path.of("src/main/java/com/example/MyRules.java"));
+```
+
+To resolve a violation, first try to add a test case that requires the code. If
+there is no such test case, then drop the code. If the code is nevertheless
+needed, e.g. because an OpenRewrite recipe is derived from the rule, then
+annotate the `@BeforeTemplate` method with
+`@SuppressWarnings("RefasterMutationTester")`.
