@@ -6,6 +6,8 @@ import static com.google.errorprone.BugPattern.SeverityLevel.WARNING;
 
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import java.util.ArrayList;
+import java.util.List;
 import tech.picnic.errorprone.refaster.annotation.Description;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
 import tech.picnic.errorprone.refaster.annotation.Severity;
@@ -99,6 +101,22 @@ final class FooRules {
     @BeforeTemplate
     int before(String str) {
       return str.hashCode();
+    }
+  }
+
+  /**
+   * A simple rule for testing purposes, for which Refaster suggests code that cannot be parsed if
+   * {@code T} is a captured wildcard.
+   */
+  static final class ListCopyOfRule<T> {
+    @BeforeTemplate
+    List<T> before(List<T> list) {
+      return List.copyOf(list);
+    }
+
+    @AfterTemplate
+    List<T> after(List<T> list) {
+      return new ArrayList<T>(list);
     }
   }
 

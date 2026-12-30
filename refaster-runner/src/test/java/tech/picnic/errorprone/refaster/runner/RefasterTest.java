@@ -62,8 +62,10 @@ final class RefasterTest {
             "StringInternRuleWithoutFix", DIAGNOSTIC_STRING_INTERN_WITHOUT_FIX.asPredicate())
         .addSourceLines(
             "A.java",
+            "import java.util.List;",
+            "",
             "class A {",
-            "  void m() {",
+            "  void m(List<?> list) {",
             "    // BUG: Diagnostic matches: StringOfSizeZeroRule",
             "    boolean b1 = \"foo\".toCharArray().length == 0;",
             "    // BUG: Diagnostic matches: StringOfSizeOneRule",
@@ -75,6 +77,8 @@ final class RefasterTest {
             "    // BUG: Diagnostic matches: StringInternRule",
             "    // StringInternRuleWithoutFix",
             "    (\"quux\" + \"corge\".intern()).intern();",
+            "    // BUG: Diagnostic contains: ListCopyOfRule",
+            "    List.copyOf(list);",
             "  }",
             "}")
         .doTest();

@@ -185,6 +185,7 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
       List<Description> matches, ErrorProneEndPosTable endPositions) {
     ImmutableRangeMap.Builder<Integer, String> ruleMatches = ImmutableRangeMap.builder();
 
+    // XXX: Matches without a fix are ignored. As such, unexpected ones are not reported.
     for (Description description : matches) {
       String ruleName = extractRefasterRuleName(description);
       for (Fix fix : description.fixes) {

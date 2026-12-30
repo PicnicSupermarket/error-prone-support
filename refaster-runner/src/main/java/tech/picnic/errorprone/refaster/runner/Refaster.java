@@ -34,6 +34,7 @@ import com.google.errorprone.bugpatterns.BugChecker.CompilationUnitTreeMatcher;
 import com.google.errorprone.fixes.ErrorProneEndPosTable;
 import com.google.errorprone.fixes.Replacement;
 import com.google.errorprone.matchers.Description;
+import com.google.errorprone.util.ErrorProneLog;
 import com.google.errorprone.util.ErrorProneParser;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionStatementTree;
@@ -42,6 +43,7 @@ import com.sun.source.util.TreePath;
 import com.sun.tools.javac.code.TypeTag;
 import com.sun.tools.javac.tree.JCTree.JCLambda;
 import com.sun.tools.javac.tree.TreeInfo;
+import com.sun.tools.javac.util.Log;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -236,14 +238,21 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
   }
 
   private static boolean isStatement(String expression, VisitorState state) {
-    return TreeInfo.isExpressionStatement(
-        ErrorProneParser.newParser(
-                state.context,
-                expression,
-                /* keepDocComments= */ false,
-                /* keepEndPos= */ false,
-                /* keepLineMap= */ false)
-            .parseExpression());
+    /* Refaster may suggest code that cannot be parsed; this should not fail the compilation. */
+    Log log = Log.instance(state.context);
+    Log.DiagnosticHandler diagnosticHandler = ErrorProneLog.discardDiagnosticHandler(log);
+    try {
+      return TreeInfo.isExpressionStatement(
+          ErrorProneParser.newParser(
+                  state.context,
+                  expression,
+                  /* keepDocComments= */ false,
+                  /* keepEndPos= */ false,
+                  /* keepLineMap= */ false)
+              .parseExpression());
+    } finally {
+      log.popDiagnosticHandler(diagnosticHandler);
+    }
   }
 
   private static int getReplacedCodeSize(

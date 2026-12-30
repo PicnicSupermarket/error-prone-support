@@ -19,6 +19,7 @@ final class CodeTransformersTest {
             "FooRules$StringOfSizeOneRule",
             "FooRules$StringInternRule",
             "FooRules$StringHashCodeRule",
+            "FooRules$ListCopyOfRule",
             "FooRules$ExtraGrouping$StringOfSizeTwoRule",
             "FooRules$ExtraGrouping$StringOfSizeThreeRule");
   }
