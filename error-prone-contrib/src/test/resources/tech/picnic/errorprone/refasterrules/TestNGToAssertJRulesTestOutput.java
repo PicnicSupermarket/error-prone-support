@@ -5,40 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.fail;
 import static org.assertj.core.api.Assertions.offset;
-import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertEqualsNoOrder;
-import static org.testng.Assert.assertFalse;
-import static org.testng.Assert.assertNotEquals;
-import static org.testng.Assert.assertNotNull;
-import static org.testng.Assert.assertNotSame;
-import static org.testng.Assert.assertNull;
-import static org.testng.Assert.assertSame;
-import static org.testng.Assert.assertThrows;
-import static org.testng.Assert.assertTrue;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
 import java.util.ArrayList;
-import org.testng.Assert.ThrowingRunnable;
+import org.testng.Assert;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
+@SuppressWarnings("deprecation" /* Rules target deprecated API. */)
 final class TestNGToAssertJRulesTest implements RefasterRuleCollectionTestCase {
-  @Override
-  public ImmutableSet<Object> elidedTypesAndStaticImports() {
-    return ImmutableSet.of(
-        (Runnable) () -> assertEquals(new byte[0], null),
-        (Runnable) () -> assertEqualsNoOrder((Object[]) null, null),
-        (Runnable) () -> assertFalse(true),
-        (Runnable) () -> assertNotEquals(new byte[0], null),
-        (Runnable) () -> assertNotNull(null),
-        (Runnable) () -> assertNotSame(null, null),
-        (Runnable) () -> assertNull(null),
-        (Runnable) () -> assertSame(null, null),
-        (Runnable) () -> assertThrows(null),
-        (Runnable) () -> assertTrue(true));
-  }
-
   void testFail() {
     fail();
   }
@@ -249,7 +225,7 @@ final class TestNGToAssertJRulesTest implements RefasterRuleCollectionTestCase {
     assertThat(new ArrayList<Number>().iterator())
         .toIterable()
         .containsExactlyElementsOf(copyOf(new ArrayList<Integer>().iterator()));
-    assertEquals(new ArrayList<Number>().iterator(), new ArrayList<String>().iterator());
+    Assert.assertEquals(new ArrayList<Number>().iterator(), new ArrayList<String>().iterator());
   }
 
   void testAssertThatToIterableWithFailMessageContainsExactlyElementsOfImmutableListCopyOf() {
@@ -257,43 +233,44 @@ final class TestNGToAssertJRulesTest implements RefasterRuleCollectionTestCase {
         .toIterable()
         .withFailMessage("foo")
         .containsExactlyElementsOf(copyOf(new ArrayList<Integer>().iterator()));
-    assertEquals(new ArrayList<Number>().iterator(), new ArrayList<String>().iterator(), "bar");
+    Assert.assertEquals(
+        new ArrayList<Number>().iterator(), new ArrayList<String>().iterator(), "bar");
   }
 
   void testAssertThatContainsExactlyElementsOf() {
     assertThat(Iterables.unmodifiableIterable(new ArrayList<Number>()))
         .containsExactlyElementsOf(Iterables.unmodifiableIterable(new ArrayList<Integer>()));
-    assertEquals(
+    Assert.assertEquals(
         Iterables.unmodifiableIterable(new ArrayList<Number>()),
         Iterables.unmodifiableIterable(new ArrayList<String>()));
     assertThat(new ArrayList<Number>()).containsExactlyElementsOf(new ArrayList<Integer>());
-    assertEquals(new ArrayList<Number>(), new ArrayList<String>());
+    Assert.assertEquals(new ArrayList<Number>(), new ArrayList<String>());
   }
 
   void testAssertThatWithFailMessageContainsExactlyElementsOf() {
     assertThat(Iterables.unmodifiableIterable(new ArrayList<Number>()))
         .withFailMessage("foo")
         .containsExactlyElementsOf(Iterables.unmodifiableIterable(new ArrayList<Integer>()));
-    assertEquals(
+    Assert.assertEquals(
         Iterables.unmodifiableIterable(new ArrayList<Number>()),
         Iterables.unmodifiableIterable(new ArrayList<String>()),
         "bar");
     assertThat(new ArrayList<Number>())
         .withFailMessage("baz")
         .containsExactlyElementsOf(new ArrayList<Integer>());
-    assertEquals(new ArrayList<Number>(), new ArrayList<String>(), "qux");
+    Assert.assertEquals(new ArrayList<Number>(), new ArrayList<String>(), "qux");
   }
 
   void testAssertThatHasSameElementsAs() {
     assertThat(ImmutableSet.<Number>of()).hasSameElementsAs(ImmutableSet.<Integer>of());
-    assertEquals(ImmutableSet.<Number>of(), ImmutableSet.<String>of());
+    Assert.assertEquals(ImmutableSet.<Number>of(), ImmutableSet.<String>of());
   }
 
   void testAssertThatWithFailMessageHasSameElementsAs() {
     assertThat(ImmutableSet.<Number>of())
         .withFailMessage("foo")
         .hasSameElementsAs(ImmutableSet.<Integer>of());
-    assertEquals(ImmutableSet.<Number>of(), ImmutableSet.<String>of(), "bar");
+    Assert.assertEquals(ImmutableSet.<Number>of(), ImmutableSet.<String>of(), "bar");
   }
 
   void testAssertThatIsNotEqualTo() {
@@ -343,12 +320,12 @@ final class TestNGToAssertJRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testAssertThatThrownBy() {
-    assertThrows((ThrowingRunnable) null);
+    Assert.assertThrows((Assert.ThrowingRunnable) null);
     assertThatThrownBy(() -> {});
   }
 
   void testAssertThatThrownByIsInstanceOf() {
-    assertThrows(IllegalStateException.class, (ThrowingRunnable) null);
+    Assert.assertThrows(IllegalStateException.class, (Assert.ThrowingRunnable) null);
     assertThatThrownBy(() -> {}).isInstanceOf(IllegalStateException.class);
   }
 }

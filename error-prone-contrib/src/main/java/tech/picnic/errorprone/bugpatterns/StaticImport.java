@@ -136,7 +136,6 @@ public final class StaticImport extends BugChecker implements MemberSelectTreeMa
           "org.springframework.http.HttpHeaders",
           "org.springframework.http.HttpMethod",
           "org.springframework.http.MediaType",
-          "org.testng.Assert",
           "reactor.function.TupleUtils",
           "tech.picnic.errorprone.utils.MoreTypes");
 
