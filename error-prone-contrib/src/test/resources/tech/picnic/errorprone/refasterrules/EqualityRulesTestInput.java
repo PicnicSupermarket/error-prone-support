@@ -45,8 +45,8 @@ final class EqualityRulesTest implements RefasterRuleCollectionTestCase {
   @SuppressWarnings("SimplifyBooleanExpression" /* Tests use dummy expressions. */)
   ImmutableSet<Boolean> testNotEqualTo() {
     return ImmutableSet.of(
-        !(true == false),
         true ? !false : false,
+        !(true == false),
         !((byte) 3 == (byte) 4),
         !((char) 3 == (char) 4),
         !((short) 3 == (short) 4),
@@ -60,8 +60,8 @@ final class EqualityRulesTest implements RefasterRuleCollectionTestCase {
   @SuppressWarnings("SimplifyBooleanExpression" /* Tests use dummy expressions. */)
   ImmutableSet<Boolean> testEqualToWithBoolean() {
     return ImmutableSet.of(
-        !(true != false),
         true ? false : !false,
+        !(true != false),
         !((byte) 3 != (byte) 4),
         !((char) 3 != (char) 4),
         !((short) 3 != (short) 4),

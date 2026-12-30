@@ -99,14 +99,7 @@ final class EqualityRules {
   static final class NotEqualTo {
     @BeforeTemplate
     boolean before(boolean b1, boolean b2) {
-      return Refaster.anyOf(!(b1 == b2), b1 ? !b2 : b2);
-    }
-
-    @BeforeTemplate
-    @SuppressWarnings(
-        "java:S1244" /* The equality check is fragile, but may be seen in the wild. */)
-    boolean before(double b1, double b2) {
-      return !(b1 == b2);
+      return b1 ? !b2 : b2;
     }
 
     @BeforeTemplate
@@ -128,14 +121,7 @@ final class EqualityRules {
   static final class EqualToWithBoolean {
     @BeforeTemplate
     boolean before(boolean b1, boolean b2) {
-      return Refaster.anyOf(!(b1 != b2), b1 ? b2 : !b2);
-    }
-
-    @BeforeTemplate
-    @SuppressWarnings(
-        "java:S1244" /* The inequality check is fragile, but may be seen in the wild. */)
-    boolean before(double b1, double b2) {
-      return !(b1 != b2);
+      return b1 ? b2 : !b2;
     }
 
     @BeforeTemplate

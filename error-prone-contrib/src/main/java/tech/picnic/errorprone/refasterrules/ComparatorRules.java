@@ -269,13 +269,10 @@ final class ComparatorRules {
    */
   static final class ComparatorsMin2<T extends Comparable<? super T>> {
     @BeforeTemplate
-    @SuppressWarnings("java:S1067" /* The conditional operators are independent. */)
     T before(T a, T b) {
       return Refaster.anyOf(
           a.compareTo(b) <= 0 ? a : b,
-          a.compareTo(b) > 0 ? b : a,
           b.compareTo(a) < 0 ? b : a,
-          b.compareTo(a) >= 0 ? a : b,
           Comparators.min(a, b, naturalOrder()),
           Comparators.max(a, b, reverseOrder()),
           Collections.min(
@@ -294,13 +291,10 @@ final class ComparatorRules {
    */
   static final class ComparatorsMin3<S, T extends S> {
     @BeforeTemplate
-    @SuppressWarnings("java:S1067" /* The conditional operators are independent. */)
     T before(T a, T b, Comparator<S> comparator) {
       return Refaster.anyOf(
           comparator.compare(a, b) <= 0 ? a : b,
-          comparator.compare(a, b) > 0 ? b : a,
           comparator.compare(b, a) < 0 ? b : a,
-          comparator.compare(b, a) >= 0 ? a : b,
           Collections.min(
               Refaster.anyOf(Arrays.asList(a, b), ImmutableList.of(a, b), ImmutableSet.of(a, b)),
               comparator));
@@ -318,13 +312,10 @@ final class ComparatorRules {
    */
   static final class ComparatorsMax2<T extends Comparable<? super T>> {
     @BeforeTemplate
-    @SuppressWarnings("java:S1067" /* The conditional operators are independent. */)
     T before(T a, T b) {
       return Refaster.anyOf(
           a.compareTo(b) >= 0 ? a : b,
-          a.compareTo(b) < 0 ? b : a,
           b.compareTo(a) > 0 ? b : a,
-          b.compareTo(a) <= 0 ? a : b,
           Comparators.max(a, b, naturalOrder()),
           Comparators.min(a, b, reverseOrder()),
           Collections.max(
@@ -343,13 +334,10 @@ final class ComparatorRules {
    */
   static final class ComparatorsMax3<S, T extends S> {
     @BeforeTemplate
-    @SuppressWarnings("java:S1067" /* The conditional operators are independent. */)
     T before(T a, T b, Comparator<S> comparator) {
       return Refaster.anyOf(
           comparator.compare(a, b) >= 0 ? a : b,
-          comparator.compare(a, b) < 0 ? b : a,
           comparator.compare(b, a) > 0 ? b : a,
-          comparator.compare(b, a) <= 0 ? a : b,
           Collections.max(
               Refaster.anyOf(Arrays.asList(a, b), ImmutableList.of(a, b), ImmutableSet.of(a, b)),
               comparator));

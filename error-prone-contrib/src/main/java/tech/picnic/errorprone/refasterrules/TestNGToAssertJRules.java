@@ -1100,52 +1100,7 @@ final class TestNGToAssertJRules {
   /** Prefer {@link AbstractAssert#isNotEqualTo(Object)} over non-AssertJ alternatives. */
   static final class AssertThatIsNotEqualTo {
     @BeforeTemplate
-    void before(boolean actual, boolean other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
-    void before(byte actual, byte other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
-    void before(char actual, char other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
-    void before(short actual, short other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
-    void before(int actual, int other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
-    void before(long actual, long other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
-    void before(float actual, float other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
-    void before(double actual, double other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
     void before(Object actual, Object other) {
-      assertNotEquals(actual, other);
-    }
-
-    @BeforeTemplate
-    void before(String actual, String other) {
       assertNotEquals(actual, other);
     }
 
@@ -1169,52 +1124,7 @@ final class TestNGToAssertJRules {
   /** Prefer {@link AbstractAssert#isNotEqualTo(Object)} over non-AssertJ alternatives. */
   static final class AssertThatWithFailMessageIsNotEqualTo {
     @BeforeTemplate
-    void before(boolean actual, String newErrorMessage, boolean other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
-    void before(byte actual, String newErrorMessage, byte other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
-    void before(char actual, String newErrorMessage, char other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
-    void before(short actual, String newErrorMessage, short other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
-    void before(int actual, String newErrorMessage, int other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
-    void before(long actual, String newErrorMessage, long other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
-    void before(float actual, String newErrorMessage, float other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
-    void before(double actual, String newErrorMessage, double other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
     void before(Object actual, String newErrorMessage, Object other) {
-      assertNotEquals(actual, other, newErrorMessage);
-    }
-
-    @BeforeTemplate
-    void before(String actual, String newErrorMessage, String other) {
       assertNotEquals(actual, other, newErrorMessage);
     }
 
