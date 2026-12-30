@@ -34,6 +34,7 @@ import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
 // XXX: For any overlapping matches of equal size, `Refaster` selects the first. In practice such
 // matches concern the same AST node, such that rule order is decisive. There are two known
 // exceptions:
+//
 // 1. A multi-dimensional array type and its element type have the same source range. If distinct
 //    rules match these types, then the former is selected.
 // 2. A match of an unindexed `CodeTransformer` is never selected over that of an indexed rule. For
