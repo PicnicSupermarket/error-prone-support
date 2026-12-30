@@ -125,8 +125,6 @@ Implementation tasks must adhere to the following procedure:
     applicable sections of
     [`.github/instructions/review.instructions.md`][review] and verify each
     item.
-    - Use all code review skills available to you. Execute as adversarial
-      subagents.
 6.  Review your changes again, using a separate subagent for each of these
     lenses:
     - **Behaviour.** Run the code on unusual and extreme input; reading it is
