@@ -35,18 +35,18 @@ final class ImmutableSortedSetRulesTest implements RefasterRuleCollectionTestCas
   }
 
   ImmutableSet<ImmutableSortedSet<Integer>> testImmutableSortedSetCopyOf() {
-    // XXX: The first subexpression is not rewritten (`naturalOrder()` isn't dropped). WHY!?
     return ImmutableSet.of(
         ImmutableSortedSet.copyOf(new Integer[] {1}),
         ImmutableSortedSet.copyOf(new Integer[] {2}),
         ImmutableSortedSet.copyOf(ImmutableList.of(3).iterator()),
         ImmutableSortedSet.copyOf(ImmutableSet.of(4).iterator()),
         ImmutableSortedSet.copyOf(ImmutableList.of(5).iterator()),
-        ImmutableSortedSet.copyOf(naturalOrder(), ImmutableList.of(6)),
+        ImmutableSortedSet.copyOf(ImmutableList.of(6)::iterator),
         ImmutableSortedSet.copyOf(ImmutableSet.of(7)),
         ImmutableSortedSet.copyOf(ImmutableSet.of(8)::iterator),
         ImmutableSortedSet.copyOf(ImmutableList.of(9)::iterator),
-        ImmutableSortedSet.copyOf(ImmutableList.of(10)));
+        ImmutableSortedSet.copyOf(ImmutableList.of(10)),
+        ImmutableSortedSet.copyOf(ImmutableList.of(11)));
   }
 
   ImmutableSortedSet<Integer> testStreamCollectToImmutableSortedSetNaturalOrder() {

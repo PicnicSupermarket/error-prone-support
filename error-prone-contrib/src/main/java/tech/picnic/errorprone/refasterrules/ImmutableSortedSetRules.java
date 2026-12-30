@@ -108,7 +108,9 @@ final class ImmutableSortedSetRules {
 
     @BeforeTemplate
     ImmutableSortedSet<T> before(Collection<T> elements) {
-      return elements.stream().collect(toImmutableSortedSet(naturalOrder()));
+      return Refaster.anyOf(
+          ImmutableSortedSet.copyOf(naturalOrder(), elements),
+          elements.stream().collect(toImmutableSortedSet(naturalOrder())));
     }
 
     @AfterTemplate
