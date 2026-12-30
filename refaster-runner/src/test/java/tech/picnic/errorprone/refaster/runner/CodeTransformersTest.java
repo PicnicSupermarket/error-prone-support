@@ -17,6 +17,8 @@ final class CodeTransformersTest {
             "FooRules$StringOfSizeZeroVerboseRule",
             "FooRules$StringOfSizeNonZeroRule",
             "FooRules$StringOfSizeOneRule",
+            "FooRules$StringInternRule",
+            "FooRules$StringHashCodeRule",
             "FooRules$ExtraGrouping$StringOfSizeTwoRule",
             "FooRules$ExtraGrouping$StringOfSizeThreeRule");
   }

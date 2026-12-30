@@ -81,6 +81,27 @@ final class FooRules {
     }
   }
 
+  /** A simple rule for testing purposes, replacing a method invocation with its receiver. */
+  static final class StringInternRule {
+    @BeforeTemplate
+    String before(String str) {
+      return str.intern();
+    }
+
+    @AfterTemplate
+    String after(String str) {
+      return str;
+    }
+  }
+
+  /** A simple rule for testing purposes, lacking an {@link AfterTemplate}. */
+  static final class StringHashCodeRule {
+    @BeforeTemplate
+    int before(String str) {
+      return str.hashCode();
+    }
+  }
+
   /** A nested class with annotations that are inherited by the Refaster rules contained in it. */
   @Description("A custom subgroup description")
   @OnlineDocumentation("https://example.com/rule/${topLevelClassName}#${nestedClassName}")

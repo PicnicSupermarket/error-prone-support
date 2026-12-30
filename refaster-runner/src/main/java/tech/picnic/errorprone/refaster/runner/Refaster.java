@@ -34,7 +34,14 @@ import com.google.errorprone.bugpatterns.BugChecker.CompilationUnitTreeMatcher;
 import com.google.errorprone.fixes.ErrorProneEndPosTable;
 import com.google.errorprone.fixes.Replacement;
 import com.google.errorprone.matchers.Description;
+import com.google.errorprone.util.ErrorProneParser;
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.ExpressionStatementTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.util.TreePath;
+import com.sun.tools.javac.code.TypeTag;
+import com.sun.tools.javac.tree.JCTree.JCLambda;
+import com.sun.tools.javac.tree.TreeInfo;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -156,7 +163,7 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
 
   /**
    * Reports a subset of the given matches, such that no two reported matches suggest a replacement
-   * of the same part of the source code.
+   * of the same part of the source code, and none introduces an invalid statement.
    *
    * <p>In the common case all matches will be reported. In case of overlap the match that replaces
    * the largest piece of source code is preferred. In case two matches wish to replace exactly the
@@ -176,7 +183,8 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
     RangeSet<Integer> replacedSections = TreeRangeSet.create();
     for (Description description : byReplacementSize) {
       ImmutableRangeSet<Integer> ranges = getReplacementRanges(description, endPositions);
-      if (ranges.asRanges().stream().noneMatch(replacedSections::intersects)) {
+      if (ranges.asRanges().stream().noneMatch(replacedSections::intersects)
+          && !yieldsInvalidStatement(description, endPositions, state)) {
         /*
          * This suggested fix does not overlap with any ("larger") replacement seen until now, so
          * apply it.
@@ -185,6 +193,31 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
         replacedSections.addAll(ranges);
       }
     }
+  }
+
+  /**
+   * Tells whether the given match suggests replacing an expression of which the value is unused
+   * with an expression that is not a valid statement, such as {@code Duration.ZERO}.
+   */
+  private static boolean yieldsInvalidStatement(
+      Description description, ErrorProneEndPosTable endPositions, VisitorState state) {
+    Tree parent =
+        TreePath.getPath(state.getPath(), description.position.getTree()).getParentPath().getLeaf();
+    boolean isValueUnused =
+        parent instanceof ExpressionStatementTree
+            || (parent instanceof JCLambda lambda
+                && lambda.getDescriptorType(state.getTypes()).getReturnType().hasTag(TypeTag.VOID));
+
+    /* Rules without an `@AfterTemplate` replace nothing: they merely insert a comment. */
+    return isValueUnused
+        && getReplacements(description, endPositions)
+            .anyMatch(r -> r.length() > 0 && !isStatement(r.replaceWith(), state));
+  }
+
+  private static boolean isStatement(String expression, VisitorState state) {
+    return TreeInfo.isExpressionStatement(
+        ErrorProneParser.newParser(state.context, expression, false, false, false)
+            .parseExpression());
   }
 
   private static int getReplacedCodeSize(

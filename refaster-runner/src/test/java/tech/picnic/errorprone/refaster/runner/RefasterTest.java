@@ -327,6 +327,8 @@ final class RefasterTest {
     BugCheckerRefactoringTestHelper.newInstance(Refaster.class, getClass())
         .addInputLines(
             "A.java",
+            "import java.util.function.Supplier;",
+            "",
             "class A {",
             "  void m() {",
             "    boolean b1 = \"foo\".toCharArray().length == 0;",
@@ -334,10 +336,17 @@ final class RefasterTest {
             "    boolean b3 = \"baz\".toCharArray().length == 2;",
             "    boolean b4 = \"qux\".toCharArray().length == 3;",
             "    boolean b5 = !(\"quux\".toCharArray().length == 0);",
+            "    (\"corge\" + \"grault\".intern()).intern();",
+            "    String.valueOf(1).intern();",
+            "    \"garply\".hashCode();",
+            "    Runnable r = () -> \"waldo\".intern();",
+            "    Supplier<String> s = () -> \"fred\".intern();",
             "  }",
             "}")
         .addOutputLines(
             "A.java",
+            "import java.util.function.Supplier;",
+            "",
             "class A {",
             "  void m() {",
             "    boolean b1 = \"foo\".isEmpty();",
@@ -345,6 +354,11 @@ final class RefasterTest {
             "    boolean b3 = \"baz\".length() == 2;",
             "    boolean b4 = \"qux\".length() == 3;",
             "    boolean b5 = !\"quux\".isEmpty();",
+            "    (\"corge\" + \"grault\").intern();",
+            "    String.valueOf(1);",
+            "    /* match found */ \"garply\".hashCode();",
+            "    Runnable r = () -> \"waldo\".intern();",
+            "    Supplier<String> s = () -> \"fred\";",
             "  }",
             "}")
         .doTest();
