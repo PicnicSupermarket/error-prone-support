@@ -35,11 +35,11 @@ final class IndexedCodeTransformerTest {
             "  // BUG: Diagnostic contains: [4, SUGGESTION, StringOfSizeOneRule, 103, 134]",
             "  boolean b1 = \"foo\".toCharArray().length == 1;",
             "",
-            "  // BUG: Diagnostic contains: [0, WARNING, FooRules.StringOfSizeNonZeroRule, 610, 644]",
-            "  // [1, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroRule, 612, 643]",
-            "  // [2, SUGGESTION, FooRules.StringOfSizeZeroVerboseRule, 612, 643]",
-            "  // [3, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroRule, 612, 643]",
-            "  // [5, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroVerboseRule, 612, 643]",
+            "  // BUG: Diagnostic contains: [0, WARNING, FooRules.StringOfSizeNonZeroRule, 606, 640]",
+            "  // [1, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroRule, 608, 639]",
+            "  // [2, SUGGESTION, FooRules.StringOfSizeZeroVerboseRule, 608, 639]",
+            "  // [3, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeZeroRule, 608, 639]",
+            "  // [5, WARNING, tech.picnic.errorprone.refaster.runner.FooRules.StringOfSizeNonZeroRule, 606, 640]",
             "  boolean b2 = !(\"bar\".toCharArray().length == 0);",
             "}")
         .doTest();
@@ -72,7 +72,7 @@ final class IndexedCodeTransformerTest {
                           annotatedComposite(
                               FooRules.class.getPackageName(),
                               new OpaqueCodeTransformer(rule("StringOfSizeOneRule"))))),
-                  new OpaqueCodeTransformer(rule("StringOfSizeZeroVerboseRule")),
+                  new OpaqueCodeTransformer(rule("StringOfSizeNonZeroRule")),
                   CompositeCodeTransformer.compose(rule("StringOfSizeZeroRule")),
                   annotatedComposite(
                       FooRules.class.getPackageName(),
