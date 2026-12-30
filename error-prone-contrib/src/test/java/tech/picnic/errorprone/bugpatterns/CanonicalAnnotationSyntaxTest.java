@@ -135,6 +135,47 @@ final class CanonicalAnnotationSyntaxTest {
         .doTest();
   }
 
+  /**
+   * Verifies that annotations copied by Lombok onto generated code don't affect the analysis of the
+   * original annotations.
+   *
+   * @see <a href="https://github.com/PicnicSupermarket/error-prone-support/issues/557">#557</a>
+   */
+  @Test
+  void identificationWithLombok() {
+    CompilationTestHelper.newInstance(CanonicalAnnotationSyntax.class, getClass())
+        .setArgs("-processor", "lombok.launch.AnnotationProcessorHider$AnnotationProcessor")
+        .addSourceLines(
+            "A.java",
+            "import com.fasterxml.jackson.annotation.JsonProperty;",
+            "import lombok.Data;",
+            "",
+            "@Data",
+            "class A {",
+            "  @JsonProperty(\"minimal\")",
+            "  private String minimal;",
+            "",
+            "  // BUG: Diagnostic contains:",
+            "  @JsonProperty()",
+            "  private String functional;",
+            "",
+            "  // BUG: Diagnostic contains:",
+            "  @JsonProperty(value = \"verbose\")",
+            "  private String verbose;",
+            "}")
+        .addSourceLines(
+            "B.java",
+            "import com.fasterxml.jackson.annotation.JsonProperty;",
+            "import lombok.Setter;",
+            "",
+            "@Setter",
+            "class B {",
+            "  @JsonProperty(\"minimal\")",
+            "  private String minimal;",
+            "}")
+        .doTest();
+  }
+
   @Test
   void replacement() {
     BugCheckerRefactoringTestHelper.newInstance(CanonicalAnnotationSyntax.class, getClass())
