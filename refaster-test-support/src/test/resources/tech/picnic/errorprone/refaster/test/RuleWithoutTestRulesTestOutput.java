@@ -5,9 +5,14 @@ final class RuleWithoutTestRulesTest implements RefasterRuleCollectionTestCase {
   boolean testStringIsEmpty() {
     return "foo".isEmpty();
   }
+
+  void testRuleWithFixlessTest() {
+    "foo".intern();
+  }
 }
 /*
  *  ERROR: Did not encounter a test in `RuleWithoutTestRulesTestInput.java` for the following rule(s):
  *  - AnotherRuleWithoutTest
+ *  - RuleWithFixlessTest
  *  - RuleWithoutTest
  */

@@ -26,6 +26,18 @@ final class RuleWithoutTestRules {
     }
   }
 
+  static final class RuleWithFixlessTest {
+    @BeforeTemplate
+    String before(String str) {
+      return str.intern();
+    }
+
+    @AfterTemplate
+    String after(String str) {
+      return str;
+    }
+  }
+
   static final class AnotherRuleWithoutTest {
     @BeforeTemplate
     boolean before(String str) {

@@ -40,6 +40,14 @@ final class RefasterTest {
           "\\[Refaster Rule\\] FooRules\\.ExtraGrouping\\.StringOfSizeThreeRule: "
               + "A custom description about matching three-char strings\\s+.+\\s+"
               + "\\(see https://example.com/custom\\)");
+  private static final Pattern DIAGNOSTIC_STRING_INTERN =
+      Pattern.compile(
+          "\\[Refaster Rule\\] FooRules\\.StringInternRule: Refactoring opportunity\\s+.+\\s+");
+  private static final Pattern DIAGNOSTIC_STRING_INTERN_WITHOUT_FIX =
+      Pattern.compile(
+          "\\[Refaster Rule\\] FooRules\\.StringInternRule: Refactoring opportunity "
+              + "\\(but note that `\\(\"quux\" \\+ \"corge\"\\.intern\\(\\)\\)` is not a valid "
+              + "statement\\)\\s*$");
 
   @Test
   void identification() {
@@ -49,6 +57,9 @@ final class RefasterTest {
         .expectErrorMessage("StringOfSizeOneRule", DIAGNOSTIC_STRING_OF_SIZE_ONE.asPredicate())
         .expectErrorMessage("StringOfSizeTwoRule", DIAGNOSTIC_STRING_OF_SIZE_TWO.asPredicate())
         .expectErrorMessage("StringOfSizeThreeRule", DIAGNOSTIC_STRING_OF_SIZE_THREE.asPredicate())
+        .expectErrorMessage("StringInternRule", DIAGNOSTIC_STRING_INTERN.asPredicate())
+        .expectErrorMessage(
+            "StringInternRuleWithoutFix", DIAGNOSTIC_STRING_INTERN_WITHOUT_FIX.asPredicate())
         .addSourceLines(
             "A.java",
             "class A {",
@@ -61,6 +72,9 @@ final class RefasterTest {
             "    boolean b3 = \"baz\".toCharArray().length == 2;",
             "    // BUG: Diagnostic matches: StringOfSizeThreeRule",
             "    boolean b4 = \"qux\".toCharArray().length == 3;",
+            "    // BUG: Diagnostic matches: StringInternRule",
+            "    // StringInternRuleWithoutFix",
+            "    (\"quux\" + \"corge\".intern()).intern();",
             "  }",
             "}")
         .doTest();

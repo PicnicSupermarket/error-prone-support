@@ -94,6 +94,8 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
   @CanIgnoreReturnValue
   @Override
   public Description matchCompilationUnit(CompilationUnitTree tree, VisitorState state) {
+    ErrorProneEndPosTable endPositions = ErrorProneEndPosTable.create(tree);
+
     /* First, collect all matches of enabled Refaster rules. */
     List<Description> matches = new ArrayList<>();
     codeTransformer.apply(
@@ -101,10 +103,11 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
         state.context,
         match ->
             getSeverity(match.severity(), state)
-                .ifPresent(severity -> matches.add(augmentDescription(match, severity))));
+                .ifPresent(severity ->
+                    matches.add(augmentDescription(match, severity, endPositions, state))));
 
     /* Then apply them. */
-    applyMatches(matches, ErrorProneEndPosTable.create(tree), state);
+    applyMatches(matches, endPositions, state);
 
     /* Any matches were already reported by the code above, directly to the `VisitorState`. */
     return Description.NO_MATCH;
@@ -148,22 +151,35 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
   /**
    * Returns a copy of the given {@link Description} with the given severity, reported under the
    * check name "Refaster Rule" and with the Refaster rule name prepended to its message.
+   *
+   * <p>If the suggested replacement is not a valid statement, while the matched code is used as
+   * such, then the copy does not suggest a fix, and its message explains why.
    */
+  // XXX: Matches without a fix are always reported, even if the same code is also matched by
+  // another rule. Consider dropping these if that other match does suggest a fix.
   @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
-  private static Description augmentDescription(Description description, SeverityLevel severity) {
+  private static Description augmentDescription(
+      Description description,
+      SeverityLevel severity,
+      ErrorProneEndPosTable endPositions,
+      VisitorState state) {
+    Optional<String> invalidStatement = findInvalidStatement(description, endPositions, state);
     return Description.builder(
             description.position,
             "Refaster Rule",
             description.getLink(),
-            String.join(": ", description.checkName, description.getRawMessage()))
+            String.join(": ", description.checkName, description.getRawMessage())
+                + invalidStatement
+                    .map(" (but note that `%s` is not a valid statement)"::formatted)
+                    .orElse(""))
         .overrideSeverity(severity)
-        .addAllFixes(description.fixes)
+        .addAllFixes(invalidStatement.isPresent() ? ImmutableList.of() : description.fixes)
         .build();
   }
 
   /**
    * Reports a subset of the given matches, such that no two reported matches suggest a replacement
-   * of the same part of the source code, and none introduces an invalid statement.
+   * of the same part of the source code.
    *
    * <p>In the common case all matches will be reported. In case of overlap the match that replaces
    * the largest piece of source code is preferred. In case two matches wish to replace exactly the
@@ -183,11 +199,10 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
     RangeSet<Integer> replacedSections = TreeRangeSet.create();
     for (Description description : byReplacementSize) {
       ImmutableRangeSet<Integer> ranges = getReplacementRanges(description, endPositions);
-      if (ranges.asRanges().stream().noneMatch(replacedSections::intersects)
-          && !yieldsInvalidStatement(description, endPositions, state)) {
+      if (ranges.asRanges().stream().noneMatch(replacedSections::intersects)) {
         /*
-         * This suggested fix is valid and does not overlap with any ("larger") replacement seen
-         * until now, so apply it.
+         * This suggested fix does not overlap with any ("larger") replacement seen until now, so
+         * apply it.
          */
         state.reportMatch(description);
         replacedSections.addAll(ranges);
@@ -196,10 +211,10 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
   }
 
   /**
-   * Tells whether the given match suggests replacing an expression of which the value is unused
-   * with an expression that is not a valid statement, such as {@code Duration.ZERO}.
+   * Returns the replacement suggested by the given match, if it is not a valid statement (such as
+   * {@code Duration.ZERO}) and replaces an expression of which the value is unused.
    */
-  private static boolean yieldsInvalidStatement(
+  private static Optional<String> findInvalidStatement(
       Description description, ErrorProneEndPosTable endPositions, VisitorState state) {
     Tree parent =
         TreePath.getPath(state.getPath(), description.position.getTree()).getParentPath().getLeaf();
@@ -208,10 +223,16 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
             || (parent instanceof JCLambda lambda
                 && lambda.getDescriptorType(state.getTypes()).getReturnType().hasTag(TypeTag.VOID));
 
+    if (!isValueUnused) {
+      return Optional.empty();
+    }
+
     /* Rules without an `@AfterTemplate` replace nothing: they merely insert a comment. */
-    return isValueUnused
-        && getReplacements(description, endPositions)
-            .anyMatch(r -> r.length() > 0 && !isStatement(r.replaceWith(), state));
+    return getReplacements(description, endPositions)
+        .filter(r -> r.length() > 0)
+        .map(Replacement::replaceWith)
+        .filter(expression -> !isStatement(expression, state))
+        .findFirst();
   }
 
   private static boolean isStatement(String expression, VisitorState state) {

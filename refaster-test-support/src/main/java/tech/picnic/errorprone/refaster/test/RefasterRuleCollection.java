@@ -15,7 +15,6 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableRangeMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.ImmutableSortedSet;
-import com.google.common.collect.Iterables;
 import com.google.common.collect.Range;
 import com.google.common.collect.Sets;
 import com.google.common.io.Resources;
@@ -26,6 +25,7 @@ import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.bugpatterns.BugChecker.CompilationUnitTreeMatcher;
 import com.google.errorprone.fixes.ErrorProneEndPosTable;
+import com.google.errorprone.fixes.Fix;
 import com.google.errorprone.fixes.Replacement;
 import com.google.errorprone.fixes.SuggestedFix;
 import com.google.errorprone.matchers.Description;
@@ -187,10 +187,10 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
 
     for (Description description : matches) {
       String ruleName = extractRefasterRuleName(description);
-      ImmutableSet<Replacement> replacements =
-          Iterables.getOnlyElement(description.fixes).getReplacements(endPositions);
-      for (Replacement replacement : replacements) {
-        ruleMatches.put(replacement.range(), ruleName);
+      for (Fix fix : description.fixes) {
+        for (Replacement replacement : fix.getReplacements(endPositions)) {
+          ruleMatches.put(replacement.range(), ruleName);
+        }
       }
     }
 
