@@ -174,7 +174,7 @@ jobs:
           # contain only dependencies that are currently used.
           restore-keys: ${{ github.event_name != 'push' && format('integration-test-{0}-', matrix.integration-test) || '' }}
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
+        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
           java-version: |
@@ -263,7 +263,7 @@ jobs:
           # See the `patch` job for an explanation of the `restore-keys` used.
           restore-keys: ${{ github.event_name != 'push' && format('integration-test-{0}-', matrix.integration-test) || '' }}
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
+        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
           java-version: |
