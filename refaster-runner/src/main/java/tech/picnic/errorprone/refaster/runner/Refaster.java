@@ -187,8 +187,6 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
    */
   // XXX: This selection logic solves an issue described in
   // https://github.com/google/error-prone/issues/559. Consider contributing it back upstream.
-  // XXX: Matches without a fix are always reported, even if the same code is also matched by
-  // another rule. Consider dropping these if that other match does suggest a fix.
   private static void applyMatches(
       Iterable<Description> allMatches, ErrorProneEndPosTable endPositions, VisitorState state) {
     ImmutableList<Description> byReplacementSize =
@@ -216,6 +214,8 @@ public final class Refaster extends BugChecker implements CompilationUnitTreeMat
    * Returns the replacement suggested by the given match, if it is not a valid statement (such as
    * {@code Duration.ZERO}) and replaces an expression of which the value is unused.
    */
+  // XXX: Consider contributing similar logic to Error Prone's `ExpressionTemplate#replace`, which
+  // already inspects the matched expression's parent.
   private static Optional<String> findInvalidStatement(
       Description description, ErrorProneEndPosTable endPositions, VisitorState state) {
     Tree parent =
