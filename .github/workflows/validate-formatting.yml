@@ -68,7 +68,7 @@ jobs:
         with:
           path: |
             .tools
-            node_modules
+            ~/.npm
           key: ${{ steps.formatter-cache.outputs.prefix }}${{ hashFiles('format.sh', 'package-lock.json') }}
           # In the absence of an exact match, restore the formatters most
           # recently cached this month, such that only those that were since
@@ -83,7 +83,7 @@ jobs:
         with:
           path: |
             .tools
-            node_modules
+            ~/.npm
           key: ${{ steps.restore-formatters.outputs.cache-primary-key }}
       - name: Check for drift
         # XXX: Consider also posting a PR comment, to be updated by subsequent

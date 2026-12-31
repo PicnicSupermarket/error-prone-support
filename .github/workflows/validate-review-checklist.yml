@@ -33,7 +33,7 @@ jobs:
         with:
           path: |
             .tools
-            node_modules
+            ~/.npm
           key: formatters-Linux-
       - name: Regenerate review checklist
         run: .github/instructions/generate-review-checklist.sh

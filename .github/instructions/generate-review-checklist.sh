@@ -12,7 +12,7 @@ set -e -u -o pipefail
 pushd "$(dirname "${0}")" > /dev/null
 
 # Install the locked package versions, contacting the registry only if some of
-# these are neither installed nor cached.
-npm install --offline --silent > /dev/null || npm install --loglevel=error > /dev/null
+# these are not cached.
+npm ci --offline --silent || npm ci --loglevel=error
 
 node generate-review-checklist.js

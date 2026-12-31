@@ -116,9 +116,9 @@ if has_files '*.java' '*pom.xml' && is_available 'Java and POM files' mvn --vers
 fi
 
 # Install the locked package versions, contacting the registry only if some of
-# these are neither installed nor cached.
-if npm install --offline --silent \
-  || is_available 'comments and most non-Java files' npm install --loglevel=error; then
+# these are not cached.
+if npm ci --offline --silent \
+  || is_available 'comments and most non-Java files' npm ci --loglevel=error; then
   list_files '*.html' '*.js' '*.json' '*.md' '*.scss' '*.webmanifest' '*.xml' '*.yml' ':!:*pom.xml' \
     | xargs -0 -r node_modules/.bin/prettier --log-level=warn --write
 
