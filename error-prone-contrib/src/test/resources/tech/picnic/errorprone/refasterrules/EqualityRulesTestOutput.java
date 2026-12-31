@@ -15,7 +15,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 final class EqualityRulesTest implements RefasterRuleCollectionTestCase {
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
-    return ImmutableSet.of(Objects.class, Optional.class, isEqual(null), not(null));
+    return ImmutableSet.of(Objects.class, Optional.class, not(null));
   }
 
   ImmutableSet<Boolean> testEqualToWithEnum() {
@@ -29,7 +29,11 @@ final class EqualityRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   ImmutableSet<Predicate<RoundingMode>> testEqualTo() {
-    return ImmutableSet.of(v -> v == RoundingMode.DOWN, v -> v == RoundingMode.UP);
+    return ImmutableSet.of(
+        isEqual(RoundingMode.valueOf("foo")),
+        v -> v == RoundingMode.DOWN,
+        RoundingMode.valueOf("bar")::equals,
+        v -> v == RoundingMode.UP);
   }
 
   boolean testObjectEquals() {

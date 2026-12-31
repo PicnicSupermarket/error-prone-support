@@ -9,11 +9,13 @@ import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.AlsoNegation;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import com.google.errorprone.refaster.annotation.MayOptionallyUse;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.Placeholder;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.RequiresComputation;
 
 /** Refaster rules related to expressions dealing with (in)equalities. */
 @OnlineDocumentation
@@ -48,7 +50,7 @@ final class EqualityRules {
   /** Prefer enum {@code ==} comparison over less idiomatic alternatives. */
   static final class EqualTo<T extends Enum<T>> {
     @BeforeTemplate
-    Predicate<T> before(T targetRef) {
+    Predicate<T> before(@NotMatches(RequiresComputation.class) T targetRef) {
       return Refaster.anyOf(isEqual(targetRef), targetRef::equals);
     }
 

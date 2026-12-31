@@ -11,12 +11,14 @@ import com.google.common.collect.Streams;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Iterator;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.RequiresComputation;
 
 /**
  * Assorted Refaster rules that do not (yet) belong in one of the other classes with more topical
@@ -64,9 +66,13 @@ final class AssortedRules {
   /** Prefer {@link Iterators#getNext(Iterator, Object)} over more contrived alternatives. */
   static final class IteratorsGetNext<T> {
     @BeforeTemplate
-    T before(Iterator<T> iterator, T defaultValue) {
+    T before(Iterator<T> iterator, @NotMatches(RequiresComputation.class) T defaultValue) {
+      return iterator.hasNext() ? iterator.next() : defaultValue;
+    }
+
+    @BeforeTemplate
+    T before2(Iterator<T> iterator, T defaultValue) {
       return Refaster.anyOf(
-          iterator.hasNext() ? iterator.next() : defaultValue,
           Streams.stream(iterator).findFirst().orElse(defaultValue),
           Streams.stream(iterator).findAny().orElse(defaultValue));
     }
@@ -99,7 +105,7 @@ final class AssortedRules {
    */
   static final class StreamGenerate<T> {
     @BeforeTemplate
-    Stream<T> before(T object) {
+    Stream<T> before(@NotMatches(RequiresComputation.class) T object) {
       return Streams.stream(Iterables.cycle(object));
     }
 

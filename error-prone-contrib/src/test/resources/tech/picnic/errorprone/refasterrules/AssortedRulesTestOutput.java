@@ -15,7 +15,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 final class AssortedRulesTest implements RefasterRuleCollectionTestCase {
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
-    return ImmutableSet.of(Iterables.class, Preconditions.class, Splitter.class, Streams.class);
+    return ImmutableSet.of(Preconditions.class, Splitter.class);
   }
 
   int testCheckIndexExpression() {
@@ -28,6 +28,9 @@ final class AssortedRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<String> testIteratorsGetNext() {
     return ImmutableSet.of(
+        ImmutableList.of("a").iterator().hasNext()
+            ? ImmutableList.of("a").iterator().next()
+            : toString(),
         Iterators.getNext(ImmutableList.of("a").iterator(), "foo"),
         Iterators.getNext(ImmutableList.of("b").iterator(), "bar"),
         Iterators.getNext(ImmutableList.of("c").iterator(), "baz"));
@@ -42,8 +45,9 @@ final class AssortedRulesTest implements RefasterRuleCollectionTestCase {
         3 >= 4 || (3 < 4 && Boolean.TRUE));
   }
 
-  Stream<String> testStreamGenerate() {
-    return Stream.generate(() -> "foo");
+  ImmutableSet<Stream<String>> testStreamGenerate() {
+    return ImmutableSet.of(
+        Streams.stream(Iterables.cycle(toString())), Stream.generate(() -> "foo"));
   }
 
   boolean testIterablesIsEmpty() {
