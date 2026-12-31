@@ -6,11 +6,13 @@ import static java.util.function.Function.identity;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.ImmutableSortedSet;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Streams;
 import java.util.Collections;
 import java.util.Map;
+import java.util.SortedSet;
 import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
@@ -44,7 +46,9 @@ final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
         Maps.toMap(ImmutableList.of(4)::iterator, Integer::valueOf),
         ImmutableList.of(5).stream().collect(toImmutableMap(k -> 0, n -> n * 2)),
         Maps.toMap(ImmutableList.of(6), n -> n * 2),
-        Maps.toMap(ImmutableSet.of(7), Integer::valueOf));
+        Maps.toMap(ImmutableSet.of(7), Integer::valueOf),
+        Maps.toMap((SortedSet<Integer>) ImmutableSortedSet.of(8), Integer::valueOf),
+        Maps.toMap(ImmutableSortedSet.of(9), Integer::valueOf));
   }
 
   ImmutableSet<Map<String, Integer>> testImmutableMapCopyOf() {

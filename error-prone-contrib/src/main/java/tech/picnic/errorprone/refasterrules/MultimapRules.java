@@ -1,13 +1,18 @@
 package tech.picnic.errorprone.refasterrules;
 
+import com.google.common.collect.ListMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Multimaps;
+import com.google.common.collect.SetMultimap;
+import com.google.common.collect.SortedSetMultimap;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
@@ -95,6 +100,21 @@ final class MultimapRules {
     @BeforeTemplate
     @Nullable Collection<V> before(Multimap<K, V> multimap, K key) {
       return Refaster.anyOf(multimap.asMap(), Multimaps.asMap(multimap)).get(key);
+    }
+
+    @BeforeTemplate
+    @Nullable List<V> before(ListMultimap<K, V> multimap, K key) {
+      return Multimaps.asMap(multimap).get(key);
+    }
+
+    @BeforeTemplate
+    @Nullable Set<V> before(SetMultimap<K, V> multimap, K key) {
+      return Multimaps.asMap(multimap).get(key);
+    }
+
+    @BeforeTemplate
+    @Nullable SortedSet<V> before(SortedSetMultimap<K, V> multimap, K key) {
+      return Multimaps.asMap(multimap).get(key);
     }
 
     @AfterTemplate

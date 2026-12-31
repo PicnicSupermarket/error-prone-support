@@ -20,7 +20,9 @@ import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.NavigableSet;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -105,6 +107,18 @@ final class ImmutableMapRules {
 
     @BeforeTemplate
     ImmutableMap<K, V> before(Set<K> keys, com.google.common.base.Function<S, V> valueFunction) {
+      return ImmutableMap.copyOf(Maps.asMap(keys, valueFunction));
+    }
+
+    @BeforeTemplate
+    ImmutableMap<K, V> before(
+        SortedSet<K> keys, com.google.common.base.Function<S, V> valueFunction) {
+      return ImmutableMap.copyOf(Maps.asMap(keys, valueFunction));
+    }
+
+    @BeforeTemplate
+    ImmutableMap<K, V> before(
+        NavigableSet<K> keys, com.google.common.base.Function<S, V> valueFunction) {
       return ImmutableMap.copyOf(Maps.asMap(keys, valueFunction));
     }
 

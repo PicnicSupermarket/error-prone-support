@@ -1,9 +1,11 @@
 package tech.picnic.errorprone.refasterrules;
 
+import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.ImmutableSetMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Multimaps;
+import com.google.common.collect.TreeMultimap;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
@@ -45,7 +47,10 @@ final class MultimapRulesTest implements RefasterRuleCollectionTestCase {
   ImmutableSet<Collection<Integer>> testMultimapGet() {
     return ImmutableSet.of(
         ImmutableSetMultimap.of(1, 2).get(1),
-        ((Multimap<Integer, Integer>) ImmutableSetMultimap.of(1, 2)).get(1));
+        ((Multimap<Integer, Integer>) ImmutableSetMultimap.of(3, 4)).get(3),
+        ImmutableListMultimap.of(5, 6).get(5),
+        ImmutableSetMultimap.of(7, 8).get(7),
+        TreeMultimap.<Integer, Integer>create().get(9));
   }
 
   Stream<String> testMultimapKeysStream() {
