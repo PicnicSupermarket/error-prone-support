@@ -14,6 +14,7 @@ import com.sun.tools.javac.api.JavacTrees;
 import com.sun.tools.javac.main.JavaCompiler;
 import com.sun.tools.javac.util.Context;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -78,7 +79,7 @@ final class DocumentationGeneratorTaskListener implements TaskListener {
     try {
       Files.createDirectories(docsPath);
     } catch (IOException e) {
-      throw new IllegalStateException(
+      throw new UncheckedIOException(
           "Error while creating directory with path '%s'".formatted(docsPath), e);
     }
   }

@@ -16,6 +16,7 @@ import com.google.errorprone.annotations.Immutable;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.Tree;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,7 +61,7 @@ final class DocumentationGeneratorTaskListenerTest {
     assertThatThrownBy(() ->
             Compilation.compileWithDocumentationGenerator(outputDirectory, "A.java", "class A {}"))
         .hasRootCauseInstanceOf(FileSystemException.class)
-        .hasCauseInstanceOf(IllegalStateException.class)
+        .hasCauseInstanceOf(UncheckedIOException.class)
         .hasMessageEndingWith("Error while creating directory with path '%s'", outputDirectory);
   }
 
