@@ -27,6 +27,7 @@ import com.google.errorprone.matchers.Description;
 import com.google.errorprone.matchers.Matcher;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.RefasterRuleBuilderScanner;
+import com.google.errorprone.refaster.annotation.AlsoNegation;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import com.google.errorprone.refaster.annotation.Matches;
 import com.google.errorprone.refaster.annotation.NotMatches;
@@ -52,6 +53,7 @@ import com.sun.tools.javac.tree.JCTree.JCExpression;
 import com.sun.tools.javac.tree.JCTree.JCIdent;
 import com.sun.tools.javac.tree.JCTree.JCMethodDecl;
 import com.sun.tools.javac.tree.JCTree.JCMethodInvocation;
+import com.sun.tools.javac.tree.JCTree.JCModifiers;
 import com.sun.tools.javac.tree.JCTree.JCNewClass;
 import com.sun.tools.javac.tree.JCTree.JCVariableDecl;
 import com.sun.tools.javac.tree.TreeScanner;
@@ -76,8 +78,8 @@ import java.util.stream.IntStream;
  * <p>The following changes are considered:
  *
  * <ul>
- *   <li>Dropping a {@link BeforeTemplate} method, a {@link Refaster#anyOf} argument, or a {@link
- *       Matches}, {@link NotMatches} or {@link Repeated} annotation.
+ *   <li>Dropping a {@link BeforeTemplate} method, a {@link Refaster#anyOf} argument, or an {@link
+ *       AlsoNegation}, {@link Matches}, {@link NotMatches} or {@link Repeated} annotation.
  *   <li>Swapping two parameters of the same type, within a {@link BeforeTemplate} method or {@link
  *       Refaster#anyOf} argument.
  * </ul>
@@ -92,6 +94,8 @@ import java.util.stream.IntStream;
  */
 // XXX: Code whose matches are all discarded by the `Refaster` check, due to overlap with other
 // matches, isn't flagged. Consider covering this case.
+// XXX: `@Placeholder#allowsIdentity` and `@MayOptionallyUse` aren't flagged. Dropping these rarely
+// affects a test, while a test for these would mostly cover Refaster itself.
 // XXX: More specific overloads that are declared by a supertype aren't flagged. Consider covering
 // this case.
 @BugPattern(
@@ -102,8 +106,11 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
   private static final long serialVersionUID = 1L;
   private static final Matcher<Tree> IS_BEFORE_TEMPLATE =
       hasAnnotation(BeforeTemplate.class.getCanonicalName());
-  private static final Matcher<AnnotationTree> IS_CONSTRAINT =
-      anyOf(isType(Matches.class.getCanonicalName()), isType(NotMatches.class.getCanonicalName()));
+  private static final Matcher<AnnotationTree> IS_ALSO_NEGATION_OR_CONSTRAINT =
+      anyOf(
+          isType(AlsoNegation.class.getCanonicalName()),
+          isType(Matches.class.getCanonicalName()),
+          isType(NotMatches.class.getCanonicalName()));
   private static final Matcher<AnnotationTree> IS_REPEATED =
       isType(Repeated.class.getCanonicalName());
   private static final Matcher<ExpressionTree> REFASTER_ANY_OF =
@@ -177,11 +184,15 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
 
     void mutate() {
       for (JCTree member : rule.defs.reverse()) {
-        if (IS_BEFORE_TEMPLATE.matches(member, state)
-            && !isSuppressed(member, state)
+        if (!(member instanceof JCMethodDecl method) || isSuppressed(method, state)) {
+          continue;
+        }
+
+        dropAnnotations(method.mods, method.sym);
+        if (IS_BEFORE_TEMPLATE.matches(method, state)
             && (isOnlyBeforeTemplate()
-                || !drop(member, rule.defs, member, defs -> rule.defs = defs))) {
-          template = (JCMethodDecl) member;
+                || !drop(method, rule.defs, method, defs -> rule.defs = defs))) {
+          template = method;
           swapParameters(template);
           scan(template);
         }
@@ -190,14 +201,9 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
 
     @Override
     public void visitVarDef(JCVariableDecl tree) {
+      dropAnnotations(tree.mods, tree.sym);
       for (JCAnnotation annotation : tree.mods.annotations) {
-        if (IS_CONSTRAINT.matches(annotation, state)) {
-          drop(
-              annotation,
-              tree.sym.getRawAttributes(),
-              annotation.attribute,
-              attributes -> setAttributes(tree.sym, attributes));
-        } else if (IS_REPEATED.matches(annotation, state)) {
+        if (IS_REPEATED.matches(annotation, state)) {
           List<JCTree> defs = rule.defs;
           rule.defs = getDefs(def -> def == template || !IS_BEFORE_TEMPLATE.matches(def, state));
           new RuleMutator(rule, testMethod, state).dropRepeated(annotation, tree.name);
@@ -398,7 +404,19 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       }.translate(rule);
     }
 
-    private void setAttributes(VarSymbol symbol, List<Attribute.Compound> attributes) {
+    private void dropAnnotations(JCModifiers modifiers, Symbol symbol) {
+      for (JCAnnotation annotation : modifiers.annotations) {
+        if (IS_ALSO_NEGATION_OR_CONSTRAINT.matches(annotation, state)) {
+          drop(
+              annotation,
+              symbol.getRawAttributes(),
+              annotation.attribute,
+              attributes -> setAttributes(symbol, attributes));
+        }
+      }
+    }
+
+    private void setAttributes(Symbol symbol, List<Attribute.Compound> attributes) {
       symbol.resetAnnotations();
       symbol.setDeclarationAttributes(attributes);
     }
