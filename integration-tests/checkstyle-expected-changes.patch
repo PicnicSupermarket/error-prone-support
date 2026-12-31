@@ -21506,7 +21506,7 @@
      try {
        final Object test = new PackageObjectFactory("test", null);
        assertWithMessage("Exception is expected but got " + test).fail();
-@@ -103,12 +105,12 @@ public class PackageObjectFactoryTest {
+@@ -103,10 +105,10 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21514,14 +21514,12 @@
 +  void ctorNullPackageException1() {
      final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
      try {
-       // XXX: Don't suggest `ImmutableSet.of(elem)` for nullable `elem`.
-       @SuppressWarnings("ImmutableSetOf1")
 -      final Object test = new PackageObjectFactory(Collections.singleton(null), classLoader);
 +      final Object test = new PackageObjectFactory(singleton(null), classLoader);
        assertWithMessage("Exception is expected but got " + test).fail();
      } catch (IllegalArgumentException exc) {
        assertWithMessage("Invalid exception message")
-@@ -118,7 +120,7 @@ public class PackageObjectFactoryTest {
+@@ -116,7 +118,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21530,7 +21528,7 @@
      final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
      try {
        final Object test = new PackageObjectFactory((String) null, classLoader);
-@@ -131,14 +133,13 @@ public class PackageObjectFactoryTest {
+@@ -129,12 +131,11 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21538,8 +21536,6 @@
 +  void ctorNullPackageException3() {
      final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
      try {
-       // XXX: Don't suggest `ImmutableSet.of(elem)` for nullable `elem`.
-       @SuppressWarnings("ImmutableSetOf1")
        final Object test =
 -          new PackageObjectFactory(
 -              Collections.singleton(null), classLoader, TRY_IN_ALL_REGISTERED_PACKAGES);
@@ -21547,7 +21543,7 @@
        assertWithMessage("Exception is expected but got " + test).fail();
      } catch (IllegalArgumentException exc) {
        assertWithMessage("Invalid exception message")
-@@ -148,7 +149,7 @@ public class PackageObjectFactoryTest {
+@@ -144,7 +145,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21556,7 +21552,7 @@
      final Checker checker =
          (Checker) factory.createModule("com.puppycrawl.tools.checkstyle.Checker");
      assertWithMessage("Checker should not be null when creating module from name")
-@@ -157,7 +158,7 @@ public class PackageObjectFactoryTest {
+@@ -153,7 +154,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21565,7 +21561,7 @@
      final String name = "com.puppycrawl.tools.checkstyle.checks.naming.ConstantName";
      try {
        factory.createModule(name);
-@@ -177,7 +178,7 @@ public class PackageObjectFactoryTest {
+@@ -173,7 +174,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21574,7 +21570,7 @@
      final String[] names = {
        "NonExistClassOne", "NonExistClassTwo",
      };
-@@ -213,7 +214,7 @@ public class PackageObjectFactoryTest {
+@@ -209,7 +210,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21583,7 +21579,7 @@
      final String moduleName = "Foo";
      final String name = moduleName + CHECK_SUFFIX;
      final String packageName = BASE_PACKAGE + ".internal.testmodules.packageobjectfactory.bar";
-@@ -231,7 +232,7 @@ public class PackageObjectFactoryTest {
+@@ -227,7 +228,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21592,7 +21588,7 @@
      final String moduleName = "TreeWalker";
      final String packageName = BASE_PACKAGE + ".internal.testmodules.packageobjectfactory.bar";
      final String fullName = BASE_PACKAGE + PACKAGE_SEPARATOR + moduleName;
-@@ -244,7 +245,7 @@ public class PackageObjectFactoryTest {
+@@ -240,7 +241,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21601,7 +21597,7 @@
      final String moduleName = "TypeName";
      final String packageName = BASE_PACKAGE + ".internal.testmodules.packageobjectfactory.bar";
      final String fullName =
-@@ -265,7 +266,7 @@ public class PackageObjectFactoryTest {
+@@ -261,7 +262,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21610,7 +21606,7 @@
      final String barPackage = BASE_PACKAGE + ".internal.testmodules.packageobjectfactory.bar";
      final String fooPackage = BASE_PACKAGE + ".internal.testmodules.packageobjectfactory.foo";
      final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-@@ -299,7 +300,7 @@ public class PackageObjectFactoryTest {
+@@ -295,7 +296,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21619,7 +21615,7 @@
      final String package1 = BASE_PACKAGE + ".wrong1";
      final String package2 = BASE_PACKAGE + ".wrong2";
      final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-@@ -344,7 +345,7 @@ public class PackageObjectFactoryTest {
+@@ -340,7 +341,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21628,7 +21624,7 @@
      final String package1 = BASE_PACKAGE + ".wrong1";
      final String package2 = BASE_PACKAGE + ".wrong2";
      final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-@@ -393,7 +394,7 @@ public class PackageObjectFactoryTest {
+@@ -389,7 +390,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21637,7 +21633,7 @@
      final String className = "Checker";
      final Method createModuleByBruteForce =
          PackageObjectFactory.class.getDeclaredMethod(
-@@ -406,7 +407,7 @@ public class PackageObjectFactoryTest {
+@@ -402,7 +403,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21646,7 +21642,7 @@
      final String checkName = "AnnotationLocation";
      final Method createModuleByBruteForce =
          PackageObjectFactory.class.getDeclaredMethod(
-@@ -425,11 +426,11 @@ public class PackageObjectFactoryTest {
+@@ -421,11 +422,11 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21660,7 +21656,7 @@
              Thread.currentThread().getContextClassLoader(),
              TRY_IN_ALL_REGISTERED_PACKAGES);
      final AnnotationLocationCheck check =
-@@ -440,12 +441,12 @@ public class PackageObjectFactoryTest {
+@@ -436,12 +437,12 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21675,7 +21671,7 @@
      final String className = "SomeClass";
      final String actual =
          String.valueOf(method.invoke(PackageObjectFactory.class, className, packages));
-@@ -454,7 +455,7 @@ public class PackageObjectFactoryTest {
+@@ -450,7 +451,7 @@ public class PackageObjectFactoryTest {
  
    @SuppressWarnings("unchecked")
    @Test
@@ -21684,7 +21680,7 @@
      final Set<Class<?>> classes = CheckUtil.getCheckstyleModules();
      final Class<PackageObjectFactory> packageObjectFactoryClass = PackageObjectFactory.class;
      final Field field = packageObjectFactoryClass.getDeclaredField("NAME_TO_FULL_MODULE_NAME");
-@@ -485,7 +486,7 @@ public class PackageObjectFactoryTest {
+@@ -481,7 +482,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21693,7 +21689,7 @@
      try {
        factory.createModule(FailConstructorFileSet.class.getName());
        assertWithMessage("Exception is expected").fail();
-@@ -502,7 +503,7 @@ public class PackageObjectFactoryTest {
+@@ -498,7 +499,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21702,7 +21698,7 @@
      final String fullName = "com.puppycrawl.tools.checkstyle.checks.coding.DefaultComesLastCheck";
  
      assertWithMessage("Invalid simple check name")
-@@ -511,7 +512,7 @@ public class PackageObjectFactoryTest {
+@@ -507,7 +508,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21711,7 +21707,7 @@
      final String fullName = "java.util.stream.Collectors";
  
      assertWithMessage("Invalid simple check name")
-@@ -531,11 +532,11 @@ public class PackageObjectFactoryTest {
+@@ -527,11 +528,11 @@ public class PackageObjectFactoryTest {
     * @throws Exception when the code tested throws an exception
     */
    @Test
@@ -21725,7 +21721,7 @@
      final PackageObjectFactory objectFactory =
          new PackageObjectFactory(packages, classLoader, TRY_IN_ALL_REGISTERED_PACKAGES);
  
-@@ -559,9 +560,9 @@ public class PackageObjectFactoryTest {
+@@ -555,9 +556,9 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21737,7 +21733,7 @@
      final PackageObjectFactory objectFactory =
          new PackageObjectFactory(packages, classLoader, TRY_IN_ALL_REGISTERED_PACKAGES);
  
-@@ -577,9 +578,9 @@ public class PackageObjectFactoryTest {
+@@ -573,9 +574,9 @@ public class PackageObjectFactoryTest {
     * It ensures that ModuleReflectionUtil.getCheckstyleModules is not executed in this case.
     */
    @Test
@@ -21749,7 +21745,7 @@
      final PackageObjectFactory objectFactory =
          new PackageObjectFactory(packages, classLoader, TRY_IN_ALL_REGISTERED_PACKAGES);
  
-@@ -603,9 +604,9 @@ public class PackageObjectFactoryTest {
+@@ -599,9 +600,9 @@ public class PackageObjectFactoryTest {
    }
  
    @Test
@@ -21761,7 +21757,7 @@
      final PackageObjectFactory objectFactory =
          new PackageObjectFactory(packages, classLoader, SEARCH_REGISTERED_PACKAGES);
      final CheckstyleException ex =
-@@ -626,7 +627,7 @@ public class PackageObjectFactoryTest {
+@@ -622,7 +623,7 @@ public class PackageObjectFactoryTest {
    }
  
    @Test

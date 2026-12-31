@@ -194,26 +194,6 @@
  public class ConfigurationLoaderTest extends AbstractPathTestSupport {
  
      @Override
---- a/src/test/java/com/puppycrawl/tools/checkstyle/PackageObjectFactoryTest.java
-+++ b/src/test/java/com/puppycrawl/tools/checkstyle/PackageObjectFactoryTest.java
-@@ -113,6 +113,8 @@ public class PackageObjectFactoryTest {
-     public void testCtorNullPackageException1() {
-         final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-         try {
-+            // XXX: Don't suggest `ImmutableSet.of(elem)` for nullable `elem`.
-+            @SuppressWarnings("ImmutableSetOf1")
-             final Object test = new PackageObjectFactory(Collections.singleton(null), classLoader);
-             assertWithMessage("Exception is expected but got " + test).fail();
-         }
-@@ -141,6 +143,8 @@ public class PackageObjectFactoryTest {
-     public void testCtorNullPackageException3() {
-         final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-         try {
-+            // XXX: Don't suggest `ImmutableSet.of(elem)` for nullable `elem`.
-+            @SuppressWarnings("ImmutableSetOf1")
-             final Object test = new PackageObjectFactory(Collections.singleton(null), classLoader,
-                     TRY_IN_ALL_REGISTERED_PACKAGES);
-             assertWithMessage("Exception is expected but got " + test).fail();
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/TreeWalkerTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/TreeWalkerTest.java
 @@ -84,6 +84,8 @@ import com.puppycrawl.tools.checkstyle.utils.CommonUtil;
