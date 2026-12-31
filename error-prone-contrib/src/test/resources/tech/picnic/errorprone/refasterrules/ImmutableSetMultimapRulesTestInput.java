@@ -16,6 +16,9 @@ import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableSetMultimapRulesTest implements RefasterRuleCollectionTestCase {
+  private static final ImmutableSetMultimap<String, ? extends Integer> MULTIMAP =
+      ImmutableSetMultimap.of("corge", 6);
+
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
     return ImmutableSet.of(Streams.class, flatteningToImmutableSetMultimap(null, null));
@@ -44,6 +47,7 @@ final class ImmutableSetMultimapRulesTest implements RefasterRuleCollectionTestC
   ImmutableSet<ImmutableSetMultimap<String, Integer>> testImmutableSetMultimapCopyOf() {
     return ImmutableSet.of(
         ImmutableSetMultimap.copyOf(ImmutableSetMultimap.of("foo", 1).entries()),
+        ImmutableSetMultimap.copyOf(MULTIMAP.entries()),
         ImmutableSetMultimap.<String, Integer>builder()
             .putAll(ImmutableSetMultimap.of("bar", 2))
             .build(),

@@ -125,7 +125,11 @@ final class ImmutableSortedMapRules {
   // XXX: There's also a variant with a custom Comparator. (And some special cases with
   // `reverseOrder`.) Worth the hassle?
   static final class ImmutableSortedMapCopyOf<
-      K extends Comparable<? super K>, V, K2 extends K, V2 extends V, E extends Map.Entry<K2, V2>> {
+      K extends Comparable<? super K>,
+      V,
+      K2 extends K,
+      V2 extends V,
+      E extends Map.Entry<? extends K, ? extends V>> {
     @BeforeTemplate
     ImmutableSortedMap<K, V> before(Map<K2, V2> entries) {
       return Refaster.anyOf(

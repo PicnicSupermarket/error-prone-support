@@ -15,6 +15,8 @@ import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
+  private static final ImmutableMap<String, ? extends Integer> MAP = ImmutableMap.of("grault", 7);
+
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
     return ImmutableSet.of(Collections.class, Streams.class, identity());
@@ -53,6 +55,7 @@ final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
   ImmutableSet<Map<String, Integer>> testImmutableMapCopyOf() {
     return ImmutableSet.of(
         ImmutableMap.copyOf(ImmutableMap.of("foo", 1).entrySet()),
+        ImmutableMap.copyOf(MAP.entrySet()),
         ImmutableMap.<String, Integer>builder().putAll(ImmutableMap.of("bar", 2)).buildOrThrow(),
         Map.copyOf(ImmutableMap.of("baz", 3)),
         ImmutableMap.<String, Integer>builder()

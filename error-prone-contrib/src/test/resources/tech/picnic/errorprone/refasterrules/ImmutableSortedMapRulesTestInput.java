@@ -14,6 +14,9 @@ import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableSortedMapRulesTest implements RefasterRuleCollectionTestCase {
+  private static final ImmutableSortedMap<String, ? extends Integer> MAP =
+      ImmutableSortedMap.of("garply", 8);
+
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
     return ImmutableSet.of(
@@ -52,6 +55,7 @@ final class ImmutableSortedMapRulesTest implements RefasterRuleCollectionTestCas
     return ImmutableSet.of(
         ImmutableSortedMap.copyOf(ImmutableSortedMap.of("foo", 1), naturalOrder()),
         ImmutableSortedMap.copyOf(ImmutableSortedMap.of("bar", 2).entrySet()),
+        ImmutableSortedMap.copyOf(MAP.entrySet()),
         ImmutableSortedMap.<String, Integer>naturalOrder()
             .putAll(ImmutableSortedMap.of("baz", 3))
             .buildOrThrow(),

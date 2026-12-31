@@ -113,7 +113,7 @@ final class ImmutableListMultimapRules {
    * alternatives.
    */
   static final class ImmutableListMultimapCopyOf<
-      K, V, K2 extends K, V2 extends V, E extends Map.Entry<K2, V2>> {
+      K, V, K2 extends K, V2 extends V, E extends Map.Entry<? extends K, ? extends V>> {
     @BeforeTemplate
     ImmutableMultimap<K, V> before(Multimap<K2, V2> entries) {
       return Refaster.anyOf(

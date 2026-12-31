@@ -19,6 +19,9 @@ import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableListMultimapRulesTest implements RefasterRuleCollectionTestCase {
+  private static final ImmutableListMultimap<String, ? extends Integer> MULTIMAP =
+      ImmutableListMultimap.of("waldo", 9);
+
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
     return ImmutableSet.of(
@@ -50,6 +53,7 @@ final class ImmutableListMultimapRulesTest implements RefasterRuleCollectionTest
   ImmutableSet<ImmutableMultimap<String, Integer>> testImmutableListMultimapCopyOf() {
     return ImmutableSet.of(
         ImmutableListMultimap.copyOf(ImmutableListMultimap.of("foo", 1)),
+        ImmutableListMultimap.copyOf(MULTIMAP),
         ImmutableListMultimap.copyOf(ImmutableListMultimap.of("bar", 2)),
         ImmutableListMultimap.copyOf(ImmutableListMultimap.of("baz", 3)),
         ImmutableListMultimap.copyOf(ImmutableListMultimap.of("qux", 4)),
