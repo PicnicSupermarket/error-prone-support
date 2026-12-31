@@ -156,6 +156,7 @@ final class StringRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<String> testFormatted() {
     return ImmutableSet.of(
+        String.format(null),
         String.format("Constant"),
         String.format("Number: %d", 42),
         String.format("%s" + "%s", "foo", "bar"));

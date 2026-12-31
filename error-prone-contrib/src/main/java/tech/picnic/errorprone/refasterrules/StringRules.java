@@ -14,6 +14,7 @@ import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.AlsoNegation;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.Repeated;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Arrays;
@@ -25,6 +26,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.IsNullLiteral;
 
 /** Refaster rules related to expressions dealing with {@link String}s. */
 @OnlineDocumentation
@@ -449,7 +451,7 @@ final class StringRules {
   static final class Formatted {
     @BeforeTemplate
     @FormatMethod
-    String before(String format, @Repeated Object args) {
+    String before(@NotMatches(IsNullLiteral.class) String format, @Repeated Object args) {
       return String.format(format, args);
     }
 
