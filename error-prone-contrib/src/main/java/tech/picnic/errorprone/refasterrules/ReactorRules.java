@@ -20,7 +20,6 @@ import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
-import com.google.errorprone.refaster.annotation.AlsoNegation;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import com.google.errorprone.refaster.annotation.Matches;
 import com.google.errorprone.refaster.annotation.MayOptionallyUse;
@@ -2354,7 +2353,6 @@ final class ReactorRules {
    * {@link PublisherProbe#wasSubscribed() subscribed to}, over more verbose alternatives.
    */
   static final class AssertThatPublisherProbeWasSubscribedIsEqualTo<T> {
-    @AlsoNegation
     @BeforeTemplate
     void before(PublisherProbe<T> probe, boolean expected) {
       if (expected) {
@@ -2375,7 +2373,6 @@ final class ReactorRules {
    * {@link PublisherProbe#wasCancelled() cancelled}, over more verbose alternatives.
    */
   static final class AssertThatPublisherProbeWasCancelledIsEqualTo<T> {
-    @AlsoNegation
     @BeforeTemplate
     void before(PublisherProbe<T> probe, boolean expected) {
       if (expected) {
@@ -2396,7 +2393,6 @@ final class ReactorRules {
    * {@link PublisherProbe#wasRequested() requested}, over more verbose alternatives.
    */
   static final class AssertThatPublisherProbeWasRequestedIsEqualTo<T> {
-    @AlsoNegation
     @BeforeTemplate
     void before(PublisherProbe<T> probe, boolean expected) {
       if (expected) {
