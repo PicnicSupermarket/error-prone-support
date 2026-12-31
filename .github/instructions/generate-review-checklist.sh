@@ -11,7 +11,8 @@ set -e -u -o pipefail
 
 pushd "$(dirname "${0}")" > /dev/null
 
-# Install the locked dependencies, unless already present.
-npm ls > /dev/null 2>&1 || npm ci --loglevel=error
+# Install the locked package versions, contacting the registry only if some of
+# these are neither installed nor cached.
+npm install --offline --silent > /dev/null || npm install --loglevel=error > /dev/null
 
 node generate-review-checklist.js
