@@ -54,7 +54,9 @@ import com.sun.tools.javac.tree.JCTree.JCMethodInvocation;
 import com.sun.tools.javac.tree.JCTree.JCModifiers;
 import com.sun.tools.javac.tree.JCTree.JCNewClass;
 import com.sun.tools.javac.tree.JCTree.JCVariableDecl;
+import com.sun.tools.javac.tree.TreeMaker;
 import com.sun.tools.javac.tree.TreeScanner;
+import com.sun.tools.javac.tree.TreeTranslator;
 import com.sun.tools.javac.util.List;
 import com.sun.tools.javac.util.Name;
 import java.io.IOException;
@@ -73,9 +75,9 @@ import java.util.stream.IntStream;
  * <p>The following changes are considered:
  *
  * <ul>
- *   <li>Dropping a {@link BeforeTemplate} method, a {@link Refaster#anyOf} argument, a {@link
- *       Refaster#asVarargs} invocation, or an {@link AlsoNegation}, {@link Matches} or {@link
- *       NotMatches} annotation.
+ *   <li>Dropping a {@link BeforeTemplate} method, a {@link Refaster#anyOf} argument, or an {@link
+ *       AlsoNegation}, {@link Matches} or {@link NotMatches} annotation.
+ *   <li>Having a {@link Repeated} parameter match exactly one argument.
  *   <li>Swapping two non-repeated parameters of the same erased type, within a {@link
  *       BeforeTemplate} method or {@link Refaster#anyOf} argument.
  * </ul>
@@ -209,7 +211,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     @Override
     public void visitApply(JCMethodInvocation tree) {
       if (REFASTER_AS_VARARGS.matches(tree, state)) {
-        dropVarargs(tree);
+        limitToOneArgument(tree);
         return;
       }
 
@@ -224,6 +226,13 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
           swapParameters(argument);
           scan(argument);
         }
+      }
+    }
+
+    @Override
+    public void visitIdent(JCIdent tree) {
+      if (ASTHelpers.hasAnnotation(tree.sym, Repeated.class.getCanonicalName(), state)) {
+        limitToOneArgument(tree);
       }
     }
 
@@ -337,24 +346,37 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     }
 
     /**
-     * Replaces {@link Refaster#asVarargs} with {@link Refaster#anyOf}, such that exactly one
-     * argument is matched.
+     * Wraps the given repeated parameter in {@link Refaster#anyOf}, such that it matches exactly
+     * one argument.
      *
      * <p>The replacement code can't refer to such an argument, so only the matches are compared.
      */
-    private void dropVarargs(JCMethodInvocation tree) {
-      JCExpression asVarargs = tree.meth;
-      Symbol anyOf = ASTHelpers.getSymbol(tree).owner.members().findFirst(state.getName("anyOf"));
+    private void limitToOneArgument(JCExpression parameter) {
+      Symbol anyOf =
+          state
+              .getSymbolFromString(Refaster.class.getCanonicalName())
+              .members()
+              .findFirst(state.getName("anyOf"));
+      TreeMaker maker = state.getTreeMaker();
+      JCTree argument = maker.Apply(List.nil(), maker.QualIdent(anyOf), List.of(parameter));
+
       List<JCTree> defs = rule.defs;
       rule.defs = getDefs(def -> !IS_AFTER_TEMPLATE.matches(def, state));
       new RuleMutator(rule, testMethod, state)
           .checkMutation(
-              tree,
-              "Dropping this code",
-              () -> tree.meth = state.getTreeMaker().QualIdent(anyOf),
-              () -> {});
-      tree.meth = asVarargs;
+              parameter, "Matching one argument", () -> replace(parameter, argument), () -> {});
+      replace(argument, parameter);
       rule.defs = defs;
+    }
+
+    private void replace(JCTree original, JCTree replacement) {
+      new TreeTranslator() {
+        @Override
+        @SuppressWarnings("unchecked" /* The replacement is an expression, like the original. */)
+        public <T extends JCTree> T translate(T tree) {
+          return tree == original ? (T) replacement : super.translate(tree);
+        }
+      }.translate(template);
     }
 
     private void dropAnnotations(JCModifiers modifiers, Symbol symbol) {
