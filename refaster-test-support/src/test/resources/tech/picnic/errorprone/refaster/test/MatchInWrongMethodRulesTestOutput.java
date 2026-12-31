@@ -7,13 +7,11 @@ final class MatchInWrongMethodRulesTest implements RefasterRuleCollectionTestCas
    *  - Rule `StringIsEmpty` matches on line 6, while it should match in a method named `testStringIsEmpty`.
    *  - Rule `StringIdentity` matches on line 7, while it should match in a method named `testStringIdentity`.
    *  - Rule `StringIsEmpty` matches on line 8, while it should match in a method named `testStringIsEmpty`.
-   *  - Rule `StringIsEmpty` matches on line 9, while it should match in a method named `testStringIsEmpty`.
    */
   boolean testWrongName() {
     "foo".isEmpty();
     "bar".intern();
-    "baz".isEmpty();
-    return "qux".isEmpty();
+    return "baz".isEmpty();
   }
 
   String testStringIdentity() {

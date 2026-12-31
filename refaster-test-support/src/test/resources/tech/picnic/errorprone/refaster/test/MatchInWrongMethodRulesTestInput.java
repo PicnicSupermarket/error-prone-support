@@ -5,8 +5,7 @@ final class MatchInWrongMethodRulesTest implements RefasterRuleCollectionTestCas
   boolean testWrongName() {
     "foo".equals("");
     "bar".intern();
-    "baz".equals("");
-    return "qux".equals("");
+    return "baz".equals("");
   }
 
   String testStringIdentity() {
