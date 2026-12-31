@@ -1,18 +1,20 @@
 package tech.picnic.errorprone.refaster.test;
 
 import static com.google.common.base.Preconditions.checkState;
+import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.collect.ImmutableListMultimap.toImmutableListMultimap;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static com.google.common.collect.ImmutableSortedSet.toImmutableSortedSet;
 import static com.google.errorprone.BugPattern.LinkType.NONE;
 import static com.google.errorprone.BugPattern.SeverityLevel.ERROR;
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.Comparator.comparingInt;
 import static java.util.Comparator.naturalOrder;
 import static tech.picnic.errorprone.refaster.runner.Refaster.INCLUDED_RULES_PATTERN_FLAG;
 
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableRangeMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.ImmutableSortedSet;
 import com.google.common.collect.Range;
@@ -24,9 +26,6 @@ import com.google.errorprone.ErrorProneFlags;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.bugpatterns.BugChecker.CompilationUnitTreeMatcher;
-import com.google.errorprone.fixes.ErrorProneEndPosTable;
-import com.google.errorprone.fixes.Fix;
-import com.google.errorprone.fixes.Replacement;
 import com.google.errorprone.fixes.SuggestedFix;
 import com.google.errorprone.matchers.Description;
 import com.google.errorprone.util.ASTHelpers;
@@ -43,7 +42,6 @@ import java.io.UncheckedIOException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import javax.inject.Inject;
@@ -148,12 +146,9 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
         VisitorState.createForCustomFindingCollection(state.context, matches::add)
             .withPath(state.getPath()));
 
-    ImmutableRangeMap<Integer, String> indexedMatches =
-        indexRuleMatches(matches, ErrorProneEndPosTable.create(tree));
-
     matches.forEach(state::reportMatch);
-    reportMissingMatches(tree, indexedMatches, state);
-    reportUnexpectedMatches(tree, indexedMatches, state);
+    reportMissingMatches(tree, matches, state);
+    reportUnexpectedMatches(tree, matches, state);
 
     return Description.NO_MATCH;
   }
@@ -181,31 +176,15 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
     }
   }
 
-  private static ImmutableRangeMap<Integer, String> indexRuleMatches(
-      List<Description> matches, ErrorProneEndPosTable endPositions) {
-    ImmutableRangeMap.Builder<Integer, String> ruleMatches = ImmutableRangeMap.builder();
-
-    // XXX: Matches without a fix are ignored. As such, unexpected ones are not reported.
-    for (Description description : matches) {
-      String ruleName = extractRefasterRuleName(description);
-      for (Fix fix : description.fixes) {
-        for (Replacement replacement : fix.getReplacements(endPositions)) {
-          ruleMatches.put(replacement.range(), ruleName);
-        }
-      }
-    }
-
-    return ruleMatches.build();
-  }
-
   private void reportMissingMatches(
-      CompilationUnitTree tree,
-      ImmutableRangeMap<Integer, String> indexedMatches,
-      VisitorState state) {
+      CompilationUnitTree tree, List<Description> matches, VisitorState state) {
+    ImmutableSet<String> rulesWithFix =
+        matches.stream()
+            .filter(match -> !match.fixes.isEmpty())
+            .map(RefasterRuleCollection::extractRefasterRuleName)
+            .collect(toImmutableSet());
     ImmutableSet<String> rulesWithoutMatch =
-        Sets.difference(
-                rulesUnderTest, ImmutableSet.copyOf(indexedMatches.asMapOfRanges().values()))
-            .immutableCopy();
+        Sets.difference(rulesUnderTest, rulesWithFix).immutableCopy();
     if (!rulesWithoutMatch.isEmpty()) {
       String sourceFile = ((JCCompilationUnit) tree).sourcefile.getName();
       reportViolations(
@@ -218,10 +197,11 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
   }
 
   private void reportUnexpectedMatches(
-      CompilationUnitTree tree,
-      ImmutableRangeMap<Integer, String> indexedMatches,
-      VisitorState state) {
-    UnexpectedMatchReporter unexpectedMatchReporter = new UnexpectedMatchReporter(indexedMatches);
+      CompilationUnitTree tree, List<Description> matches, VisitorState state) {
+    UnexpectedMatchReporter unexpectedMatchReporter =
+        new UnexpectedMatchReporter(
+            ImmutableList.sortedCopyOf(
+                comparingInt(match -> match.position.getStartPosition()), matches));
     unexpectedMatchReporter.scan(tree.getTypeDecls(), state);
   }
 
@@ -259,10 +239,10 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
   }
 
   private class UnexpectedMatchReporter extends TreeScanner<@Nullable Void, VisitorState> {
-    private final ImmutableRangeMap<Integer, String> indexedMatches;
+    private final ImmutableList<Description> matches;
 
-    UnexpectedMatchReporter(ImmutableRangeMap<Integer, String> indexedMatches) {
-      this.indexedMatches = indexedMatches;
+    UnexpectedMatchReporter(ImmutableList<Description> matches) {
+      this.matches = matches;
     }
 
     @Override
@@ -320,8 +300,7 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
       return Optional.empty();
     }
 
-    private ImmutableRangeMap<Integer, String> getMatchesInTree(
-        MethodTree tree, VisitorState state) {
+    private ImmutableList<Description> getMatchesInTree(MethodTree tree, VisitorState state) {
       int startPosition = ASTHelpers.getStartPosition(tree);
       int endPosition = state.getEndPosition(tree);
 
@@ -329,17 +308,21 @@ public final class RefasterRuleCollection extends BugChecker implements Compilat
           startPosition != Position.NOPOS && endPosition != Position.NOPOS,
           "Cannot determine location of method in source code");
 
-      return indexedMatches.subRangeMap(Range.closedOpen(startPosition, endPosition));
+      Range<Integer> methodRange = Range.closedOpen(startPosition, endPosition);
+      return matches.stream()
+          .filter(match -> methodRange.contains(match.position.getStartPosition()))
+          .collect(toImmutableList());
     }
 
     private static ImmutableListMultimap<Long, String> getUnexpectedMatchesByLineNumber(
-        ImmutableRangeMap<Integer, String> matches, String ruleUnderTest, VisitorState state) {
+        ImmutableList<Description> matches, String ruleUnderTest, VisitorState state) {
       LineMap lineMap = state.getPath().getCompilationUnit().getLineMap();
-      return matches.asMapOfRanges().entrySet().stream()
-          .filter(e -> !e.getValue().equals(ruleUnderTest))
+      return matches.stream()
+          .filter(match -> !extractRefasterRuleName(match).equals(ruleUnderTest))
           .collect(
               toImmutableListMultimap(
-                  e -> lineMap.getLineNumber(e.getKey().lowerEndpoint()), Map.Entry::getValue));
+                  match -> lineMap.getLineNumber(match.position.getStartPosition()),
+                  RefasterRuleCollection::extractRefasterRuleName));
     }
   }
 }

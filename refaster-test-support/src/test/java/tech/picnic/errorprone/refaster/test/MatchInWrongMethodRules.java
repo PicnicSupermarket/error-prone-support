@@ -18,4 +18,16 @@ final class MatchInWrongMethodRules {
       return str.isEmpty();
     }
   }
+
+  static final class StringIdentity {
+    @BeforeTemplate
+    String before(String str) {
+      return str.intern();
+    }
+
+    @AfterTemplate
+    String after(String str) {
+      return str;
+    }
+  }
 }

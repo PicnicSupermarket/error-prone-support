@@ -4,7 +4,12 @@ package tech.picnic.errorprone.refaster.test;
 final class MatchInWrongMethodRulesTest implements RefasterRuleCollectionTestCase {
   boolean testWrongName() {
     "foo".equals("");
-    "bar".equals("");
-    return "baz".equals("");
+    "bar".intern();
+    "baz".equals("");
+    return "qux".equals("");
+  }
+
+  String testStringIdentity() {
+    return "foo".intern();
   }
 }
