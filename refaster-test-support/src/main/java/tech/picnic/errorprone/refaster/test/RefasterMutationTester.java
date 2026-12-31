@@ -76,8 +76,8 @@ import java.util.stream.IntStream;
  * <ul>
  *   <li>Dropping a {@link BeforeTemplate} method, a {@link Refaster#anyOf} argument, or an {@link
  *       AlsoNegation}, {@link Matches}, {@link NotMatches} or {@link Repeated} annotation.
- *   <li>Swapping two parameters of the same erased type that the replacement also uses, within a
- *       {@link BeforeTemplate} method or {@link Refaster#anyOf} argument.
+ *   <li>Swapping two non-repeated parameters of the same erased type that the replacement also
+ *       uses, within a {@link BeforeTemplate} method or {@link Refaster#anyOf} argument.
  * </ul>
  *
  * <p>If such a change has no effect, then either the test input file lacks a case for the code, or
@@ -300,7 +300,10 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       return rule.defs.stream().filter(def -> IS_BEFORE_TEMPLATE.matches(def, state)).count() == 1;
     }
 
-    /** Swaps any two same-typed parameters that the given code and the replacement code use. */
+    /**
+     * Swaps any two same-typed, non-repeated parameters that the given code and the replacement
+     * code use.
+     */
     private void swapParameters(JCTree tree) {
       Set<Name> identifiers =
           Sets.intersection(
@@ -309,6 +312,8 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       ImmutableList<VarSymbol> parameters =
           templateParameters.stream()
               .filter(parameter -> identifiers.contains(parameter.name))
+              .filter(parameter ->
+                  !ASTHelpers.hasAnnotation(parameter, Repeated.class.getCanonicalName(), state))
               .collect(toImmutableList());
 
       for (VarSymbol first : parameters) {
