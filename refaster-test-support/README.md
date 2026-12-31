@@ -91,6 +91,9 @@ following code, if changing it does not affect how that file is rewritten:
   `@NotMatches` and `@Repeated` annotations that can be dropped.
 - Parameters of the same type that can be swapped.
 
+It also reports methods that have a more specific overload which no test shows
+to be matched.
+
 ```java
 RefasterMutationTester.validate(
     MyRules.class, Path.of("src/main/java/com/example/MyRules.java"));
