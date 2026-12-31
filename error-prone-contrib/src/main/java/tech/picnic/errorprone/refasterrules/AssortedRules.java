@@ -147,10 +147,9 @@ final class AssortedRules {
    * <p><strong>Warning:</strong> this rewrite changes the exception type: code that catches or
    * otherwise depends on the original type may behave differently.
    */
-  // XXX: This rule may introduce a compilation error: the context may require an
-  // `IllegalStateException`.
+  // XXX: This rule may introduce a compilation error: the context may require the original
+  // exception type.
   // XXX: The replacement code throws an NPE if `ioException` is `null`.
-  // XXX: Constructor references such as `IllegalStateException::new` are not matched.
   static final class NewUncheckedIOException {
     @BeforeTemplate
     RuntimeException before(IOException ioException) {
@@ -171,8 +170,8 @@ final class AssortedRules {
    * <p><strong>Warning:</strong> this rewrite changes the exception type: code that catches or
    * otherwise depends on the original type may behave differently.
    */
-  // XXX: This rule may introduce a compilation error: the context may require an
-  // `IllegalStateException`.
+  // XXX: This rule may introduce a compilation error: the context may require the original
+  // exception type.
   // XXX: The replacement code throws an NPE if `ioException` is `null`.
   static final class NewUncheckedIOExceptionWithString {
     @BeforeTemplate
