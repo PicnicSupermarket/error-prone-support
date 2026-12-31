@@ -10,10 +10,7 @@ import static com.google.errorprone.matchers.Matchers.staticMethod;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Range;
-import com.google.common.collect.RangeSet;
 import com.google.common.collect.Sets;
-import com.google.common.collect.TreeRangeSet;
 import com.google.errorprone.BugPattern;
 import com.google.errorprone.CodeTransformer;
 import com.google.errorprone.CompilationTestHelper;
@@ -27,6 +24,7 @@ import com.google.errorprone.matchers.Description;
 import com.google.errorprone.matchers.Matcher;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.RefasterRuleBuilderScanner;
+import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.AlsoNegation;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import com.google.errorprone.refaster.annotation.Matches;
@@ -57,14 +55,11 @@ import com.sun.tools.javac.tree.JCTree.JCModifiers;
 import com.sun.tools.javac.tree.JCTree.JCNewClass;
 import com.sun.tools.javac.tree.JCTree.JCVariableDecl;
 import com.sun.tools.javac.tree.TreeScanner;
-import com.sun.tools.javac.tree.TreeTranslator;
 import com.sun.tools.javac.util.List;
 import com.sun.tools.javac.util.Name;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -78,10 +73,11 @@ import java.util.stream.IntStream;
  * <p>The following changes are considered:
  *
  * <ul>
- *   <li>Dropping a {@link BeforeTemplate} method, a {@link Refaster#anyOf} argument, or an {@link
- *       AlsoNegation}, {@link Matches}, {@link NotMatches} or {@link Repeated} annotation.
- *   <li>Swapping two parameters of the same type, within a {@link BeforeTemplate} method or {@link
- *       Refaster#anyOf} argument.
+ *   <li>Dropping a {@link BeforeTemplate} method, a {@link Refaster#anyOf} argument, a {@link
+ *       Refaster#asVarargs} invocation, or an {@link AlsoNegation}, {@link Matches} or {@link
+ *       NotMatches} annotation.
+ *   <li>Swapping two non-repeated parameters of the same erased type, within a {@link
+ *       BeforeTemplate} method or {@link Refaster#anyOf} argument.
  * </ul>
  *
  * <p>If such a change has no effect, then either the test input file lacks a case for the code, or
@@ -90,14 +86,14 @@ import java.util.stream.IntStream;
  * <p>Additionally flagged are {@link BeforeTemplate} method expressions that invoke a method or
  * constructor for which a more specific overload exists, if that overload applies to some of the
  * template's arguments. Such invocations are not matched. This does not concern deprecated
- * overloads, nor those that the test shows to be matched, or that are part of another rule's test.
+ * overloads, nor those that any rule's test uses.
  */
 // XXX: Code whose matches are all discarded by the `Refaster` check, due to overlap with other
 // matches, isn't flagged. Consider covering this case.
 // XXX: `@Placeholder#allowsIdentity` and `@MayOptionallyUse` aren't flagged. Dropping these rarely
 // affects a test, while a test for these would mostly cover Refaster itself.
-// XXX: More specific overloads that are declared by a supertype aren't flagged. Consider covering
-// this case.
+// XXX: More specific overloads that are declared by a supertype, or that are invoked with a
+// differing number of varargs elements, aren't flagged. Consider covering these cases.
 @BugPattern(
     summary = "This code is untested or redundant, as changing it does not fail any test",
     linkType = NONE,
@@ -106,13 +102,13 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
   private static final long serialVersionUID = 1L;
   private static final Matcher<Tree> IS_BEFORE_TEMPLATE =
       hasAnnotation(BeforeTemplate.class.getCanonicalName());
+  private static final Matcher<Tree> IS_AFTER_TEMPLATE =
+      hasAnnotation(AfterTemplate.class.getCanonicalName());
   private static final Matcher<AnnotationTree> IS_ALSO_NEGATION_OR_CONSTRAINT =
       anyOf(
           isType(AlsoNegation.class.getCanonicalName()),
           isType(Matches.class.getCanonicalName()),
           isType(NotMatches.class.getCanonicalName()));
-  private static final Matcher<AnnotationTree> IS_REPEATED =
-      isType(Repeated.class.getCanonicalName());
   private static final Matcher<ExpressionTree> REFASTER_ANY_OF =
       staticMethod().onClass(Refaster.class.getCanonicalName()).named("anyOf");
   private static final Matcher<ExpressionTree> REFASTER_AS_VARARGS =
@@ -171,7 +167,6 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     private final VisitorState state;
     private final ErrorProneEndPosTable endPositions;
     private final ImmutableSet<Replacement> replacements;
-    private final Deque<Runnable> undoActions = new ArrayDeque<>();
     private JCMethodDecl template;
 
     RuleMutator(JCClassDecl rule, TreePath testMethod, VisitorState state) {
@@ -202,15 +197,6 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     @Override
     public void visitVarDef(JCVariableDecl tree) {
       dropAnnotations(tree.mods, tree.sym);
-      for (JCAnnotation annotation : tree.mods.annotations) {
-        if (IS_REPEATED.matches(annotation, state)) {
-          List<JCTree> defs = rule.defs;
-          rule.defs = getDefs(def -> def == template || !IS_BEFORE_TEMPLATE.matches(def, state));
-          new RuleMutator(rule, testMethod, state).dropRepeated(annotation, tree.name);
-          rule.defs = defs;
-        }
-      }
-
       super.visitVarDef(tree);
     }
 
@@ -222,6 +208,11 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
 
     @Override
     public void visitApply(JCMethodInvocation tree) {
+      if (REFASTER_AS_VARARGS.matches(tree, state)) {
+        dropVarargs(tree);
+        return;
+      }
+
       if (!REFASTER_ANY_OF.matches(tree, state)) {
         checkOverloads(tree, ASTHelpers.getSymbol(tree), tree.args);
         super.visitApply(tree);
@@ -238,17 +229,15 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
 
     private void checkOverloads(JCTree tree, Symbol method, List<JCExpression> arguments) {
       for (Symbol overload : method.owner.members().getSymbolsByName(method.name)) {
-        if (overload != method
+        if (overload.kind == method.kind
+            && overload != method
             && overload.isPublic()
             && !overload.isDeprecated()
             && (overload.flags() & Flags.SYNTHETIC) == 0
             && isMoreSpecific(overload, method, arguments)
             && !getTestedMethods().contains(overload)) {
           state.reportMatch(
-              buildDescription(tree)
-                  .setMessage(
-                      String.format("No test shows that overload `%s` is matched", overload))
-                  .build());
+              buildDescription(tree).setMessage("No test covers overload `%s`", overload).build());
         }
       }
     }
@@ -265,7 +254,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     }
 
     /**
-     * Tells whether the type is a strict subtype of that of the given template parameter.
+     * Tells whether the type is a subtype of that of the given template parameter.
      *
      * <p>Parameters that accept any object are ignored, as the overloads that these don't match
      * tend to have different semantics.
@@ -274,25 +263,16 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       return argument instanceof JCIdent identifier
           && template.sym.params().contains(identifier.sym)
           && !ASTHelpers.isSameType(identifier.type, state.getSymtab().objectType, state)
-          && !ASTHelpers.isSameType(identifier.type, type, state)
           && ASTHelpers.isSubtype(type, identifier.type, state);
     }
 
-    /** Returns the methods in this rule's matched test code, and in any other rule's test. */
+    /** Returns the methods used by any rule's test. */
     private ImmutableSet<Symbol> getTestedMethods() {
-      JCTree test = (JCTree) testMethod.getLeaf();
-      RangeSet<Integer> unmatchedCode = TreeRangeSet.create();
-      unmatchedCode.add(
-          Range.closedOpen(test.getStartPosition(), endPositions.getEndPosition(test)));
-      replacements.forEach(replacement -> unmatchedCode.remove(replacement.range()));
-
       ImmutableSet.Builder<Symbol> methods = ImmutableSet.builder();
       new TreeScanner() {
         @Override
         public void scan(JCTree tree) {
-          if (tree != null
-              && !unmatchedCode.contains(tree.getStartPosition())
-              && ASTHelpers.getSymbol(tree) instanceof MethodSymbol method) {
+          if (ASTHelpers.getSymbol(tree) instanceof MethodSymbol method) {
             methods.add(method);
           }
           super.scan(tree);
@@ -305,7 +285,10 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       return rule.defs.stream().filter(def -> IS_BEFORE_TEMPLATE.matches(def, state)).count() == 1;
     }
 
-    /** Swaps any two same-typed parameters that the given code and the replacement code use. */
+    /**
+     * Swaps any two same-typed, non-repeated parameters that the given code and the replacement
+     * code use.
+     */
     private void swapParameters(JCTree tree) {
       Set<Name> identifiers =
           Sets.intersection(
@@ -314,36 +297,28 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       ImmutableList<VarSymbol> parameters =
           template.sym.params().stream()
               .filter(parameter -> identifiers.contains(parameter.name))
-              .filter(parameter -> !ASTHelpers.hasAnnotation(parameter, Repeated.class, state))
+              .filter(parameter ->
+                  !ASTHelpers.hasAnnotation(parameter, Repeated.class.getCanonicalName(), state))
               .collect(toImmutableList());
 
       for (VarSymbol first : parameters) {
         for (VarSymbol second : parameters) {
           if (first.pos < second.pos && ASTHelpers.isSameType(first.type, second.type, state)) {
-            mutate(
-                tree,
-                String.format("Swapping `%s` and `%s`", first, second),
-                () -> swapParameters(tree, first, second));
+            Runnable swap =
+                () ->
+                    new TreeScanner() {
+                      @Override
+                      public void visitIdent(JCIdent tree) {
+                        if (tree.sym == first || tree.sym == second) {
+                          tree.sym = tree.sym == first ? second : first;
+                          tree.name = tree.sym.name;
+                        }
+                      }
+                    }.scan(tree);
+            checkMutation(tree, "Swapping `%s` and `%s`".formatted(first, second), swap, swap);
           }
         }
       }
-    }
-
-    private void swapParameters(JCTree tree, VarSymbol first, VarSymbol second) {
-      new TreeScanner() {
-        @Override
-        public void visitIdent(JCIdent tree) {
-          if (tree.sym == first || tree.sym == second) {
-            set(
-                tree.sym,
-                tree.sym == first ? second : first,
-                symbol -> {
-                  tree.sym = symbol;
-                  tree.name = symbol.name;
-                });
-          }
-        }
-      }.scan(tree);
     }
 
     private static ImmutableSet<Name> getIdentifiers(List<JCTree> trees) {
@@ -361,47 +336,25 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       return List.from(rule.defs.stream().filter(filter).collect(toImmutableList()));
     }
 
-    /** Drops {@link Repeated} from the named parameter of all templates. */
-    private void dropRepeated(JCAnnotation annotation, Name parameter) {
-      mutate(
-          annotation,
-          "Dropping this code",
-          () ->
-              new TreeTranslator() {
-                @Override
-                public void visitVarDef(JCVariableDecl tree) {
-                  super.visitVarDef(tree);
-                  if (tree.name.equals(parameter)) {
-                    List<Attribute.Compound> attributes = tree.sym.getRawAttributes();
-                    set(
-                        attributes,
-                        List.from(
-                            attributes.stream()
-                                .filter(attribute -> attribute.type.tsym != annotation.type.tsym)
-                                .collect(toImmutableList())),
-                        newAttributes -> setAttributes(tree.sym, newAttributes));
-                  }
-                }
-
-                @Override
-                public void visitApply(JCMethodInvocation tree) {
-                  super.visitApply(tree);
-                  if (REFASTER_AS_VARARGS.matches(tree, state)
-                      && ((JCIdent) tree.args.head).name.equals(parameter)) {
-                    result = tree.args.head;
-                    undoActions.push(() -> replace(tree.args.head, tree));
-                  }
-                }
-              }.translate(rule));
-    }
-
-    private void replace(JCTree identifier, JCTree replacement) {
-      new TreeTranslator() {
-        @Override
-        public void visitIdent(JCIdent tree) {
-          result = tree == identifier ? replacement : tree;
-        }
-      }.translate(rule);
+    /**
+     * Replaces {@link Refaster#asVarargs} with {@link Refaster#anyOf}, such that exactly one
+     * argument is matched.
+     *
+     * <p>The replacement code can't refer to such an argument, so only the matches are compared.
+     */
+    private void dropVarargs(JCMethodInvocation tree) {
+      JCExpression asVarargs = tree.meth;
+      Symbol anyOf = ASTHelpers.getSymbol(tree).owner.members().findFirst(state.getName("anyOf"));
+      List<JCTree> defs = rule.defs;
+      rule.defs = getDefs(def -> !IS_AFTER_TEMPLATE.matches(def, state));
+      new RuleMutator(rule, testMethod, state)
+          .checkMutation(
+              tree,
+              "Dropping this code",
+              () -> tree.meth = state.getTreeMaker().QualIdent(anyOf),
+              () -> {});
+      tree.meth = asVarargs;
+      rule.defs = defs;
     }
 
     private void dropAnnotations(JCModifiers modifiers, Symbol symbol) {
@@ -423,33 +376,26 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
 
     @CanIgnoreReturnValue
     private <T> boolean drop(JCTree tree, List<T> elements, T element, Consumer<List<T>> setter) {
-      List<T> otherElements = List.filter(elements, element);
-      if (!mutate(tree, "Dropping this code", () -> set(elements, otherElements, setter))) {
+      return checkMutation(
+          tree,
+          "Dropping this code",
+          () -> setter.accept(List.filter(elements, element)),
+          () -> setter.accept(elements));
+    }
+
+    /** Applies the given mutation, and either reports or undoes it. */
+    @CanIgnoreReturnValue
+    private boolean checkMutation(
+        JCTree tree, String description, Runnable mutation, Runnable undo) {
+      mutation.run();
+      if (!getReplacements().equals(replacements)) {
+        undo.run();
         return false;
       }
 
-      setter.accept(otherElements);
+      state.reportMatch(
+          buildDescription(tree).setMessage(description + " does not fail any test").build());
       return true;
-    }
-
-    private <T> void set(T oldValue, T newValue, Consumer<T> setter) {
-      setter.accept(newValue);
-      undoActions.push(() -> setter.accept(oldValue));
-    }
-
-    /** Tells whether the given mutation survives, and if so, reports it. */
-    @CanIgnoreReturnValue
-    private boolean mutate(JCTree tree, String description, Runnable mutation) {
-      mutation.run();
-      boolean survives = getReplacements().equals(replacements);
-      undoActions.forEach(Runnable::run);
-      undoActions.clear();
-
-      if (survives) {
-        state.reportMatch(
-            buildDescription(tree).setMessage(description + " does not fail any test").build());
-      }
-      return survives;
     }
 
     private ImmutableSet<Replacement> getReplacements() {
