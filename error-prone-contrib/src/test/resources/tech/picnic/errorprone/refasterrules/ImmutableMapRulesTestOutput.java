@@ -88,18 +88,12 @@ final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<Map<String, String>> testImmutableMapOf2() {
     return ImmutableSet.of(
-        ImmutableMap.<String, String>builder().put(null, "foo").buildOrThrow(),
-        ImmutableMap.<String, String>builder().put("bar", null).buildOrThrow(),
+        ImmutableMap.of("foo", "bar"),
         ImmutableMap.of("baz", "qux"),
-        ImmutableMap.ofEntries(Map.entry(null, "quux")),
-        ImmutableMap.ofEntries(Map.entry("corge", null)),
-        ImmutableMap.of("grault", "garply"),
-        Collections.singletonMap(null, "waldo"),
-        Collections.singletonMap("fred", null),
-        ImmutableMap.of("plugh", "xyzzy"),
-        Map.of(null, "thud"),
-        Map.of("foo", null),
-        ImmutableMap.of("bar", "baz"));
+        ImmutableMap.of("quux", "corge"),
+        Collections.singletonMap(null, "grault"),
+        Collections.singletonMap("garply", null),
+        ImmutableMap.of("waldo", "fred"));
   }
 
   ImmutableSet<Map<String, String>> testImmutableMapOf4() {

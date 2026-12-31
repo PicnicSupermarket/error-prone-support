@@ -10,11 +10,13 @@ import com.google.common.collect.Maps;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.AbstractMap;
 import java.util.Comparator;
 import java.util.Map;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.IsNullable;
 
 /** Refaster rules related to expressions dealing with {@link Map.Entry} instances. */
 @OnlineDocumentation
@@ -27,13 +29,14 @@ final class MapEntryRules {
    *
    * <p><strong>Warning:</strong> while both {@link Maps#immutableEntry(Object, Object)} and {@link
    * AbstractMap.SimpleImmutableEntry} allow {@code null} keys and values, the preferred {@link
-   * Map#entry(Object, Object)} variant does not. Moreover, the {@link Map.Entry} instances produced
-   * by the former approaches are {@link java.io.Serializable}, while this does not hold for the
-   * object returned by the preferred approach.
+   * Map#entry(Object, Object)} variant does not. Expressions with a key or value that is known to
+   * be nullable are not rewritten. Moreover, the {@link Map.Entry} instances produced by the former
+   * approaches are {@link java.io.Serializable}, while this does not hold for the object returned
+   * by the preferred approach.
    */
   static final class MapEntry<K, V> {
     @BeforeTemplate
-    Map.Entry<K, V> before(K k, V v) {
+    Map.Entry<K, V> before(@NotMatches(IsNullable.class) K k, @NotMatches(IsNullable.class) V v) {
       return Refaster.anyOf(
           Maps.immutableEntry(k, v), new AbstractMap.SimpleImmutableEntry<>(k, v));
     }

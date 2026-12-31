@@ -56,12 +56,10 @@ final class ImmutableSetRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<Set<Integer>> testImmutableSetOf1() {
     return ImmutableSet.of(
-        ImmutableSet.<Integer>builder().add((Integer) null).build(),
         ImmutableSet.<Integer>builder().add(1).build(),
+        Set.of(2),
         Collections.singleton(null),
-        Collections.singleton(2),
-        Set.of((Integer) null),
-        Set.of(3));
+        Collections.singleton(3));
   }
 
   Set<Integer> testImmutableSetOf2() {

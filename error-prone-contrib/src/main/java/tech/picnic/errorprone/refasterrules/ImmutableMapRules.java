@@ -257,12 +257,16 @@ final class ImmutableMapRules {
   // values that are not known to be nullable.
   static final class ImmutableMapOf2<K, V> {
     @BeforeTemplate
-    Map<K, V> before(@NotMatches(IsNullable.class) K k1, @NotMatches(IsNullable.class) V v1) {
+    Map<K, V> before(K k1, V v1) {
       return Refaster.anyOf(
           ImmutableMap.<K, V>builder().put(k1, v1).buildOrThrow(),
           ImmutableMap.ofEntries(Map.entry(k1, v1)),
-          singletonMap(k1, v1),
           Map.of(k1, v1));
+    }
+
+    @BeforeTemplate
+    Map<K, V> before2(@NotMatches(IsNullable.class) K k1, @NotMatches(IsNullable.class) V v1) {
+      return singletonMap(k1, v1);
     }
 
     @AfterTemplate

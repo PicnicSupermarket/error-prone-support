@@ -220,9 +220,13 @@ final class ImmutableListRules {
   // that are not known to be nullable.
   static final class ImmutableListOf1<T> {
     @BeforeTemplate
-    List<T> before(@NotMatches(IsNullable.class) T e1) {
-      return Refaster.anyOf(
-          ImmutableList.<T>builder().add(e1).build(), singletonList(e1), List.of(e1));
+    List<T> before(T e1) {
+      return Refaster.anyOf(ImmutableList.<T>builder().add(e1).build(), List.of(e1));
+    }
+
+    @BeforeTemplate
+    List<T> before2(@NotMatches(IsNullable.class) T e1) {
+      return singletonList(e1);
     }
 
     @AfterTemplate

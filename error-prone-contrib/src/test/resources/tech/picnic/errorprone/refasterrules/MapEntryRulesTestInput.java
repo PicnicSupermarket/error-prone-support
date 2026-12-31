@@ -8,14 +8,14 @@ import java.util.Map;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class MapEntryRulesTest implements RefasterRuleCollectionTestCase {
-  @Override
-  public ImmutableSet<Object> elidedTypesAndStaticImports() {
-    return ImmutableSet.of(AbstractMap.class, Maps.class);
-  }
-
   ImmutableSet<Map.Entry<String, Integer>> testMapEntry() {
     return ImmutableSet.of(
-        Maps.immutableEntry("foo", 1), new AbstractMap.SimpleImmutableEntry<>("bar", 2));
+        Maps.immutableEntry(null, 1),
+        Maps.immutableEntry("foo", null),
+        Maps.immutableEntry("bar", 2),
+        new AbstractMap.SimpleImmutableEntry<>(null, 3),
+        new AbstractMap.SimpleImmutableEntry<>("baz", null),
+        new AbstractMap.SimpleImmutableEntry<>("qux", 4));
   }
 
   ImmutableSet<Comparator<Map.Entry<Integer, String>>> testComparingByKey() {

@@ -141,8 +141,13 @@ final class ImmutableSetRules {
   // are not known to be nullable.
   static final class ImmutableSetOf1<T> {
     @BeforeTemplate
-    Set<T> before(@NotMatches(IsNullable.class) T e1) {
-      return Refaster.anyOf(ImmutableSet.<T>builder().add(e1).build(), singleton(e1), Set.of(e1));
+    Set<T> before(T e1) {
+      return Refaster.anyOf(ImmutableSet.<T>builder().add(e1).build(), Set.of(e1));
+    }
+
+    @BeforeTemplate
+    Set<T> before2(@NotMatches(IsNullable.class) T e1) {
+      return singleton(e1);
     }
 
     @AfterTemplate

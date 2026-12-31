@@ -80,11 +80,9 @@ final class ImmutableListRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<List<Integer>> testImmutableListOf1() {
     return ImmutableSet.of(
-        ImmutableList.<Integer>builder().add((Integer) null).build(),
         ImmutableList.of(1),
-        Collections.singletonList(null),
         ImmutableList.of(2),
-        List.of((Integer) null),
+        Collections.singletonList(null),
         ImmutableList.of(3));
   }
 

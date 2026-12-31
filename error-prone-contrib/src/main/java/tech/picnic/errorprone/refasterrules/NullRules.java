@@ -65,9 +65,13 @@ final class NullRules {
   // alternative will throw an NPE.
   static final class RequireNonNullElse<T> {
     @BeforeTemplate
-    T before(T obj, @NotMatches(IsNullable.class) T defaultObj) {
-      return Refaster.anyOf(
-          MoreObjects.firstNonNull(obj, defaultObj), Optional.ofNullable(obj).orElse(defaultObj));
+    T before(T obj, T defaultObj) {
+      return MoreObjects.firstNonNull(obj, defaultObj);
+    }
+
+    @BeforeTemplate
+    T before2(T obj, @NotMatches(IsNullable.class) T defaultObj) {
+      return Optional.ofNullable(obj).orElse(defaultObj);
     }
 
     @AfterTemplate
