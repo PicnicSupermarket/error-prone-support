@@ -69,19 +69,18 @@ final class AssertJBigIntegerRules {
     }
   }
 
-  /** Prefer {@code isNotEqualTo(0)} over more contrived alternatives. */
-  static final class AbstractBigIntegerAssertIsNotEqualToZero {
+  /** Prefer {@link AbstractBigIntegerAssert#isNotZero()} over more contrived alternatives. */
+  // There is no `isNotEqualTo(int)` overload: `isNotEqualTo(0)` compares with an `Integer`, and
+  // thus always passes.
+  static final class AbstractBigIntegerAssertIsNotZero {
     @BeforeTemplate
     AbstractBigIntegerAssert<?> before(AbstractBigIntegerAssert<?> bigIntegerAssert) {
-      return Refaster.anyOf(
-          bigIntegerAssert.isNotZero(),
-          bigIntegerAssert.isNotEqualTo(0L),
-          bigIntegerAssert.isNotEqualTo(BigInteger.ZERO));
+      return bigIntegerAssert.isNotEqualTo(BigInteger.ZERO);
     }
 
     @AfterTemplate
     AbstractBigIntegerAssert<?> after(AbstractBigIntegerAssert<?> bigIntegerAssert) {
-      return bigIntegerAssert.isNotEqualTo(0);
+      return bigIntegerAssert.isNotZero();
     }
   }
 

@@ -34,11 +34,8 @@ final class AssertJBigIntegerRulesTest implements RefasterRuleCollectionTestCase
         assertThat(BigInteger.TWO).isEqualTo(0));
   }
 
-  ImmutableSet<AbstractBigIntegerAssert<?>> testAbstractBigIntegerAssertIsNotEqualToZero() {
-    return ImmutableSet.of(
-        assertThat(BigInteger.ZERO).isNotEqualTo(0),
-        assertThat(BigInteger.ONE).isNotEqualTo(0),
-        assertThat(BigInteger.TWO).isNotEqualTo(0));
+  AbstractBigIntegerAssert<?> testAbstractBigIntegerAssertIsNotZero() {
+    return assertThat(BigInteger.ZERO).isNotZero();
   }
 
   ImmutableSet<AbstractBigIntegerAssert<?>> testAbstractBigIntegerAssertIsEqualToOne() {
