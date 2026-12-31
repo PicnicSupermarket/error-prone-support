@@ -24,17 +24,11 @@ final class PreconditionsRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testCheckArgumentNotWithString() {
-    if ("foo".isEmpty()) {
-      throw new IllegalArgumentException(toString());
-    }
     checkArgument(!"foo".isEmpty(), "bar");
     checkArgument("baz".isEmpty(), "qux");
   }
 
   void testCheckElementIndex() {
-    if (1 < 0 || 1 >= 2) {
-      throw new IndexOutOfBoundsException(toString());
-    }
     checkElementIndex(1, 2, "foo");
   }
 
@@ -47,9 +41,6 @@ final class PreconditionsRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testRequireNonNullWithStringBlock() {
-    if ("foo" == null) {
-      throw new NullPointerException(toString());
-    }
     requireNonNull("foo", "bar");
   }
 
@@ -58,9 +49,6 @@ final class PreconditionsRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testCheckPositionIndexWithString() {
-    if (1 < 0 || 1 > 2) {
-      throw new IndexOutOfBoundsException(toString());
-    }
     checkPositionIndex(1, 2, "foo");
   }
 
@@ -69,9 +57,6 @@ final class PreconditionsRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testCheckStateNotWithString() {
-    if ("foo".isEmpty()) {
-      throw new IllegalStateException(toString());
-    }
     checkState(!"foo".isEmpty(), "bar");
   }
 }

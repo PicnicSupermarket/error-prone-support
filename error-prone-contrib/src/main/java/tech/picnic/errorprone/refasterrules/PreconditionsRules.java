@@ -12,13 +12,11 @@ import com.google.common.base.Preconditions;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
-import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
-import tech.picnic.errorprone.refaster.matchers.RequiresComputation;
 
 /** Refaster rules related to expressions dealing with {@link Preconditions}. */
 @OnlineDocumentation
@@ -43,10 +41,12 @@ final class PreconditionsRules {
   }
 
   /** Prefer {@link Preconditions#checkArgument(boolean, Object)} over more verbose alternatives. */
+  // XXX: The replacement evaluates `errorMessage` even if the check passes, which may itself cause
+  // an exception.
   static final class CheckArgumentNotWithString {
     @BeforeTemplate
     @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
-    void before(boolean expression, @NotMatches(RequiresComputation.class) String errorMessage) {
+    void before(boolean expression, String errorMessage) {
       if (expression) {
         throw new IllegalArgumentException(errorMessage);
       }
@@ -66,9 +66,11 @@ final class PreconditionsRules {
    * <p>Note that the two-argument {@link Preconditions#checkElementIndex(int, int)} is better
    * replaced with {@link java.util.Objects#checkIndex(int, int)}.
    */
+  // XXX: The replacement evaluates `desc` even if the check passes, which may itself cause an
+  // exception.
   static final class CheckElementIndex {
     @BeforeTemplate
-    void before(int index, int size, @NotMatches(RequiresComputation.class) String desc) {
+    void before(int index, int size, String desc) {
       if (index < 0 || index >= size) {
         throw new IndexOutOfBoundsException(desc);
       }
@@ -121,6 +123,8 @@ final class PreconditionsRules {
   }
 
   /** Prefer {@link Objects#requireNonNull(Object, String)} over more verbose alternatives. */
+  // XXX: The replacement evaluates `message` even if the check passes, which may itself cause an
+  // exception.
   static final class RequireNonNullWithStringBlock<T extends @Nullable Object> {
     // XXX: Drop the `java:S2583` violation suppression once SonarCloud better supports JSpecify
     // annotations.
@@ -131,7 +135,7 @@ final class PreconditionsRules {
       "PreferPreconditions" /* This violation will be rewritten. */,
       "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
     })
-    void before(T obj, @NotMatches(RequiresComputation.class) String message) {
+    void before(T obj, String message) {
       if (obj == null) {
         throw new NullPointerException(message);
       }
@@ -167,9 +171,11 @@ final class PreconditionsRules {
    * Prefer {@link Preconditions#checkPositionIndex(int, int, String)} over less explicit or more
    * verbose alternatives.
    */
+  // XXX: The replacement evaluates `desc` even if the check passes, which may itself cause an
+  // exception.
   static final class CheckPositionIndexWithString {
     @BeforeTemplate
-    void before(int index, int size, @NotMatches(RequiresComputation.class) String desc) {
+    void before(int index, int size, String desc) {
       if (index < 0 || index > size) {
         throw new IndexOutOfBoundsException(desc);
       }
@@ -200,10 +206,12 @@ final class PreconditionsRules {
   }
 
   /** Prefer {@link Preconditions#checkState(boolean, Object)} over more verbose alternatives. */
+  // XXX: The replacement evaluates `errorMessage` even if the check passes, which may itself cause
+  // an exception.
   static final class CheckStateNotWithString {
     @BeforeTemplate
     @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
-    void before(boolean expression, @NotMatches(RequiresComputation.class) String errorMessage) {
+    void before(boolean expression, String errorMessage) {
       if (expression) {
         throw new IllegalStateException(errorMessage);
       }
