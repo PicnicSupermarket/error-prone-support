@@ -108,6 +108,16 @@ case "$(uname -s)" in
     ;;
 esac
 
+# Some of the targeted projects' tests fail on newer JDKs, irrespective of the
+# changes applied.
+java_version="$(
+  mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=java.specification.version -q -DforceStdout
+)"
+if [ "${java_version}" != '21' ]; then
+  echo "Integration tests must be run using JDK 21, not ${java_version}." >&2
+  exit 1
+fi
+
 error_prone_version="$(
   mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=version.error-prone -q -DforceStdout
 )"
