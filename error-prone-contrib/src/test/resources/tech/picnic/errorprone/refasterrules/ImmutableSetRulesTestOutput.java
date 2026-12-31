@@ -18,7 +18,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 final class ImmutableSetRulesTest implements RefasterRuleCollectionTestCase {
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
-    return ImmutableSet.of(Arrays.class, Collections.class, Streams.class, not(null));
+    return ImmutableSet.of(Arrays.class, Streams.class, not(null));
   }
 
   ImmutableSet.Builder<String> testImmutableSetBuilder() {
@@ -51,7 +51,13 @@ final class ImmutableSetRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   ImmutableSet<Set<Integer>> testImmutableSetOf1() {
-    return ImmutableSet.of(ImmutableSet.of(1), ImmutableSet.of(2), ImmutableSet.of(3));
+    return ImmutableSet.of(
+        ImmutableSet.<Integer>builder().add((Integer) null).build(),
+        ImmutableSet.of(1),
+        Collections.singleton(null),
+        ImmutableSet.of(2),
+        Set.of((Integer) null),
+        ImmutableSet.of(3));
   }
 
   Set<Integer> testImmutableSetOf2() {

@@ -12,7 +12,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 final class NullRulesTest implements RefasterRuleCollectionTestCase {
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
-    return ImmutableSet.of(MoreObjects.class, Optional.class, not(null));
+    return ImmutableSet.of(not(null));
   }
 
   ImmutableSet<Boolean> testEqualToNull() {
@@ -25,7 +25,10 @@ final class NullRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<String> testRequireNonNullElse() {
     return ImmutableSet.of(
-        MoreObjects.firstNonNull("foo", "bar"), Optional.ofNullable("baz").orElse("qux"));
+        MoreObjects.firstNonNull("foo", null),
+        MoreObjects.firstNonNull("bar", "baz"),
+        Optional.ofNullable("qux").orElse(null),
+        Optional.ofNullable("quux").orElse("corge"));
   }
 
   String testRequireNonNullElseGet() {

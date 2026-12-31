@@ -14,6 +14,7 @@ import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import com.google.errorprone.refaster.annotation.Matches;
 import com.google.errorprone.refaster.annotation.MayOptionallyUse;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.Placeholder;
 import com.google.errorprone.refaster.annotation.Repeated;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
@@ -26,6 +27,7 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
 import tech.picnic.errorprone.refaster.matchers.IsIdentityOperation;
+import tech.picnic.errorprone.refaster.matchers.IsNullable;
 
 /** Refaster rules related to expressions dealing with {@link ImmutableMap}s. */
 @OnlineDocumentation
@@ -251,11 +253,11 @@ final class ImmutableMapRules {
    * Prefer {@link ImmutableMap#of(Object, Object)} over more verbose or imprecisely typed
    * alternatives.
    */
-  // XXX: Note that the replacement of `Collections#singletonMap` is incorrect for nullable
-  // elements.
+  // XXX: Note that the replacement of `Collections#singletonMap` is incorrect for `null` keys and
+  // values that are not known to be nullable.
   static final class ImmutableMapOf2<K, V> {
     @BeforeTemplate
-    Map<K, V> before(K k1, V v1) {
+    Map<K, V> before(@NotMatches(IsNullable.class) K k1, @NotMatches(IsNullable.class) V v1) {
       return Refaster.anyOf(
           ImmutableMap.<K, V>builder().put(k1, v1).buildOrThrow(),
           ImmutableMap.ofEntries(Map.entry(k1, v1)),

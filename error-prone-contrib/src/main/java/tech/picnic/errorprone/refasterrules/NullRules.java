@@ -9,6 +9,7 @@ import com.google.common.base.MoreObjects;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.IsNullable;
 
 /** Refaster rules related to expressions dealing with (possibly) null values. */
 @OnlineDocumentation
@@ -58,12 +60,12 @@ final class NullRules {
    * Prefer {@link Objects#requireNonNullElse(Object, Object)} over non-JDK or more contrived
    * alternatives.
    */
-  // XXX: This rule is not valid in case `second` is `@Nullable`: in that case the Guava and
-  // `Optional` variants will return `null`, where the `requireNonNullElse` alternative will throw
-  // an NPE.
+  // XXX: This rule is not valid in case `defaultObj` is `null` without being known to be nullable:
+  // in that case the `Optional` variant will return `null`, where the `requireNonNullElse`
+  // alternative will throw an NPE.
   static final class RequireNonNullElse<T> {
     @BeforeTemplate
-    T before(T obj, T defaultObj) {
+    T before(T obj, @NotMatches(IsNullable.class) T defaultObj) {
       return Refaster.anyOf(
           MoreObjects.firstNonNull(obj, defaultObj), Optional.ofNullable(obj).orElse(defaultObj));
     }

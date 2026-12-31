@@ -14,6 +14,7 @@ import com.google.common.collect.Streams;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Arrays;
 import java.util.Collection;
@@ -22,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.IsNullable;
 
 /** Refaster rules related to expressions dealing with {@link ImmutableSet}s. */
 @OnlineDocumentation
@@ -135,10 +137,11 @@ final class ImmutableSetRules {
   /**
    * Prefer {@link ImmutableSet#of(Object)} over imprecisely typed or more contrived alternatives.
    */
-  // XXX: Note that the replacement of `Collections#singleton` is incorrect for nullable elements.
+  // XXX: Note that the replacement of `Collections#singleton` is incorrect for `null` elements that
+  // are not known to be nullable.
   static final class ImmutableSetOf1<T> {
     @BeforeTemplate
-    Set<T> before(T e1) {
+    Set<T> before(@NotMatches(IsNullable.class) T e1) {
       return Refaster.anyOf(ImmutableSet.<T>builder().add(e1).build(), singleton(e1), Set.of(e1));
     }
 

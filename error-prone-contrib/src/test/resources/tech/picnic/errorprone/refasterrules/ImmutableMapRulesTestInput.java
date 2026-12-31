@@ -17,7 +17,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
-    return ImmutableSet.of(Collections.class, Streams.class, identity());
+    return ImmutableSet.of(Streams.class, identity());
   }
 
   ImmutableMap.Builder<String, Integer> testImmutableMapBuilder() {
@@ -103,10 +103,18 @@ final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
 
   ImmutableSet<Map<String, String>> testImmutableMapOf2() {
     return ImmutableSet.of(
-        ImmutableMap.<String, String>builder().put("foo", "bar").buildOrThrow(),
-        ImmutableMap.ofEntries(Map.entry("baz", "qux")),
-        Collections.singletonMap("quux", "corge"),
-        Map.of("grault", "garply"));
+        ImmutableMap.<String, String>builder().put(null, "foo").buildOrThrow(),
+        ImmutableMap.<String, String>builder().put("bar", null).buildOrThrow(),
+        ImmutableMap.<String, String>builder().put("baz", "qux").buildOrThrow(),
+        ImmutableMap.ofEntries(Map.entry(null, "quux")),
+        ImmutableMap.ofEntries(Map.entry("corge", null)),
+        ImmutableMap.ofEntries(Map.entry("grault", "garply")),
+        Collections.singletonMap(null, "waldo"),
+        Collections.singletonMap("fred", null),
+        Collections.singletonMap("plugh", "xyzzy"),
+        Map.of(null, "thud"),
+        Map.of("foo", null),
+        Map.of("bar", "baz"));
   }
 
   ImmutableSet<Map<String, String>> testImmutableMapOf4() {
