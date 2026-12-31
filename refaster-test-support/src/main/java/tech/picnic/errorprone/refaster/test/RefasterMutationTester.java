@@ -190,7 +190,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
 
         dropAnnotations(method.mods, method.sym);
         if (IS_BEFORE_TEMPLATE.matches(method, state)
-            && (isOnlyBeforeTemplate()
+            && (getDefs(def -> IS_BEFORE_TEMPLATE.matches(def, state)).size() == 1
                 || !drop(method, rule.defs, method, defs -> rule.defs = defs))) {
           templateParameters = method.sym.params();
           swapParameters(method);
@@ -294,10 +294,6 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
         }
       }.scan((JCTree) testMethod.getParentPath().getLeaf());
       return methods.build();
-    }
-
-    private boolean isOnlyBeforeTemplate() {
-      return rule.defs.stream().filter(def -> IS_BEFORE_TEMPLATE.matches(def, state)).count() == 1;
     }
 
     /**
