@@ -15,7 +15,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableSortedMapRulesTest implements RefasterRuleCollectionTestCase {
   private static final ImmutableSortedMap<String, ? extends Integer> MAP =
-      ImmutableSortedMap.of("garply", 8);
+      ImmutableSortedMap.of("baz", 3);
 
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
@@ -57,15 +57,20 @@ final class ImmutableSortedMapRulesTest implements RefasterRuleCollectionTestCas
         ImmutableSortedMap.copyOf(ImmutableSortedMap.of("bar", 2).entrySet()),
         ImmutableSortedMap.copyOf(MAP.entrySet()),
         ImmutableSortedMap.<String, Integer>naturalOrder()
-            .putAll(ImmutableSortedMap.of("baz", 3))
+            .putAll(ImmutableSortedMap.of("qux", 4))
             .buildOrThrow(),
-        ImmutableSortedMap.copyOf(Iterables.cycle(Map.entry("qux", 4)), naturalOrder()),
+        ImmutableSortedMap.copyOf(Iterables.cycle(Map.entry("quux", 5)), naturalOrder()),
         ImmutableSortedMap.<String, Integer>naturalOrder()
-            .putAll(ImmutableSortedMap.of("quux", 5).entrySet())
+            .putAll(ImmutableSortedMap.of("corge", 6).entrySet())
             .buildOrThrow(),
-        Streams.stream(Iterables.cycle(Map.entry("corge", 6)))
+        ImmutableSortedMap.<String, Integer>naturalOrder()
+            .putAll(Iterables.<Map.Entry<String, ? extends Integer>>cycle(Map.entry("grault", 7)))
+            .buildOrThrow(),
+        Streams.stream(Iterables.cycle(Map.entry("garply", 8)))
             .collect(toImmutableSortedMap(Map.Entry::getKey, Map.Entry::getValue)),
-        ImmutableSortedMap.of("grault", 7).entrySet().stream()
+        ImmutableSortedMap.of("waldo", 9).entrySet().stream()
+            .collect(toImmutableSortedMap(Map.Entry::getKey, Map.Entry::getValue)),
+        ImmutableSet.<Map.Entry<String, ? extends Integer>>of(Map.entry("fred", 10)).stream()
             .collect(toImmutableSortedMap(Map.Entry::getKey, Map.Entry::getValue)));
   }
 

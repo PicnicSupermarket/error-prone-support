@@ -20,7 +20,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableListMultimapRulesTest implements RefasterRuleCollectionTestCase {
   private static final ImmutableListMultimap<String, ? extends Integer> MULTIMAP =
-      ImmutableListMultimap.of("waldo", 9);
+      ImmutableListMultimap.of("bar", 2);
 
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
@@ -54,13 +54,17 @@ final class ImmutableListMultimapRulesTest implements RefasterRuleCollectionTest
     return ImmutableSet.of(
         ImmutableListMultimap.copyOf(ImmutableListMultimap.of("foo", 1)),
         ImmutableListMultimap.copyOf(MULTIMAP),
-        ImmutableListMultimap.copyOf(ImmutableListMultimap.of("bar", 2)),
         ImmutableListMultimap.copyOf(ImmutableListMultimap.of("baz", 3)),
         ImmutableListMultimap.copyOf(ImmutableListMultimap.of("qux", 4)),
-        ImmutableListMultimap.copyOf(Iterables.cycle(Map.entry("quux", 5))),
+        ImmutableListMultimap.copyOf(ImmutableListMultimap.of("quux", 5)),
         ImmutableListMultimap.copyOf(Iterables.cycle(Map.entry("corge", 6))),
-        ImmutableListMultimap.copyOf(Iterables.cycle(Map.entry("grault", 7))),
-        ImmutableListMultimap.copyOf(ImmutableListMultimap.of("garply", 8).entries()));
+        ImmutableListMultimap.copyOf(
+            Iterables.<Map.Entry<String, ? extends Integer>>cycle(Map.entry("grault", 7))),
+        ImmutableListMultimap.copyOf(Iterables.cycle(Map.entry("garply", 8))),
+        ImmutableListMultimap.copyOf(Iterables.cycle(Map.entry("waldo", 9))),
+        ImmutableListMultimap.copyOf(ImmutableListMultimap.of("fred", 10).entries()),
+        ImmutableListMultimap.copyOf(
+            ImmutableSet.<Map.Entry<String, ? extends Integer>>of(Map.entry("plugh", 11))));
   }
 
   ImmutableListMultimap<Integer, String> testStreamCollectToImmutableListMultimap() {

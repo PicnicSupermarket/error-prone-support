@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
-  private static final ImmutableMap<String, ? extends Integer> MAP = ImmutableMap.of("grault", 7);
+  private static final ImmutableMap<String, ? extends Integer> MAP = ImmutableMap.of("bar", 2);
 
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
@@ -56,14 +56,19 @@ final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
     return ImmutableSet.of(
         ImmutableMap.copyOf(ImmutableMap.of("foo", 1).entrySet()),
         ImmutableMap.copyOf(MAP.entrySet()),
-        ImmutableMap.<String, Integer>builder().putAll(ImmutableMap.of("bar", 2)).buildOrThrow(),
-        Map.copyOf(ImmutableMap.of("baz", 3)),
+        ImmutableMap.<String, Integer>builder().putAll(ImmutableMap.of("baz", 3)).buildOrThrow(),
+        Map.copyOf(ImmutableMap.of("qux", 4)),
         ImmutableMap.<String, Integer>builder()
-            .putAll(ImmutableMap.of("qux", 4).entrySet())
+            .putAll(ImmutableMap.of("quux", 5).entrySet())
             .buildOrThrow(),
-        Streams.stream(Iterables.cycle(Map.entry("corge", 6)))
+        ImmutableMap.<String, Integer>builder()
+            .putAll(Iterables.<Map.Entry<String, ? extends Integer>>cycle(Map.entry("corge", 6)))
+            .buildOrThrow(),
+        Streams.stream(Iterables.cycle(Map.entry("grault", 7)))
             .collect(toImmutableMap(Map.Entry::getKey, Map.Entry::getValue)),
-        ImmutableMap.of("quux", 5).entrySet().stream()
+        ImmutableMap.of("garply", 8).entrySet().stream()
+            .collect(toImmutableMap(Map.Entry::getKey, Map.Entry::getValue)),
+        ImmutableSet.<Map.Entry<String, ? extends Integer>>of(Map.entry("waldo", 9)).stream()
             .collect(toImmutableMap(Map.Entry::getKey, Map.Entry::getValue)));
   }
 

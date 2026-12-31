@@ -20,7 +20,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableListMultimapRulesTest implements RefasterRuleCollectionTestCase {
   private static final ImmutableListMultimap<String, ? extends Integer> MULTIMAP =
-      ImmutableListMultimap.of("waldo", 9);
+      ImmutableListMultimap.of("bar", 2);
 
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
@@ -59,17 +59,22 @@ final class ImmutableListMultimapRulesTest implements RefasterRuleCollectionTest
         ImmutableListMultimap.copyOf(ImmutableListMultimap.of("foo", 1).entries()),
         ImmutableListMultimap.copyOf(MULTIMAP.entries()),
         ImmutableListMultimap.<String, Integer>builder()
-            .putAll(ImmutableListMultimap.of("bar", 2))
+            .putAll(ImmutableListMultimap.of("baz", 3))
             .build(),
-        ImmutableMultimap.copyOf(ImmutableListMultimap.of("baz", 3)),
-        ImmutableMultimap.copyOf(ImmutableListMultimap.of("qux", 4).entries()),
+        ImmutableMultimap.copyOf(ImmutableListMultimap.of("qux", 4)),
+        ImmutableMultimap.copyOf(ImmutableListMultimap.of("quux", 5).entries()),
         ImmutableListMultimap.<String, Integer>builder()
-            .putAll(Iterables.cycle(Map.entry("quux", 5)))
+            .putAll(Iterables.cycle(Map.entry("corge", 6)))
             .build(),
-        Streams.stream(Iterables.cycle(Map.entry("corge", 6)))
+        ImmutableListMultimap.<String, Integer>builder()
+            .putAll(Iterables.<Map.Entry<String, ? extends Integer>>cycle(Map.entry("grault", 7)))
+            .build(),
+        Streams.stream(Iterables.cycle(Map.entry("garply", 8)))
             .collect(toImmutableListMultimap(Map.Entry::getKey, Map.Entry::getValue)),
-        ImmutableMultimap.copyOf(Iterables.cycle(Map.entry("grault", 7))),
-        ImmutableListMultimap.of("garply", 8).entries().stream()
+        ImmutableMultimap.copyOf(Iterables.cycle(Map.entry("waldo", 9))),
+        ImmutableListMultimap.of("fred", 10).entries().stream()
+            .collect(toImmutableListMultimap(Map.Entry::getKey, Map.Entry::getValue)),
+        ImmutableSet.<Map.Entry<String, ? extends Integer>>of(Map.entry("plugh", 11)).stream()
             .collect(toImmutableListMultimap(Map.Entry::getKey, Map.Entry::getValue)));
   }
 

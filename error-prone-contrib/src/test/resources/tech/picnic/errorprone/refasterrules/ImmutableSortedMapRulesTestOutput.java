@@ -15,7 +15,7 @@ import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableSortedMapRulesTest implements RefasterRuleCollectionTestCase {
   private static final ImmutableSortedMap<String, ? extends Integer> MAP =
-      ImmutableSortedMap.of("garply", 8);
+      ImmutableSortedMap.of("baz", 3);
 
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
@@ -55,11 +55,15 @@ final class ImmutableSortedMapRulesTest implements RefasterRuleCollectionTestCas
         ImmutableSortedMap.copyOf(ImmutableSortedMap.of("foo", 1)),
         ImmutableSortedMap.copyOf(ImmutableSortedMap.of("bar", 2)),
         ImmutableSortedMap.copyOf(MAP),
-        ImmutableSortedMap.copyOf(ImmutableSortedMap.of("baz", 3)),
-        ImmutableSortedMap.copyOf(Iterables.cycle(Map.entry("qux", 4))),
-        ImmutableSortedMap.copyOf(ImmutableSortedMap.of("quux", 5).entrySet()),
-        ImmutableSortedMap.copyOf(Iterables.cycle(Map.entry("corge", 6))),
-        ImmutableSortedMap.copyOf(ImmutableSortedMap.of("grault", 7).entrySet()));
+        ImmutableSortedMap.copyOf(ImmutableSortedMap.of("qux", 4)),
+        ImmutableSortedMap.copyOf(Iterables.cycle(Map.entry("quux", 5))),
+        ImmutableSortedMap.copyOf(ImmutableSortedMap.of("corge", 6).entrySet()),
+        ImmutableSortedMap.copyOf(
+            Iterables.<Map.Entry<String, ? extends Integer>>cycle(Map.entry("grault", 7))),
+        ImmutableSortedMap.copyOf(Iterables.cycle(Map.entry("garply", 8))),
+        ImmutableSortedMap.copyOf(ImmutableSortedMap.of("waldo", 9).entrySet()),
+        ImmutableSortedMap.copyOf(
+            ImmutableSet.<Map.Entry<String, ? extends Integer>>of(Map.entry("fred", 10))));
   }
 
   Collector<Integer, ?, ImmutableSortedMap<String, Double>> testToImmutableSortedMap() {

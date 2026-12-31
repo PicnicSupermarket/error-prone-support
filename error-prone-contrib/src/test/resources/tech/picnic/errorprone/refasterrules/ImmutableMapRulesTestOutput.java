@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import tech.picnic.errorprone.refaster.test.RefasterRuleCollectionTestCase;
 
 final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
-  private static final ImmutableMap<String, ? extends Integer> MAP = ImmutableMap.of("grault", 7);
+  private static final ImmutableMap<String, ? extends Integer> MAP = ImmutableMap.of("bar", 2);
 
   @Override
   public ImmutableSet<Object> elidedTypesAndStaticImports() {
@@ -53,11 +53,15 @@ final class ImmutableMapRulesTest implements RefasterRuleCollectionTestCase {
     return ImmutableSet.of(
         ImmutableMap.copyOf(ImmutableMap.of("foo", 1)),
         ImmutableMap.copyOf(MAP),
-        ImmutableMap.copyOf(ImmutableMap.of("bar", 2)),
         ImmutableMap.copyOf(ImmutableMap.of("baz", 3)),
-        ImmutableMap.copyOf(ImmutableMap.of("qux", 4).entrySet()),
-        ImmutableMap.copyOf(Iterables.cycle(Map.entry("corge", 6))),
-        ImmutableMap.copyOf(ImmutableMap.of("quux", 5).entrySet()));
+        ImmutableMap.copyOf(ImmutableMap.of("qux", 4)),
+        ImmutableMap.copyOf(ImmutableMap.of("quux", 5).entrySet()),
+        ImmutableMap.copyOf(
+            Iterables.<Map.Entry<String, ? extends Integer>>cycle(Map.entry("corge", 6))),
+        ImmutableMap.copyOf(Iterables.cycle(Map.entry("grault", 7))),
+        ImmutableMap.copyOf(ImmutableMap.of("garply", 8).entrySet()),
+        ImmutableMap.copyOf(
+            ImmutableSet.<Map.Entry<String, ? extends Integer>>of(Map.entry("waldo", 9))));
   }
 
   ImmutableMap<Integer, String> testStreamCollectToImmutableMap() {
