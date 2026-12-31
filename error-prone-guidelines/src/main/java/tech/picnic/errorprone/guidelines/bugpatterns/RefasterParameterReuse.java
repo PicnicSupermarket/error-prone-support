@@ -107,7 +107,10 @@ public final class RefasterParameterReuse extends BugChecker implements Variable
       @Override
       public Integer visitMethodInvocation(MethodInvocationTree node, @Nullable Void unused) {
         return REFASTER_ANY_OF.matches(node, state)
-            ? node.getArguments().stream().mapToInt(a -> reduce(scan(a, null), 0)).min().orElse(0)
+            ? node.getArguments().stream()
+                .mapToInt(a -> requireNonNullElse(scan(a, null), 0))
+                .min()
+                .orElse(0)
             : super.visitMethodInvocation(node, null);
       }
 
