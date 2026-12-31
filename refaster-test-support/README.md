@@ -84,10 +84,12 @@ src/
 ## How to find untested or redundant code
 
 The above does not guarantee that the test input file exercises all code in a
-rule collection. `RefasterMutationTester#validate` additionally reports any
-`@BeforeTemplate` method, `Refaster#anyOf` argument, and `@Matches` or
-`@NotMatches` constraint that can be dropped without affecting how that file is
-rewritten:
+rule collection. `RefasterMutationTester#validate` additionally reports the
+following code, if changing it does not affect how that file is rewritten:
+
+- `@BeforeTemplate` methods, `Refaster#anyOf` arguments, and `@Matches`,
+  `@NotMatches` and `@Repeated` annotations that can be dropped.
+- Parameters of the same type that can be swapped.
 
 ```java
 RefasterMutationTester.validate(
