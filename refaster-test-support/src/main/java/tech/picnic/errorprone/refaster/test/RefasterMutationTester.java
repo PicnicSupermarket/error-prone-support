@@ -38,9 +38,12 @@ import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.tools.javac.api.JavacTrees;
 import com.sun.tools.javac.code.Attribute;
+import com.sun.tools.javac.code.Flags;
 import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Symbol.ClassSymbol;
+import com.sun.tools.javac.code.Symbol.MethodSymbol;
 import com.sun.tools.javac.code.Symbol.VarSymbol;
+import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.tree.JCTree;
 import com.sun.tools.javac.tree.JCTree.JCAnnotation;
 import com.sun.tools.javac.tree.JCTree.JCClassDecl;
@@ -49,6 +52,7 @@ import com.sun.tools.javac.tree.JCTree.JCIdent;
 import com.sun.tools.javac.tree.JCTree.JCMethodDecl;
 import com.sun.tools.javac.tree.JCTree.JCMethodInvocation;
 import com.sun.tools.javac.tree.JCTree.JCModifiers;
+import com.sun.tools.javac.tree.JCTree.JCNewClass;
 import com.sun.tools.javac.tree.JCTree.JCVariableDecl;
 import com.sun.tools.javac.tree.TreeScanner;
 import com.sun.tools.javac.tree.TreeTranslator;
@@ -61,6 +65,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 /**
  * A {@link BugChecker} that performs mutation testing of a Refaster rule collection, by flagging
@@ -77,12 +82,19 @@ import java.util.function.Predicate;
  *
  * <p>If such a change has no effect, then either the test input file lacks a case for the code, or
  * the code is redundant.
+ *
+ * <p>Additionally flagged are {@link BeforeTemplate} method expressions that invoke a method or
+ * constructor for which a more specific overload exists, if that overload applies to some of the
+ * template's arguments. Such invocations are not matched. This does not concern deprecated
+ * overloads, nor those that any rule's test uses.
  */
 // XXX: Code whose matches are all discarded by the `Refaster` check, due to overlap with other
 // matches, isn't flagged. Consider covering this case.
 // XXX: Refaster treats all templates as blocks if an earlier one is a block. Dropping the latter
 // may thus change how the others are matched, causing it to not be flagged, or an exception.
 // Consider covering this case.
+// XXX: More specific overloads that are declared by a supertype, or that are invoked with a
+// differing number of varargs elements, aren't flagged. Consider covering these cases.
 @BugPattern(
     summary = "This code is untested or redundant, as changing it does not fail any test",
     linkType = NONE,
@@ -194,8 +206,15 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     }
 
     @Override
+    public void visitNewClass(JCNewClass tree) {
+      checkOverloads(tree, tree.constructor, tree.args);
+      super.visitNewClass(tree);
+    }
+
+    @Override
     public void visitApply(JCMethodInvocation tree) {
       if (!REFASTER_ANY_OF.matches(tree, state)) {
+        checkOverloads(tree, ASTHelpers.getSymbol(tree), tree.args);
         super.visitApply(tree);
         return;
       }
@@ -222,6 +241,59 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
           }
         }
       }.translate(rule);
+    }
+
+    private void checkOverloads(JCTree tree, Symbol method, List<JCExpression> arguments) {
+      for (Symbol overload : method.owner.members().getSymbolsByName(method.name)) {
+        if (overload.kind == method.kind
+            && overload != method
+            && overload.isPublic()
+            && !overload.isDeprecated()
+            && (overload.flags() & Flags.SYNTHETIC) == 0
+            && isMoreSpecific(overload, method, arguments)
+            && !getTestedMethods().contains(overload)) {
+          state.reportMatch(
+              buildDescription(tree).setMessage("No test covers overload `%s`", overload).build());
+        }
+      }
+    }
+
+    private boolean isMoreSpecific(Symbol overload, Symbol method, List<JCExpression> arguments) {
+      List<Type> overloadTypes = overload.type.getParameterTypes();
+      List<Type> types = method.type.getParameterTypes();
+      return overloadTypes.size() == arguments.size()
+          && types.size() == arguments.size()
+          && IntStream.range(0, arguments.size())
+              .allMatch(i ->
+                  ASTHelpers.isSameType(overloadTypes.get(i), types.get(i), state)
+                      || isNarrower(overloadTypes.get(i), arguments.get(i)));
+    }
+
+    /**
+     * Tells whether the type is a subtype of that of the given template parameter.
+     *
+     * <p>Parameters that accept any object are ignored, as the overloads that these don't match
+     * tend to have different semantics.
+     */
+    private boolean isNarrower(Type type, JCExpression argument) {
+      return templateParameters.contains(ASTHelpers.getSymbol(argument))
+          && !ASTHelpers.isSameType(argument.type, state.getSymtab().objectType, state)
+          && ASTHelpers.isSubtype(type, argument.type, state);
+    }
+
+    /** Returns the methods used by any rule's test. */
+    private ImmutableSet<Symbol> getTestedMethods() {
+      ImmutableSet.Builder<Symbol> methods = ImmutableSet.builder();
+      new TreeScanner() {
+        @Override
+        public void scan(JCTree tree) {
+          if (ASTHelpers.getSymbol(tree) instanceof MethodSymbol method) {
+            methods.add(method);
+          }
+          super.scan(tree);
+        }
+      }.scan((JCTree) testMethod.getParentPath().getLeaf());
+      return methods.build();
     }
 
     private boolean isOnlyBeforeTemplate() {
