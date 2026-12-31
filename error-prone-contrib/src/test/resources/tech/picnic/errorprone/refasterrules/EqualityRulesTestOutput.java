@@ -36,10 +36,12 @@ final class EqualityRulesTest implements RefasterRuleCollectionTestCase {
         v -> v == RoundingMode.UP);
   }
 
-  boolean testObjectEquals() {
+  ImmutableSet<Boolean> testObjectEquals() {
     // XXX: When boxing is involved this rule seems to break. Example:
     // `Stream.of(1).anyMatch(e -> Integer.MIN_VALUE.equals(e))`.
-    return Stream.of("foo").anyMatch("bar"::equals);
+    return ImmutableSet.of(
+        Stream.of("foo").anyMatch(s -> toString().equals(s)),
+        Stream.of("bar").anyMatch("baz"::equals));
   }
 
   boolean testBooleanIdentity() {

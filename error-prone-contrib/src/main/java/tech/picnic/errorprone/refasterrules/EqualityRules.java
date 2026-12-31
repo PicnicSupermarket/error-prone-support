@@ -69,7 +69,7 @@ final class EqualityRules {
   // non-null.
   static final class ObjectEquals<T> {
     @BeforeTemplate
-    Predicate<T> before(T v) {
+    Predicate<T> before(@NotMatches(RequiresComputation.class) T v) {
       return e -> v.equals(e);
     }
 
