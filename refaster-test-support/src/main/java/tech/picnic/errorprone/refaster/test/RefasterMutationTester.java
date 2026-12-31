@@ -7,6 +7,7 @@ import static com.google.errorprone.matchers.Matchers.anyOf;
 import static com.google.errorprone.matchers.Matchers.hasAnnotation;
 import static com.google.errorprone.matchers.Matchers.isType;
 import static com.google.errorprone.matchers.Matchers.staticMethod;
+import static java.util.Objects.requireNonNull;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
@@ -30,6 +31,7 @@ import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import com.google.errorprone.refaster.annotation.Matches;
 import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.Repeated;
+import com.google.errorprone.suppliers.Supplier;
 import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.ClassTree;
@@ -78,8 +80,8 @@ import java.util.stream.IntStream;
  *   <li>Dropping a {@link BeforeTemplate} method, a {@link Refaster#anyOf} argument, or an {@link
  *       AlsoNegation}, {@link Matches} or {@link NotMatches} annotation.
  *   <li>Having a {@link Repeated} parameter match exactly one argument.
- *   <li>Swapping two non-repeated parameters of the same erased type, within a {@link
- *       BeforeTemplate} method or {@link Refaster#anyOf} argument.
+ *   <li>Swapping two non-repeated parameters of the same erased type that the replacement also
+ *       uses, within a {@link BeforeTemplate} method or {@link Refaster#anyOf} argument.
  * </ul>
  *
  * <p>If such a change has no effect, then either the test input file lacks a case for the code, or
@@ -92,6 +94,9 @@ import java.util.stream.IntStream;
  */
 // XXX: Code whose matches are all discarded by the `Refaster` check, due to overlap with other
 // matches, isn't flagged. Consider covering this case.
+// XXX: Refaster treats all templates as blocks if an earlier one is a block. Dropping the latter
+// may thus change how the others are matched, causing it to not be flagged, or an exception.
+// Consider covering this case.
 // XXX: `@Placeholder#allowsIdentity` and `@MayOptionallyUse` aren't flagged. Dropping these rarely
 // affects a test, while a test for these would mostly cover Refaster itself.
 // XXX: More specific overloads that are declared by a supertype, or that are invoked with a
@@ -115,6 +120,13 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       staticMethod().onClass(Refaster.class.getCanonicalName()).named("anyOf");
   private static final Matcher<ExpressionTree> REFASTER_AS_VARARGS =
       staticMethod().onClass(Refaster.class.getCanonicalName()).named("asVarargs");
+  private static final Supplier<Symbol> REFASTER_ANY_OF_METHOD =
+      VisitorState.memoize(state ->
+          requireNonNull(
+                  state.getSymbolFromString(Refaster.class.getCanonicalName()),
+                  "`Refaster` not found")
+              .members()
+              .findFirst(state.getName("anyOf")));
 
   /** Instantiates a new {@link RefasterMutationTester} instance. */
   public RefasterMutationTester() {}
@@ -169,7 +181,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     private final VisitorState state;
     private final ErrorProneEndPosTable endPositions;
     private final ImmutableSet<Replacement> replacements;
-    private JCMethodDecl template;
+    private List<VarSymbol> templateParameters = List.nil();
 
     RuleMutator(JCClassDecl rule, TreePath testMethod, VisitorState state) {
       this.rule = rule;
@@ -189,9 +201,9 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
         if (IS_BEFORE_TEMPLATE.matches(method, state)
             && (isOnlyBeforeTemplate()
                 || !drop(method, rule.defs, method, defs -> rule.defs = defs))) {
-          template = method;
-          swapParameters(template);
-          scan(template);
+          templateParameters = method.sym.params();
+          swapParameters(method);
+          scan(method);
         }
       }
     }
@@ -259,7 +271,9 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
           && IntStream.range(0, arguments.size())
               .allMatch(i ->
                   ASTHelpers.isSameType(overloadTypes.get(i), types.get(i), state)
-                      || isNarrower(overloadTypes.get(i), arguments.get(i)));
+                      || isNarrower(overloadTypes.get(i), arguments.get(i))
+                      || (ASTHelpers.isSubtype(arguments.get(i).type, overloadTypes.get(i), state)
+                          && ASTHelpers.isSubtype(overloadTypes.get(i), types.get(i), state)));
     }
 
     /**
@@ -270,7 +284,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
      */
     private boolean isNarrower(Type type, JCExpression argument) {
       return argument instanceof JCIdent identifier
-          && template.sym.params().contains(identifier.sym)
+          && templateParameters.contains(identifier.sym)
           && !ASTHelpers.isSameType(identifier.type, state.getSymtab().objectType, state)
           && ASTHelpers.isSubtype(type, identifier.type, state);
     }
@@ -304,7 +318,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
               getIdentifiers(List.of(tree)),
               getIdentifiers(getDefs(def -> !IS_BEFORE_TEMPLATE.matches(def, state))));
       ImmutableList<VarSymbol> parameters =
-          template.sym.params().stream()
+          templateParameters.stream()
               .filter(parameter -> identifiers.contains(parameter.name))
               .filter(parameter ->
                   !ASTHelpers.hasAnnotation(parameter, Repeated.class.getCanonicalName(), state))
@@ -313,6 +327,8 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       for (VarSymbol first : parameters) {
         for (VarSymbol second : parameters) {
           if (first.pos < second.pos && ASTHelpers.isSameType(first.type, second.type, state)) {
+            // XXX: Pitest exchanges `first` and `second` here. That mutant can't be killed, as the
+            // swap is symmetric.
             Runnable swap =
                 () ->
                     new TreeScanner() {
@@ -352,13 +368,10 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
      * <p>The replacement code can't refer to such an argument, so only the matches are compared.
      */
     private void limitToOneArgument(JCExpression parameter) {
-      Symbol anyOf =
-          state
-              .getSymbolFromString(Refaster.class.getCanonicalName())
-              .members()
-              .findFirst(state.getName("anyOf"));
       TreeMaker maker = state.getTreeMaker();
-      JCTree argument = maker.Apply(List.nil(), maker.QualIdent(anyOf), List.of(parameter));
+      JCTree argument =
+          maker.Apply(
+              List.nil(), maker.QualIdent(REFASTER_ANY_OF_METHOD.get(state)), List.of(parameter));
 
       List<JCTree> defs = rule.defs;
       rule.defs = getDefs(def -> !IS_AFTER_TEMPLATE.matches(def, state));
@@ -371,12 +384,13 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
 
     private void replace(JCTree original, JCTree replacement) {
       new TreeTranslator() {
+        @CanIgnoreReturnValue
         @Override
         @SuppressWarnings("unchecked" /* The replacement is an expression, like the original. */)
         public <T extends JCTree> T translate(T tree) {
           return tree == original ? (T) replacement : super.translate(tree);
         }
-      }.translate(template);
+      }.translate(rule);
     }
 
     private void dropAnnotations(JCModifiers modifiers, Symbol symbol) {
@@ -391,7 +405,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       }
     }
 
-    private void setAttributes(Symbol symbol, List<Attribute.Compound> attributes) {
+    private static void setAttributes(Symbol symbol, List<Attribute.Compound> attributes) {
       symbol.resetAnnotations();
       symbol.setDeclarationAttributes(attributes);
     }
