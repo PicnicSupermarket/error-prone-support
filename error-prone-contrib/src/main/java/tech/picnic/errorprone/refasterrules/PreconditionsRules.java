@@ -12,11 +12,13 @@ import com.google.common.base.Preconditions;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.RequiresComputation;
 
 /** Refaster rules related to expressions dealing with {@link Preconditions}. */
 @OnlineDocumentation
@@ -44,7 +46,7 @@ final class PreconditionsRules {
   static final class CheckArgumentNotWithString {
     @BeforeTemplate
     @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
-    void before(boolean expression, String errorMessage) {
+    void before(boolean expression, @NotMatches(RequiresComputation.class) String errorMessage) {
       if (expression) {
         throw new IllegalArgumentException(errorMessage);
       }
@@ -66,7 +68,7 @@ final class PreconditionsRules {
    */
   static final class CheckElementIndex {
     @BeforeTemplate
-    void before(int index, int size, String desc) {
+    void before(int index, int size, @NotMatches(RequiresComputation.class) String desc) {
       if (index < 0 || index >= size) {
         throw new IndexOutOfBoundsException(desc);
       }
@@ -129,7 +131,7 @@ final class PreconditionsRules {
       "PreferPreconditions" /* This violation will be rewritten. */,
       "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
     })
-    void before(T obj, String message) {
+    void before(T obj, @NotMatches(RequiresComputation.class) String message) {
       if (obj == null) {
         throw new NullPointerException(message);
       }
@@ -167,7 +169,7 @@ final class PreconditionsRules {
    */
   static final class CheckPositionIndexWithString {
     @BeforeTemplate
-    void before(int index, int size, String desc) {
+    void before(int index, int size, @NotMatches(RequiresComputation.class) String desc) {
       if (index < 0 || index > size) {
         throw new IndexOutOfBoundsException(desc);
       }
@@ -201,7 +203,7 @@ final class PreconditionsRules {
   static final class CheckStateNotWithString {
     @BeforeTemplate
     @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
-    void before(boolean expression, String errorMessage) {
+    void before(boolean expression, @NotMatches(RequiresComputation.class) String errorMessage) {
       if (expression) {
         throw new IllegalStateException(errorMessage);
       }
