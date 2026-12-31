@@ -1841,7 +1841,9 @@
                 `BugChecker` test code and the Refaster test files) does not
                 exhibit anti-patterns other than those associated with the
                 check/rule under test. Ideally all test cases are realistic. -->
-                <error-prone.self-check-args>-Xep:MethodReferenceUsage:OFF</error-prone.self-check-args>
+                <!-- XXX: Enable `RefasterParameterReuse` once the rules that
+                it flags document this caveat and suppress the warning. -->
+                <error-prone.self-check-args>-Xep:MethodReferenceUsage:OFF -Xep:RefasterParameterReuse:OFF</error-prone.self-check-args>
             </properties>
             <build>
                 <plugins>
