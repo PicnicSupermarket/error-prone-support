@@ -90,7 +90,7 @@ if [ -n "${report_directory}" ]; then
   mkdir -p "${report_directory}"
 else
   report_directory="$(mktemp -d)"
-  trap 'rm -rf -- "${report_directory}"' INT TERM HUP EXIT
+  trap 'rm -rf -- "${report_directory}"' EXIT
 fi
 
 case "$(uname -s)" in

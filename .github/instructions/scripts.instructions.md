@@ -194,12 +194,12 @@ register a `trap` for cleanup immediately:
 
 ```sh
 tmp_dir="$(mktemp -d)"
-trap 'rm -rf -- "${tmp_dir}"' INT TERM HUP EXIT
+trap 'rm -rf -- "${tmp_dir}"' EXIT
 ```
 
-Always trap all four signals: `INT` (Ctrl+C), `TERM` (kill), `HUP` (hangup),
-and `EXIT` (normal exit). Always include `--` in the `rm` command to prevent
-filename interpretation.
+Trap only `EXIT`: Bash also runs it when `INT`, `TERM` or `HUP` ends the
+script, while trapping those signals lets the script continue. Always include
+`--` in the `rm` command to prevent filename interpretation.
 
 ## Path handling
 

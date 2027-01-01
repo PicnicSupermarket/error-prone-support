@@ -27,7 +27,7 @@ run_id=$(
 gh run watch --exit-status "${run_id}"
 
 tmp_dir="$(mktemp -d)"
-trap 'rm -rf -- "${tmp_dir}"' INT TERM HUP EXIT
+trap 'rm -rf -- "${tmp_dir}"' EXIT
 
 has_artifact=$(
   gh api "repos/{owner}/{repo}/actions/runs/${run_id}/artifacts" \
