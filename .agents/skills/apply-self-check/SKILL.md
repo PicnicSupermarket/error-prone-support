@@ -23,5 +23,8 @@ Use this skill to apply automated fixes and resolve build warnings.
    Ignore warnings that are non-actionable or unrelated to the current change.
    **Batch-fix** the remaining warnings in one pass, then re-run
    `./run-full-build.sh`.
-5. **Repeat** steps 3-4 until the build passes.
+5. **Repeat** steps 3-4 until the build passes. Then run the integration tests
+   if the [workflow][workflow] calls for them.
 6. **Commit** any manual fixes.
+
+[workflow]: ../../../AGENTS.md#workflow

@@ -29,8 +29,8 @@ and as much for tests as for the code under test:
   that fails to compile, or that changes behaviour without saying so, is a
   defect even if only one obscure case triggers it. The same goes for a crash
   on any valid Java code. Find the edge cases, cover each with a test, and
-  document any remaining change in behaviour with an `XXX` comment. Favour
-  correctness and precision over speed.
+  document any remaining change in behaviour. Favour correctness and precision
+  over speed.
 - **Scope.** Leaving a case alone is always safe, so each supported case must
   be worth its code and tests. Common cases are, and so are rare ones that cost
   next to nothing or that keep the treatment of similar code consistent.
