@@ -178,7 +178,7 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     return callingMethod.getSimpleName().equals(calledMethod.getSimpleName())
         && (callingMethod.enclClass().equals(calledMethod.enclClass())
             || ((receiver == null
-                    || calledMethod.isStatic()
+                    || callingMethod.enclClass().equals(ASTHelpers.getSymbol(receiver))
                     || receiver.toString().matches("(.*\\.)?(this|super)"))
                 && callingMethod
                     .enclClass()
@@ -296,6 +296,7 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     if (argument.getArguments().size() == 1
         && overloads.stream()
             .filter(m -> !m.isVarArgs() && m.params().size() == parameters.size())
+            .filter(m -> overloads.stream().noneMatch(o -> isOverriddenBy(m, o, state)))
             .anyMatch(m ->
                 isIncompatibleElementOverload(
                     m,
@@ -330,6 +331,12 @@ public final class ExplicitArgumentEnumeration extends BugChecker
             || !types.isSameType(
                 types.boxedTypeOrType(parameterType),
                 types.erasure(types.wildUpperBound(iterableElementType))));
+  }
+
+  private static boolean isOverriddenBy(
+      MethodSymbol method, MethodSymbol other, VisitorState state) {
+    return !method.equals(other)
+        && other.overrides(method, other.enclClass(), state.getTypes(), /* checkResult= */ false);
   }
 
   private static boolean isCompatibleVarargsOverload(
