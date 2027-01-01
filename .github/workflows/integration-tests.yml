@@ -175,7 +175,11 @@ jobs:
         uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
-          java-version: 25.0.5
+          # Each integration test selects one of these JDKs. The last one is
+          # used to build this project.
+          java-version: |
+            21.0.13
+            25.0.5
           java-distribution: temurin
           maven-version: 3.10.3
           cache-enabled: false
@@ -222,9 +226,10 @@ jobs:
       - name: Install Harden-Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
-          # We can't use `disable-sudo-and-containers` here, as some
-          # integration test projects have tests that start Docker containers.
-          disable-sudo: true
+          # The `prometheus-java-client` integration test has tests that start
+          # Docker containers.
+          disable-sudo: ${{ matrix.integration-test == 'prometheus-java-client' }}
+          disable-sudo-and-containers: ${{ matrix.integration-test != 'prometheus-java-client' }}
           allowed-endpoints: >
             api.adoptium.net:443
             api.github.com:443
@@ -267,7 +272,11 @@ jobs:
         uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
-          java-version: 25.0.5
+          # Each integration test selects one of these JDKs. The last one is
+          # used to build this project.
+          java-version: |
+            21.0.13
+            25.0.5
           java-distribution: temurin
           maven-version: 3.10.3
           cache-enabled: false
