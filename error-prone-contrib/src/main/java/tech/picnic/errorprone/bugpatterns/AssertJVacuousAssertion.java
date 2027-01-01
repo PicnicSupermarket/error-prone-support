@@ -61,6 +61,8 @@ import tech.picnic.errorprone.utils.SourceCode;
 // XXX: Subjects are compared by source code. An assertion is thus not flagged if the enclosing
 // method asserts the presence of elements for an equally named variable in another block, or for an
 // earlier value of the same variable.
+// XXX: Assertions inside other lambda expressions with parameters are ignored, even if these
+// establish the presence of elements of a subject that is unrelated to such a parameter.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "This assertion also passes if there are no elements; assert that there are some",
@@ -144,7 +146,9 @@ public final class AssertJVacuousAssertion extends BugChecker
           staticMethod()
               .onClassAny(
                   "org.assertj.core.api.Assumptions", "org.assertj.core.api.BDDAssumptions"),
-          instanceMethod().onDescendantOf("org.assertj.core.api.WithAssumptions"));
+          instanceMethod()
+              .onDescendantOf("org.assertj.core.api.WithAssumptions")
+              .withNameMatching(Pattern.compile("assumeThat.*")));
   private static final Matcher<ExpressionTree> EXEMPT_SUBJECT =
       anyOf(
           /* Subsequent assertions are covered by the first one, which is flagged if necessary. */
