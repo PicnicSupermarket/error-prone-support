@@ -53,8 +53,7 @@ public final class ConstantNaming extends BugChecker implements VariableTreeMatc
    * Flag using which constant names that must not be flagged (in addition to those defined by
    * {@link #DEFAULT_EXEMPTED_NAMES}) can be specified.
    */
-  private static final String ADDITIONAL_EXEMPTED_NAMES_FLAG =
-      "CanonicalConstantNaming:ExemptedNames";
+  private static final String ADDITIONAL_EXEMPTED_NAMES_FLAG = "ConstantNaming:ExemptedNames";
 
   private final ImmutableSet<String> exemptedNames;
 
