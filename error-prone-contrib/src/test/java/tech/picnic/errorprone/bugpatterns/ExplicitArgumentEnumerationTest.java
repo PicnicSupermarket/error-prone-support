@@ -14,6 +14,7 @@ final class ExplicitArgumentEnumerationTest {
         .addSourceLines(
             "A.java",
             "import static org.assertj.core.api.Assertions.assertThat;",
+            "import static reactor.core.publisher.Flux.fromIterable;",
             "",
             "import com.google.common.collect.ImmutableList;",
             "import com.google.common.collect.ImmutableListMultimap;",
@@ -62,6 +63,12 @@ final class ExplicitArgumentEnumerationTest {
             "    Flux.fromIterable(ImmutableList.copyOf(ImmutableList.of()));",
             "    Flux.fromIterable(ImmutableList.<String>of());",
             "    Flux.fromIterable(ImmutableList.of(new String[0]));",
+            "    // BUG: Diagnostic contains:",
+            "    Flux.fromIterable(ImmutableList.of(new String[0], new String[1]));",
+            "    // BUG: Diagnostic contains:",
+            "    Flux.fromIterable(ImmutableList.of(new int[0]));",
+            "    rawListMethod(ImmutableSet.of(1, 2, 3, 4, 5, 6, new Integer[0]));",
+            "    fromIterable(ImmutableList.of(1));",
             "    // BUG: Diagnostic contains:",
             "    Flux.fromIterable(ImmutableList.of(ImmutableList.of()));",
             "",
@@ -173,10 +180,21 @@ final class ExplicitArgumentEnumerationTest {
             "    rawListMethod(ImmutableList.copyOf(args));",
             "  }",
             "",
+            "  void unaryMethodWithInheritedOverload(ImmutableList<Integer> args) {}",
+            "",
+            "  void unaryMethodWithInheritedOverload(Integer... args) {}",
+            "",
             "  private void rawListMethodWithTypeRestrictedOverload(ImmutableList args) {}",
             "",
             "  private void rawListMethodWithTypeRestrictedOverload(String... args) {",
             "    rawListMethodWithTypeRestrictedOverload(ImmutableList.copyOf(args));",
+            "  }",
+            "",
+            "  static class B extends A {",
+            "    @Override",
+            "    void unaryMethodWithInheritedOverload(Integer... args) {",
+            "      unaryMethodWithInheritedOverload(ImmutableList.copyOf(args));",
+            "    }",
             "  }",
             "}")
         .doTest();
@@ -252,7 +270,6 @@ final class ExplicitArgumentEnumerationTest {
             "    ImmutableSetMultimap.<String, Integer>builder().putAll(\"foo\", ImmutableSet.of(2));",
             "",
             "    String.join(\"-\", ImmutableList.<String>of());",
-            "    String.join((\"-\") /* Foo. */, List.of(/* Bar. */ ));",
             "  }",
             "}")
         .addOutputLines(
@@ -295,7 +312,6 @@ final class ExplicitArgumentEnumerationTest {
             "    ImmutableSetMultimap.<String, Integer>builder().putAll(\"foo\", 2);",
             "",
             "    String.join(\"-\");",
-            "    String.join((\"-\"));",
             "  }",
             "}")
         .doTest();

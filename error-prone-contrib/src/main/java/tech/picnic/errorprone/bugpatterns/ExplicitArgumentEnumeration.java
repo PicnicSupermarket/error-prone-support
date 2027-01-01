@@ -39,10 +39,8 @@ import com.sun.tools.javac.code.Types;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
 import javax.lang.model.element.Element;
 import tech.picnic.errorprone.utils.SourceCode;
 
@@ -67,6 +65,10 @@ import tech.picnic.errorprone.utils.SourceCode;
 // would allow simplifying e.g. invocations of `Flux#fromStream` to `Flux#just`.
 // XXX: Consider also rewrites in the opposite direction, where `overload(collection.toArray(..))`
 // can be simplified to `overload(collection)`, provided that a suitable overload exists.
+// XXX: Unwrapping an empty iterable may yield an ambiguous call if there are multiple varargs
+// overloads, and causes AssertJ's `containsAll(emptyList())` to fail for non-empty subjects.
+// XXX: Explicit type arguments are dropped if the invoked method isn't generic, though e.g. a
+// lambda expression may rely on them.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Iterable creation can be avoided by using a varargs alternative method",
@@ -98,7 +100,10 @@ public final class ExplicitArgumentEnumeration extends BugChecker
                   state.getTypes().isArray(((MethodSymbol) symbol).params().getFirst().type))),
           staticMethod().onClass(Arrays.class.getCanonicalName()).named("asList"));
   private static final Matcher<ExpressionTree> FLUX =
-      staticMethod().onDescendantOf("reactor.core.publisher.Flux");
+      allOf(
+          staticMethod().onDescendantOf("reactor.core.publisher.Flux"),
+          /* The alternative to a statically imported method is likely not imported. */
+          (tree, state) -> ASTHelpers.getReceiver(tree) != null);
   private static final Matcher<ExpressionTree> IMMUTABLE_COLLECTION_BUILDER =
       instanceMethod().onDescendantOf(ImmutableCollection.Builder.class.getCanonicalName());
   private static final Matcher<ExpressionTree> OBJECT_ENUMERABLE_ASSERT =
@@ -169,33 +174,35 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     }
 
     MethodSymbol callingMethod = ASTHelpers.getSymbol(enclosingMethod);
-    return Objects.equals(callingMethod.getEnclosingElement(), calledMethod.getEnclosingElement())
+    return callingMethod.enclClass().isSubClass(calledMethod.enclClass(), state.getTypes())
         && callingMethod.getSimpleName().equals(calledMethod.getSimpleName());
   }
 
-  /**
-   * Tells whether unwrapping the given argument may change how the arguments are interpreted,
-   * irrespective of which varargs method is invoked instead.
-   *
-   * <p>This is the case if the argument specifies type arguments that may influence the type
-   * arguments inferred for the given method, or if its sole element is an array, as a varargs
-   * method would accept that array as the enumeration of its elements.
-   */
+  /** Tells whether unwrapping the given argument may change how the arguments are interpreted. */
   private static boolean isUnwrappingUnsafe(
       MethodSymbol method, MethodInvocationTree argument, VisitorState state) {
     if (!argument.getTypeArguments().isEmpty() && !method.getTypeParameters().isEmpty()) {
+      /* The type arguments may influence the type arguments inferred for the method. */
       return true;
     }
 
     Types types = state.getTypes();
-    return hasSoleElement(argument, types::isArray)
-        && !types.isArray(ASTHelpers.getSymbol(argument).params().getLast().type);
-  }
+    List<? extends ExpressionTree> elements = argument.getArguments();
+    if (elements.isEmpty()
+        || !types.isSubtype(
+            ASTHelpers.getType(elements.getLast()),
+            state.arrayTypeForType(state.getSymtab().objectType))) {
+      return false;
+    }
 
-  private static boolean hasSoleElement(
-      MethodInvocationTree enumeration, Predicate<Type> predicate) {
-    List<? extends ExpressionTree> elements = enumeration.getArguments();
-    return elements.size() == 1 && predicate.test(ASTHelpers.getType(elements.getFirst()));
+    /*
+     * A varargs method enumerates the elements of a trailing array only if no other values precede
+     * it. Unwrapping is safe only if the iterable creation method treats the array the same way.
+     */
+    List<VarSymbol> parameters = ASTHelpers.getSymbol(argument).params();
+    boolean isEnumerated =
+        elements.size() == parameters.size() && types.isArray(parameters.getLast().type);
+    return isEnumerated != (elements.size() == 1);
   }
 
   private static Optional<SuggestedFix> trySuggestCallingVarargsOverload(
@@ -214,34 +221,25 @@ public final class ExplicitArgumentEnumeration extends BugChecker
                 state.getTypes())
             .collect(toImmutableList());
 
-    return hasLikelySuitableVarargsOverload(method, argument, overloads, state)
-        ? Optional.of(unwrapFinalArgument(tree, argument, state))
-        : Optional.empty();
-  }
-
-  private static SuggestedFix unwrapFinalArgument(
-      MethodInvocationTree tree, MethodInvocationTree argument, VisitorState state) {
-    int precedingArgumentCount = tree.getArguments().size() - 1;
-    if (precedingArgumentCount == 0 || !argument.getArguments().isEmpty()) {
-      return SourceCode.unwrapMethodInvocation(argument, state);
+    if (!hasLikelySuitableVarargsOverload(method, argument, overloads, state)) {
+      return Optional.empty();
     }
 
-    /* There is nothing to unwrap, so also drop the comma that precedes the argument. */
-    return SuggestedFix.replace(
-        state.getEndPosition(tree.getArguments().get(precedingArgumentCount - 1)),
-        state.getEndPosition(argument),
-        "");
+    return Optional.of(
+        argument.getArguments().isEmpty()
+            ? SuggestedFixes.removeElement(argument, tree.getArguments(), state)
+            : SourceCode.unwrapMethodInvocation(argument, state));
   }
 
   /**
    * Tells whether it is likely that, if the final argument to the given method is unwrapped, a
    * suitable varargs overload will be invoked instead.
    *
-   * <p>If none of the overloads has a larger number of parameters than the given method, and at
-   * least one of them is a suitably-typed varargs method, then we assume that unwrapping the
-   * iterable argument will cause a suitable overload to be invoked. (Note that there may be
-   * multiple varargs overloads due to method overriding; this check does not attempt to determine
-   * which exact method or overload will be invoked as a result of the suggested simplification.)
+   * <p>Unless one of the guards below applies, we assume that the presence of a suitably-typed
+   * varargs overload implies that unwrapping the iterable argument will cause a suitable overload
+   * to be invoked. (Note that there may be multiple varargs overloads due to method overriding;
+   * this check does not attempt to determine which exact method or overload will be invoked as a
+   * result of the suggested simplification.)
    *
    * <p>Note that this is a (highly!) imperfect heuristic, but it is sufficient to prevent e.g.
    * unwrapping of arguments to `org.jooq.impl.DSL#row`, which can cause the expression's return
@@ -266,8 +264,11 @@ public final class ExplicitArgumentEnumeration extends BugChecker
       return false;
     }
 
-    if (hasSoleElement(
-        argument, type -> ASTHelpers.isSubtype(type, state.getSymtab().iterableType, state))) {
+    if (argument.getArguments().size() == 1
+        && ASTHelpers.isSubtype(
+            ASTHelpers.getType(argument.getArguments().getFirst()),
+            state.getSymtab().iterableType,
+            state)) {
       /* The `Iterable`-accepting method would likely be invoked with the sole element instead. */
       return false;
     }
