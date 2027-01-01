@@ -1086,6 +1086,7 @@ The `unmigratedMethods` list in `@TypeMigration` is managed by the
 
 | Matcher                               | What it checks                                                                                          |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `DeclaresEscapingPatternVariable`     | Expression declares a pattern variable that is referenced elsewhere                                     |
 | `IsArray`                             | Expression type is an array                                                                             |
 | `IsCharacter`                         | Expression type is `char` or `Character`                                                                |
 | `IsEmpty`                             | Expression is an empty collection, array, string literal or other type of expression considered "empty" |

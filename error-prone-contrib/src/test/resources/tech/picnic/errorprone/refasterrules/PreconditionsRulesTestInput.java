@@ -14,6 +14,10 @@ final class PreconditionsRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testCheckArgumentNot() {
+    if (!((Object) "corge" instanceof String s)) {
+      throw new IllegalArgumentException();
+    }
+    s.isEmpty();
     if ("foo".isEmpty()) {
       throw new IllegalArgumentException();
     }
@@ -23,6 +27,9 @@ final class PreconditionsRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testCheckArgumentNotWithString() {
+    if ((Object) "corge" instanceof String s) {
+      throw new IllegalArgumentException(s);
+    }
     if ("foo".isEmpty()) {
       throw new IllegalArgumentException("bar");
     }
@@ -64,12 +71,19 @@ final class PreconditionsRulesTest implements RefasterRuleCollectionTestCase {
   }
 
   void testCheckStateNot() {
+    if (!((Object) "corge" instanceof String s)) {
+      throw new IllegalStateException();
+    }
+    s.isEmpty();
     if ("foo".isEmpty()) {
       throw new IllegalStateException();
     }
   }
 
   void testCheckStateNotWithString() {
+    if ((Object) "corge" instanceof String s) {
+      throw new IllegalStateException(s);
+    }
     if ("foo".isEmpty()) {
       throw new IllegalStateException("bar");
     }

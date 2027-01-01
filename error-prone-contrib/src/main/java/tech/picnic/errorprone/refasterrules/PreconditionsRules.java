@@ -12,11 +12,13 @@ import com.google.common.base.Preconditions;
 import com.google.errorprone.refaster.Refaster;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import com.google.errorprone.refaster.annotation.NotMatches;
 import com.google.errorprone.refaster.annotation.UseImportPolicy;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+import tech.picnic.errorprone.refaster.matchers.DeclaresEscapingPatternVariable;
 
 /** Refaster rules related to expressions dealing with {@link Preconditions}. */
 @OnlineDocumentation
@@ -27,7 +29,7 @@ final class PreconditionsRules {
   static final class CheckArgumentNot {
     @BeforeTemplate
     @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
-    void before(boolean expression) {
+    void before(@NotMatches(DeclaresEscapingPatternVariable.class) boolean expression) {
       if (expression) {
         throw new IllegalArgumentException();
       }
@@ -44,7 +46,9 @@ final class PreconditionsRules {
   static final class CheckArgumentNotWithString {
     @BeforeTemplate
     @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
-    void before(boolean expression, String errorMessage) {
+    void before(
+        @NotMatches(DeclaresEscapingPatternVariable.class) boolean expression,
+        String errorMessage) {
       if (expression) {
         throw new IllegalArgumentException(errorMessage);
       }
@@ -184,7 +188,7 @@ final class PreconditionsRules {
   static final class CheckStateNot {
     @BeforeTemplate
     @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
-    void before(boolean expression) {
+    void before(@NotMatches(DeclaresEscapingPatternVariable.class) boolean expression) {
       if (expression) {
         throw new IllegalStateException();
       }
@@ -201,7 +205,9 @@ final class PreconditionsRules {
   static final class CheckStateNotWithString {
     @BeforeTemplate
     @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
-    void before(boolean expression, String errorMessage) {
+    void before(
+        @NotMatches(DeclaresEscapingPatternVariable.class) boolean expression,
+        String errorMessage) {
       if (expression) {
         throw new IllegalStateException(errorMessage);
       }
