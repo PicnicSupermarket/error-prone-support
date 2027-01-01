@@ -1,0 +1,617 @@
+diff --git a/refaster-runner/src/main/java/tech/picnic/errorprone/refaster/runner/IndexedCodeTransformer.java b/refaster-runner/src/main/java/tech/picnic/errorprone/refaster/runner/IndexedCodeTransformer.java
+index 53f7ae277..228bc9368 100644
+--- a/refaster-runner/src/main/java/tech/picnic/errorprone/refaster/runner/IndexedCodeTransformer.java
++++ b/refaster-runner/src/main/java/tech/picnic/errorprone/refaster/runner/IndexedCodeTransformer.java
+@@ -11,7 +11,14 @@ import com.google.errorprone.matchers.Description;
+ import com.google.errorprone.refaster.RefasterRule;
+ import com.google.errorprone.refaster.RefasterRuleIndex;
+ import com.google.errorprone.refaster.RefasterRuleIndex.RuleEntry;
++import com.google.errorprone.util.ASTHelpers;
++import com.sun.source.tree.ClassTree;
++import com.sun.source.tree.MethodTree;
++import com.sun.source.tree.Tree;
+ import com.sun.source.util.TreePath;
++import com.sun.tools.javac.tree.JCTree.JCCompilationUnit;
++import java.util.Optional;
++import tech.picnic.errorprone.refaster.annotation.HotCode;
+ import com.sun.tools.javac.util.Context;
+ import java.lang.annotation.Annotation;
+ import java.util.function.BiConsumer;
+@@ -41,8 +48,8 @@ import tech.picnic.errorprone.refaster.AnnotatedCompositeCodeTransformer;
+ //    this to happen in practice would require a custom `CodeTransformer`, as Refaster rule
+ //    compilation yields only indexable rules.
+ record IndexedCodeTransformer(
+-    RefasterRuleIndex<UnaryOperator<Description>> index,
+-    ImmutableListMultimap<CodeTransformer, UnaryOperator<Description>> unindexedTransformers)
++    RefasterRuleIndex<Augmenter> index,
++    ImmutableListMultimap<CodeTransformer, Augmenter> unindexedTransformers)
+     implements CodeTransformer {
+   /**
+    * Creates an {@link IndexedCodeTransformer} for the given {@link CodeTransformer}s.
+@@ -51,11 +58,11 @@ record IndexedCodeTransformer(
+    * @return A non-{@code null} {@link IndexedCodeTransformer}.
+    */
+   static IndexedCodeTransformer create(ImmutableCollection<CodeTransformer> transformers) {
+-    ImmutableList.Builder<RuleEntry<UnaryOperator<Description>>> rules = ImmutableList.builder();
+-    ImmutableListMultimap.Builder<CodeTransformer, UnaryOperator<Description>>
++    ImmutableList.Builder<RuleEntry<Augmenter>> rules = ImmutableList.builder();
++    ImmutableListMultimap.Builder<CodeTransformer, Augmenter>
+         unindexedTransformers = ImmutableListMultimap.builder();
+     for (CodeTransformer transformer : transformers) {
+-      collect(transformer, UnaryOperator.identity(), rules::add, unindexedTransformers::put);
++      collect(transformer, new Augmenter(d -> d, Optional.empty()), rules::add, unindexedTransformers::put);
+     }
+ 
+     return new IndexedCodeTransformer(
+@@ -67,10 +74,10 @@ record IndexedCodeTransformer(
+     index.apply(
+         path,
+         context,
+-        (augmenter, description) -> listener.onDescribed(augmenter.apply(description)));
++        (augmenter, description) -> augmenter.report(description, path, listener));
+     unindexedTransformers.forEach((transformer, augmenter) ->
+         transformer.apply(
+-            path, context, description -> listener.onDescribed(augmenter.apply(description))));
++            path, context, description -> augmenter.report(description, path, listener)));
+   }
+ 
+   @Override
+@@ -81,16 +88,18 @@ record IndexedCodeTransformer(
+   /** Unwraps any composite {@link CodeTransformer}s, such that the rules inside can be indexed. */
+   private static void collect(
+       CodeTransformer transformer,
+-      UnaryOperator<Description> augmenter,
+-      Consumer<RuleEntry<UnaryOperator<Description>>> ruleSink,
+-      BiConsumer<CodeTransformer, UnaryOperator<Description>> unindexedTransformerSink) {
++      Augmenter augmenter,
++      Consumer<RuleEntry<Augmenter>> ruleSink,
++      BiConsumer<CodeTransformer, Augmenter> unindexedTransformerSink) {
+     switch (transformer) {
+       case RefasterRule<?, ?> rule -> ruleSink.accept(new RuleEntry<>(augmenter, rule));
+       case AnnotatedCompositeCodeTransformer composite ->
+           composite.forEachTransformer((delegate, delegateAugmenter) ->
+               collect(
+                   delegate,
+-                  description -> augmenter.apply(delegateAugmenter.apply(description)),
++                  new Augmenter(
++                      description -> augmenter.operator().apply(delegateAugmenter.apply(description)),
++                      composite.getHotCodePolicy(delegate)),
+                   ruleSink,
+                   unindexedTransformerSink));
+       case CompositeCodeTransformer(ImmutableList<CodeTransformer> transformers) -> {
+@@ -101,4 +110,27 @@ record IndexedCodeTransformer(
+       default -> unindexedTransformerSink.accept(transformer, augmenter);
+     }
+   }
++
++  /** Spike: augments matches and drops those that do not suit their context. */
++  record Augmenter(UnaryOperator<Description> operator, Optional<HotCode.Policy> policy) {
++    void report(Description description, TreePath path, DescriptionListener listener) {
++      if (policy.isEmpty()
++          || isHot(TreePath.getPath(path, description.position.getTree()))
++              == (policy.orElseThrow() == HotCode.Policy.ONLY)) {
++        listener.onDescribed(operator.apply(description));
++      }
++    }
++
++    private static boolean isHot(TreePath path) {
++      for (Tree tree : path) {
++        if ((tree instanceof MethodTree || tree instanceof ClassTree)
++            && ASTHelpers.hasDirectAnnotationWithSimpleName(
++                ASTHelpers.getSymbol(tree), "PerformanceCritical")) {
++          return true;
++        }
++      }
++      return ASTHelpers.hasDirectAnnotationWithSimpleName(
++          ((JCCompilationUnit) path.getCompilationUnit()).packge, "PerformanceCritical");
++    }
++  }
+ }
+diff --git a/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/FooRules.java b/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/FooRules.java
+index b59ccac57..3ac7ace79 100644
+--- a/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/FooRules.java
++++ b/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/FooRules.java
+@@ -156,4 +156,85 @@ final class FooRules {
+       }
+     }
+   }
++
++  /** Spike rule. */
++  @tech.picnic.errorprone.refaster.annotation.HotCode(tech.picnic.errorprone.refaster.annotation.HotCode.Policy.SKIP)
++  static final class CleanRule {
++    @BeforeTemplate
++    void before(boolean b, String msg) {
++      if (!b) {
++        throw new IllegalStateException(msg);
++      }
++    }
++
++    @AfterTemplate
++    void after(boolean b, String msg) {
++      com.google.common.base.Preconditions.checkState(b, msg);
++    }
++  }
++
++  /** Spike rule. */
++  @tech.picnic.errorprone.refaster.annotation.HotCode(tech.picnic.errorprone.refaster.annotation.HotCode.Policy.ONLY)
++  static final class HotRule {
++    @BeforeTemplate
++    void before(boolean b, String msg) {
++      com.google.common.base.Preconditions.checkState(b, msg);
++    }
++
++    @AfterTemplate
++    void after(boolean b, String msg) {
++      if (!b) {
++        throw new IllegalStateException(msg);
++      }
++    }
++  }
++
++  /** Spike rule. */
++  static final class MatcherCleanRule {
++    @BeforeTemplate
++    void before(@com.google.errorprone.refaster.annotation.NotMatches(tech.picnic.errorprone.refaster.matchers.IsInHotCode.class) boolean b, String msg) {
++      if (!b) {
++        throw new IllegalStateException(msg);
++      }
++    }
++
++    @AfterTemplate
++    void after(boolean b, String msg) {
++      com.google.common.base.Preconditions.checkState(b, msg);
++    }
++  }
++
++  /** Spike rule. */
++  static final class MatcherHotRule {
++    @BeforeTemplate
++    void before(@com.google.errorprone.refaster.annotation.Matches(tech.picnic.errorprone.refaster.matchers.IsInHotCode.class) boolean b, String msg) {
++      com.google.common.base.Preconditions.checkState(b, msg);
++    }
++
++    @AfterTemplate
++    void after(boolean b, String msg) {
++      if (!b) {
++        throw new IllegalStateException(msg);
++      }
++    }
++  }
++
++  /** Spike rule. */
++  static final class CombinedRule {
++    @BeforeTemplate
++    void before(
++        boolean b,
++        @com.google.errorprone.refaster.annotation.NotMatches(
++                tech.picnic.errorprone.refaster.matchers.RequiresComputationInHotCode.class)
++            String msg) {
++      if (!b) {
++        throw new IllegalStateException(msg);
++      }
++    }
++
++    @AfterTemplate
++    void after(boolean b, String msg) {
++      com.google.common.base.Preconditions.checkState(b, msg);
++    }
++  }
+ }
+diff --git a/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/HotCodeMatcherSpikeTest.java b/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/HotCodeMatcherSpikeTest.java
+new file mode 100644
+index 000000000..b68920843
+--- /dev/null
++++ b/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/HotCodeMatcherSpikeTest.java
+@@ -0,0 +1,156 @@
++package tech.picnic.errorprone.refaster.runner;
++
++import com.google.errorprone.BugCheckerRefactoringTestHelper;
++import com.google.errorprone.BugCheckerRefactoringTestHelper.TestMode;
++import com.google.errorprone.CompilationTestHelper;
++import org.junit.jupiter.api.Test;
++
++final class HotCodeMatcherSpikeTest {
++  private static final String ANN =
++      "package q; @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.CLASS)"
++          + " public @interface PerformanceCritical {}";
++  private static final String FLAG =
++      "-XepOpt:Refaster:NamePattern=.*FooRules\\$(MatcherCleanRule|MatcherHotRule)";
++
++  private static final String BODY =
++      """
++      import com.google.common.base.Preconditions;
++      import q.PerformanceCritical;
++      class A {
++        Preconditions keep;
++        void cold(boolean b, Object o) {
++          %s
++        }
++        @PerformanceCritical void hot(boolean b, Object o) {
++          %s
++          Runnable r = () -> { %s };
++          new Object() { void m() { %s } };
++        }
++        @PerformanceCritical static class Nested {
++          class Inner { void m(boolean b, Object o) { %s } }
++        }
++        static class SubOfHot extends Nested { void m(boolean b, Object o) { %s } }
++      }
++      """;
++  private static final String IF = "if (!b) { throw new IllegalStateException(\"x\" + o); }";
++  private static final String CHECK = "Preconditions.checkState(b, \"x\" + o);";
++
++  @Test
++  void refactoring() {
++    BugCheckerRefactoringTestHelper.newInstance(Refaster.class, getClass())
++        .setArgs(FLAG)
++        .addInputLines("q/PerformanceCritical.java", ANN)
++        .expectUnchanged()
++        .addInputLines("A.java", BODY.formatted(IF, CHECK, CHECK, CHECK, CHECK, IF))
++        .addOutputLines("A.java", BODY.formatted(CHECK, IF, IF, IF, IF, CHECK))
++        .doTest(TestMode.AST_MATCH);
++  }
++
++  @Test
++  void stable() {
++    BugCheckerRefactoringTestHelper.newInstance(Refaster.class, getClass())
++        .setArgs(FLAG)
++        .addInputLines("q/PerformanceCritical.java", ANN)
++        .expectUnchanged()
++        .addInputLines("A.java", BODY.formatted(CHECK, IF, IF, IF, IF, CHECK))
++        .expectUnchanged()
++        .doTest(TestMode.TEXT_MATCH);
++  }
++
++  @Test
++  void packageLevel() {
++    CompilationTestHelper.newInstance(Refaster.class, getClass())
++        .matchAllDiagnostics()
++        .setArgs(FLAG)
++        .addSourceLines("q/PerformanceCritical.java", ANN)
++        .addSourceLines("p/package-info.java", "@q.PerformanceCritical package p;")
++        .addSourceLines(
++            "p/A.java",
++            "package p;",
++            "class A { void m(boolean b, Object o) {",
++            "  // BUG: Diagnostic contains: MatcherHotRule",
++            "  com.google.common.base.Preconditions.checkState(b, \"x\" + o); } }")
++        .addSourceLines(
++            "p/sub/A.java",
++            "package p.sub;",
++            "class A { void m(boolean b, Object o) {",
++            "  com.google.common.base.Preconditions.checkState(b, \"x\" + o); } }")
++        .doTest();
++  }
++
++  @Test
++  void suppression() {
++    CompilationTestHelper.newInstance(Refaster.class, getClass())
++        .matchAllDiagnostics()
++        .setArgs(FLAG)
++        .addSourceLines("q/PerformanceCritical.java", ANN)
++        .addSourceLines(
++            "A.java",
++            "class A {",
++            "  void m1(boolean b, Object o) {",
++            "    // BUG: Diagnostic contains: MatcherCleanRule",
++            "    if (!b) { throw new IllegalStateException(\"x\" + o); }",
++            "  }",
++            "  @SuppressWarnings(\"MatcherCleanRule\") void m2(boolean b, Object o) {",
++            "    if (!b) { throw new IllegalStateException(\"x\" + o); }",
++            "  }",
++            "}")
++        .doTest();
++  }
++
++  @org.junit.jupiter.params.ParameterizedTest
++  @org.junit.jupiter.params.provider.ValueSource(strings = {"SOURCE", "CLASS"})
++  void incrementalPackageLevel(String retention, @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
++      throws java.io.IOException {
++    java.nio.file.Path ann = dir.resolve("PerformanceCritical.java");
++    java.nio.file.Path pkg = dir.resolve("package-info.java");
++    java.nio.file.Files.writeString(ann, ANN.replace("CLASS", retention));
++    java.nio.file.Files.writeString(pkg, "@q.PerformanceCritical package p;");
++    javax.tools.ToolProvider.getSystemJavaCompiler()
++        .run(null, null, null, "-d", dir.toString(), ann.toString(), pkg.toString());
++    CompilationTestHelper helper =
++        CompilationTestHelper.newInstance(Refaster.class, getClass())
++            .matchAllDiagnostics()
++            .setArgs(FLAG, "-cp", dir + ":" + System.getProperty("java.class.path"));
++    helper
++        .addSourceLines(
++            "p/A.java",
++            "package p;",
++            "class A { void m(boolean b, Object o) {",
++            retention.equals("CLASS") ? "  // BUG: Diagnostic contains: MatcherHotRule" : "",
++            "  com.google.common.base.Preconditions.checkState(b, \"x\" + o); } }")
++        .doTest();
++  }
++
++  @Test
++  void combined() {
++    CompilationTestHelper.newInstance(Refaster.class, getClass())
++        .matchAllDiagnostics()
++        .setArgs("-XepOpt:Refaster:NamePattern=.*FooRules\\$CombinedRule")
++        .addSourceLines("q/PerformanceCritical.java", ANN)
++        .addSourceLines("p/package-info.java", "@SuppressWarnings(\"CombinedRule\") package p;")
++        .addSourceLines(
++            "p/A.java",
++            "package p;",
++            "class A {",
++            "  String msg() { return toString(); }",
++            "  void cold(boolean b) {",
++            "    // BUG: Diagnostic contains: CombinedRule",
++            "    if (!b) { throw new IllegalStateException(msg()); }",
++            "  }",
++            "  @q.PerformanceCritical void hot(boolean b) {",
++            "    // BUG: Diagnostic contains: CombinedRule",
++            "    if (!b) { throw new IllegalStateException(\"constant\"); }",
++            "    if (!b) { throw new IllegalStateException(msg()); }",
++            "    class Local { void m() { if (!b) { throw new IllegalStateException(msg()); } } }",
++            "  }",
++            "  static class B extends A {",
++            "    @Override void hot(boolean b) {",
++            "      // BUG: Diagnostic contains: CombinedRule",
++            "      if (!b) { throw new IllegalStateException(msg()); }",
++            "    }",
++            "  }",
++            "}")
++        .doTest();
++  }
++}
+diff --git a/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/HotCodeSpikeTest.java b/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/HotCodeSpikeTest.java
+new file mode 100644
+index 000000000..5f67adb55
+--- /dev/null
++++ b/refaster-runner/src/test/java/tech/picnic/errorprone/refaster/runner/HotCodeSpikeTest.java
+@@ -0,0 +1,124 @@
++package tech.picnic.errorprone.refaster.runner;
++
++import com.google.errorprone.BugCheckerRefactoringTestHelper;
++import com.google.errorprone.BugCheckerRefactoringTestHelper.TestMode;
++import com.google.errorprone.CompilationTestHelper;
++import org.junit.jupiter.api.Test;
++
++final class HotCodeSpikeTest {
++  private static final String ANN =
++      "package q; @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.CLASS)"
++          + " public @interface PerformanceCritical {}";
++  private static final String FLAG =
++      "-XepOpt:Refaster:NamePattern=.*FooRules\\$(CleanRule|HotRule)";
++
++  private static final String BODY =
++      """
++      import com.google.common.base.Preconditions;
++      import q.PerformanceCritical;
++      class A {
++        Preconditions keep;
++        void cold(boolean b, Object o) {
++          %s
++        }
++        @PerformanceCritical void hot(boolean b, Object o) {
++          %s
++          Runnable r = () -> { %s };
++          new Object() { void m() { %s } };
++        }
++        @PerformanceCritical static class Nested {
++          class Inner { void m(boolean b, Object o) { %s } }
++        }
++        static class SubOfHot extends Nested { void m(boolean b, Object o) { %s } }
++      }
++      """;
++  private static final String IF = "if (!b) { throw new IllegalStateException(\"x\" + o); }";
++  private static final String CHECK = "Preconditions.checkState(b, \"x\" + o);";
++
++  @Test
++  void refactoring() {
++    BugCheckerRefactoringTestHelper.newInstance(Refaster.class, getClass())
++        .setArgs(FLAG)
++        .addInputLines("q/PerformanceCritical.java", ANN)
++        .expectUnchanged()
++        .addInputLines("A.java", BODY.formatted(IF, CHECK, CHECK, CHECK, CHECK, IF))
++        .addOutputLines("A.java", BODY.formatted(CHECK, IF, IF, IF, IF, CHECK))
++        .doTest(TestMode.AST_MATCH);
++  }
++
++  @Test
++  void stable() {
++    BugCheckerRefactoringTestHelper.newInstance(Refaster.class, getClass())
++        .setArgs(FLAG)
++        .addInputLines("q/PerformanceCritical.java", ANN)
++        .expectUnchanged()
++        .addInputLines("A.java", BODY.formatted(CHECK, IF, IF, IF, IF, CHECK))
++        .expectUnchanged()
++        .doTest(TestMode.TEXT_MATCH);
++  }
++
++  @Test
++  void packageLevel() {
++    CompilationTestHelper.newInstance(Refaster.class, getClass())
++        .matchAllDiagnostics()
++        .setArgs(FLAG)
++        .addSourceLines("q/PerformanceCritical.java", ANN)
++        .addSourceLines("p/package-info.java", "@q.PerformanceCritical package p;")
++        .addSourceLines(
++            "p/A.java",
++            "package p;",
++            "class A { void m(boolean b, Object o) {",
++            "  // BUG: Diagnostic contains: HotRule",
++            "  com.google.common.base.Preconditions.checkState(b, \"x\" + o); } }")
++        .addSourceLines(
++            "p/sub/A.java",
++            "package p.sub;",
++            "class A { void m(boolean b, Object o) {",
++            "  com.google.common.base.Preconditions.checkState(b, \"x\" + o); } }")
++        .doTest();
++  }
++
++  @Test
++  void suppression() {
++    CompilationTestHelper.newInstance(Refaster.class, getClass())
++        .matchAllDiagnostics()
++        .setArgs(FLAG)
++        .addSourceLines("q/PerformanceCritical.java", ANN)
++        .addSourceLines(
++            "A.java",
++            "class A {",
++            "  void m1(boolean b, Object o) {",
++            "    // BUG: Diagnostic contains: CleanRule",
++            "    if (!b) { throw new IllegalStateException(\"x\" + o); }",
++            "  }",
++            "  @SuppressWarnings(\"CleanRule\") void m2(boolean b, Object o) {",
++            "    if (!b) { throw new IllegalStateException(\"x\" + o); }",
++            "  }",
++            "}")
++        .doTest();
++  }
++
++  @org.junit.jupiter.params.ParameterizedTest
++  @org.junit.jupiter.params.provider.ValueSource(strings = {"SOURCE", "CLASS"})
++  void incrementalPackageLevel(String retention, @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
++      throws java.io.IOException {
++    java.nio.file.Path ann = dir.resolve("PerformanceCritical.java");
++    java.nio.file.Path pkg = dir.resolve("package-info.java");
++    java.nio.file.Files.writeString(ann, ANN.replace("CLASS", retention));
++    java.nio.file.Files.writeString(pkg, "@q.PerformanceCritical package p;");
++    javax.tools.ToolProvider.getSystemJavaCompiler()
++        .run(null, null, null, "-d", dir.toString(), ann.toString(), pkg.toString());
++    CompilationTestHelper helper =
++        CompilationTestHelper.newInstance(Refaster.class, getClass())
++            .matchAllDiagnostics()
++            .setArgs(FLAG, "-cp", dir + ":" + System.getProperty("java.class.path"));
++    helper
++        .addSourceLines(
++            "p/A.java",
++            "package p;",
++            "class A { void m(boolean b, Object o) {",
++            retention.equals("CLASS") ? "  // BUG: Diagnostic contains: HotRule" : "",
++            "  com.google.common.base.Preconditions.checkState(b, \"x\" + o); } }")
++        .doTest();
++  }
++}
+diff --git a/refaster-support/src/main/java/tech/picnic/errorprone/refaster/AnnotatedCompositeCodeTransformer.java b/refaster-support/src/main/java/tech/picnic/errorprone/refaster/AnnotatedCompositeCodeTransformer.java
+index 30df79395..f2dfcb5c1 100644
+--- a/refaster-support/src/main/java/tech/picnic/errorprone/refaster/AnnotatedCompositeCodeTransformer.java
++++ b/refaster-support/src/main/java/tech/picnic/errorprone/refaster/AnnotatedCompositeCodeTransformer.java
+@@ -23,6 +23,7 @@ import java.util.Optional;
+ import java.util.function.BiConsumer;
+ import java.util.function.Function;
+ import java.util.function.UnaryOperator;
++import tech.picnic.errorprone.refaster.annotation.HotCode;
+ import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
+ import tech.picnic.errorprone.refaster.annotation.Severity;
+ 
+@@ -100,6 +101,11 @@ public record AnnotatedCompositeCodeTransformer(
+             url.replace(NESTED_CLASS_URL_PLACEHOLDER, Iterators.getNext(nameComponents, "")));
+   }
+ 
++  /** Spike: returns the hot code policy of the given delegate. */
++  public Optional<HotCode.Policy> getHotCodePolicy(CodeTransformer delegate) {
++    return getAnnotationValue(HotCode.class, HotCode::value, delegate);
++  }
++
+   private SeverityLevel getSeverity(CodeTransformer delegate) {
+     /*
+      * The default severity should be kept in sync with the default severity of the
+diff --git a/refaster-support/src/main/java/tech/picnic/errorprone/refaster/annotation/HotCode.java b/refaster-support/src/main/java/tech/picnic/errorprone/refaster/annotation/HotCode.java
+new file mode 100644
+index 000000000..a45308c17
+--- /dev/null
++++ b/refaster-support/src/main/java/tech/picnic/errorprone/refaster/annotation/HotCode.java
+@@ -0,0 +1,22 @@
++package tech.picnic.errorprone.refaster.annotation;
++
++import java.lang.annotation.ElementType;
++import java.lang.annotation.Retention;
++import java.lang.annotation.RetentionPolicy;
++import java.lang.annotation.Target;
++
++/** Spike: how a rule relates to hot code. */
++@Target(ElementType.TYPE)
++@Retention(RetentionPolicy.SOURCE)
++public @interface HotCode {
++  /** The policy. */
++  Policy value();
++
++  /** The policies. */
++  enum Policy {
++    /** Skip in hot code. */
++    SKIP,
++    /** Apply only in hot code. */
++    ONLY
++  }
++}
+diff --git a/refaster-support/src/main/java/tech/picnic/errorprone/refaster/matchers/IsInHotCode.java b/refaster-support/src/main/java/tech/picnic/errorprone/refaster/matchers/IsInHotCode.java
+new file mode 100644
+index 000000000..9d26f4655
+--- /dev/null
++++ b/refaster-support/src/main/java/tech/picnic/errorprone/refaster/matchers/IsInHotCode.java
+@@ -0,0 +1,42 @@
++package tech.picnic.errorprone.refaster.matchers;
++
++import com.google.common.collect.ImmutableSet;
++import com.google.errorprone.VisitorState;
++import com.google.errorprone.matchers.Matcher;
++import com.google.errorprone.util.ASTHelpers;
++import com.sun.source.tree.ClassTree;
++import com.sun.source.tree.ExpressionTree;
++import com.sun.source.tree.MethodTree;
++import com.sun.source.tree.Tree;
++import com.sun.tools.javac.code.Symbol;
++
++/** A matcher of expressions inside a method, class or package that is marked as hot. */
++public final class IsInHotCode implements Matcher<ExpressionTree> {
++  private static final long serialVersionUID = 1L;
++  private static final ImmutableSet<String> ANNOTATIONS =
++      ImmutableSet.of("HotPath", "PerformanceCritical", "PerformanceSensitive");
++
++  /** Instantiates a new {@link IsInHotCode} instance. */
++  public IsInHotCode() {}
++
++  @Override
++  public boolean matches(ExpressionTree tree, VisitorState state) {
++    for (Tree node : state.getPath()) {
++      if (node instanceof MethodTree method && isHot(ASTHelpers.getSymbol(method))) {
++        return true;
++      }
++      if (node instanceof ClassTree clazz) {
++        Symbol symbol = ASTHelpers.getSymbol(clazz);
++        if (isHot(symbol) || ASTHelpers.enclosingPackage(symbol).filter(IsInHotCode::isHot).isPresent()) {
++          return true;
++        }
++      }
++    }
++    return false;
++  }
++
++  private static boolean isHot(Symbol symbol) {
++    return ANNOTATIONS.stream()
++        .anyMatch(name -> ASTHelpers.hasDirectAnnotationWithSimpleName(symbol, name));
++  }
++}
+diff --git a/refaster-support/src/main/java/tech/picnic/errorprone/refaster/matchers/RequiresComputationInHotCode.java b/refaster-support/src/main/java/tech/picnic/errorprone/refaster/matchers/RequiresComputationInHotCode.java
+new file mode 100644
+index 000000000..1c7954ba1
+--- /dev/null
++++ b/refaster-support/src/main/java/tech/picnic/errorprone/refaster/matchers/RequiresComputationInHotCode.java
+@@ -0,0 +1,20 @@
++package tech.picnic.errorprone.refaster.matchers;
++
++import com.google.errorprone.VisitorState;
++import com.google.errorprone.matchers.Matcher;
++import com.sun.source.tree.ExpressionTree;
++
++/** A matcher of expressions in hot code that likely require computation. */
++public final class RequiresComputationInHotCode implements Matcher<ExpressionTree> {
++  private static final long serialVersionUID = 1L;
++  private static final Matcher<ExpressionTree> IS_IN_HOT_CODE = new IsInHotCode();
++  private static final Matcher<ExpressionTree> REQUIRES_COMPUTATION = new RequiresComputation();
++
++  /** Instantiates a new {@link RequiresComputationInHotCode} instance. */
++  public RequiresComputationInHotCode() {}
++
++  @Override
++  public boolean matches(ExpressionTree tree, VisitorState state) {
++    return REQUIRES_COMPUTATION.matches(tree, state) && IS_IN_HOT_CODE.matches(tree, state);
++  }
++}

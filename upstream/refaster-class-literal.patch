@@ -1,0 +1,163 @@
+diff --git a/core/src/main/java/com/google/errorprone/refaster/UMemberSelect.java b/core/src/main/java/com/google/errorprone/refaster/UMemberSelect.java
+index 1d7a6b4ab..e6559a1d1 100644
+--- a/core/src/main/java/com/google/errorprone/refaster/UMemberSelect.java
++++ b/core/src/main/java/com/google/errorprone/refaster/UMemberSelect.java
+@@ -21,11 +21,16 @@ import static com.google.errorprone.refaster.Unifier.unifications;
+ import com.google.auto.value.AutoValue;
+ import com.google.common.collect.ImmutableMap;
+ import com.google.errorprone.util.ASTHelpers;
++import com.sun.source.tree.AnnotatedTypeTree;
+ import com.sun.source.tree.IdentifierTree;
+ import com.sun.source.tree.MemberSelectTree;
++import com.sun.source.tree.ParameterizedTypeTree;
+ import com.sun.source.tree.TreeVisitor;
+ import com.sun.tools.javac.code.Symbol;
++import com.sun.tools.javac.tree.JCTree;
+ import com.sun.tools.javac.tree.JCTree.JCExpression;
++import com.sun.tools.javac.tree.TreeCopier;
++import com.sun.tools.javac.tree.TreeMaker;
+ import org.jspecify.annotations.Nullable;
+ 
+ /// [UTree] version of [MemberSelectTree].
+@@ -129,7 +134,26 @@ public abstract class UMemberSelect extends UExpression implements MemberSelectT
+     if (expression.toString().equals(CONVERT_TO_IDENT)) {
+       return inliner.maker().Ident(getIdentifier().inline(inliner));
+     }
++    if (getIdentifier().contentEquals("class")) {
++      expression = stripTypeArgumentsAndAnnotations(expression, inliner.maker());
++    }
+     // TODO(lowasser): consider inlining this.foo() as foo()
+-    return inliner.maker().Select(getExpression().inline(inliner), getIdentifier().inline(inliner));
++    return inliner.maker().Select(expression, getIdentifier().inline(inliner));
++  }
++
++  /** Copies the given type, without the parts that aren't supported by class literals. */
++  private static JCExpression stripTypeArgumentsAndAnnotations(
++      JCExpression type, TreeMaker maker) {
++    return new TreeCopier<Void>(maker) {
++      @Override
++      public JCTree visitAnnotatedType(AnnotatedTypeTree tree, Void unused) {
++        return copy((JCTree) tree.getUnderlyingType());
++      }
++
++      @Override
++      public JCTree visitParameterizedType(ParameterizedTypeTree tree, Void unused) {
++        return copy((JCTree) tree.getType());
++      }
++    }.copy(type);
+   }
+ }
+diff --git a/core/src/test/java/com/google/errorprone/refaster/TemplateIntegrationTest.java b/core/src/test/java/com/google/errorprone/refaster/TemplateIntegrationTest.java
+index 73628ec67..55637747b 100644
+--- a/core/src/test/java/com/google/errorprone/refaster/TemplateIntegrationTest.java
++++ b/core/src/test/java/com/google/errorprone/refaster/TemplateIntegrationTest.java
+@@ -667,49 +667,57 @@ public class TemplateIntegrationTest extends CompilerBasedTest {
+ 
+     JavaFileObject input =
+         forSourceString(
+-            "Example",
++            "com.example.app.Example",
+             """
++            package com.example.app;
++
+             import java.util.List;
+             import java.util.Map;
++            import org.jspecify.annotations.Nullable;
+ 
+             class Example<U> {
+               class Inner {}
+ 
+               boolean test(Object o) {
++                class Local {}
++
+                 return o instanceof String
+                     || o instanceof List<?>
+                     || o instanceof Map.Entry<?, ?>
+                     || o instanceof Example<?>.Inner
+-                    || o instanceof List<?>[];
++                    || o instanceof List<?>[]
++                    || o instanceof @Nullable Integer
++                    || o instanceof Local;
+               }
+             }
+             """);
+-    // TODO(b/583393246): Emit compilable output for generic types (e.g., by stripping type
+-    // arguments from .class literals, or by not rewriting at all) and use expectTransforms
+-    // (currently the transformed output fails to compile).
+     JavaFileObject expectedOutput =
+         forSourceString(
+-            "Example",
++            "com.example.app.Example",
+             """
++            package com.example.app;
++
+             import java.util.List;
+             import java.util.Map;
++            import org.jspecify.annotations.Nullable;
+ 
+             class Example<U> {
+               class Inner {}
+ 
+               boolean test(Object o) {
++                class Local {}
++
+                 return String.class.isInstance(o)
+-                    || List<?>.class.isInstance(o)
+-                    || Map.Entry<?, ?>.class.isInstance(o)
+-                    || Example<?>.Inner.class.isInstance(o)
+-                    || List<?>[].class.isInstance(o);
++                    || List.class.isInstance(o)
++                    || Map.Entry.class.isInstance(o)
++                    || Example.Inner.class.isInstance(o)
++                    || List[].class.isInstance(o)
++                    || Integer.class.isInstance(o)
++                    || Local.class.isInstance(o);
+               }
+             }
+             """);
+-    JavaFileObject transformedInput =
+-        CodeTransformerTestHelper.create(transformer).transform(input);
+-    assertThat(transformedInput.getCharContent(false).toString())
+-        .isEqualTo(expectedOutput.getCharContent(false).toString());
++    expectTransforms(transformer, input, expectedOutput);
+   }
+ 
+   @Test
+diff --git a/core/src/test/java/com/google/errorprone/refaster/UMemberSelectTest.java b/core/src/test/java/com/google/errorprone/refaster/UMemberSelectTest.java
+index 3db90c5bc..30d0224f0 100644
+--- a/core/src/test/java/com/google/errorprone/refaster/UMemberSelectTest.java
++++ b/core/src/test/java/com/google/errorprone/refaster/UMemberSelectTest.java
+@@ -51,9 +51,8 @@ public class UMemberSelectTest extends AbstractUTreeTest {
+   @Test
+   public void inlineClassStripsTypeArguments() throws CouldNotResolveImportException {
+     UType type = mock(UType.class);
+-    // TODO(b/583393246): should be "List.class"
+     assertInlines(
+-        "List<String>.class",
++        "List.class",
+         UMemberSelect.create(
+             UTypeApply.create(
+                 UClassIdent.create("java.util.List"), UClassIdent.create("java.lang.String")),
+@@ -72,10 +71,8 @@ public class UMemberSelectTest extends AbstractUTreeTest {
+ 
+     bind(key, TypeWithExpression.create(Symtab.instance(context).objectType, outerInner));
+     JCFieldAccess inlinedOuterInner = (JCFieldAccess) typeVarClass.inline(inliner);
+-    // TODO(b/583393246): should be "Outer.Inner.class"
+-    assertThat(inlinedOuterInner.toString()).isEqualTo("Outer<?>.Inner.class");
+-    // TODO(b/583393246): should be isNotSameInstanceAs(outerInner)
+-    assertThat(inlinedOuterInner.selected).isSameInstanceAs(outerInner);
++    assertThat(inlinedOuterInner.toString()).isEqualTo("Outer.Inner.class");
++    assertThat(inlinedOuterInner.selected).isNotSameInstanceAs(outerInner);
+ 
+     JCExpression annotatedArray =
+         maker.TypeArray(
+@@ -83,8 +80,7 @@ public class UMemberSelectTest extends AbstractUTreeTest {
+                 List.of(maker.Annotation(maker.Ident(names.fromString("Nullable")), List.nil())),
+                 maker.TypeApply(maker.Ident(names.fromString("List")), List.of(wildcard))));
+     bind(key, TypeWithExpression.create(Symtab.instance(context).objectType, annotatedArray));
+-    // TODO(b/583393246): should be "List[].class"
+-    assertInlines("@Nullable List<?>[].class", typeVarClass);
++    assertInlines("List[].class", typeVarClass);
+   }
+ 
+   @Test

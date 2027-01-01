@@ -1,0 +1,36 @@
+diff --git a/pom.xml b/pom.xml
+index cbb5bd06c..f4549c8b0 100644
+--- a/pom.xml
++++ b/pom.xml
+@@ -1730,25 +1730,28 @@
+                         </excludedClasses>
+                         <extraFeatures>
+                             <extraFeature>+parallel_coverage</extraFeature>
++<extraFeature>-FSTATI</extraFeature>
+                         </extraFeatures>
+                         <failWhenNoMutations>false</failWhenNoMutations>
+                         <mutators>
+-                            <mutator>EXTENDED</mutator>
+-                            <mutator>STRONGER</mutator>
++                            <mutator>${m1}</mutator>
++<mutator>${m2}</mutator>
+                         </mutators>
+                         <!-- XXX: Look into using Reviewdog to post comments
+                         for surviving mutants; this may replace the
+                         `pitest-{analyze,update}-pr.yml` GitHub actions
+                         workflows. -->
+-                        <outputFormats>ARCMUTATE_HTML,CSV</outputFormats>
++                        <outputFormats>ARCMUTATE_HTML,CSV,XML</outputFormats>
+                         <!-- Use multiple threads to speed things up. Extend
+                         timeouts to prevent false positives as a result of
+                         contention. -->
+                         <threads>4</threads>
++<mutationUnitSize>${unit}</mutationUnitSize>
+                         <timeoutFactor>4</timeoutFactor>
+                         <timestampedReports>false</timestampedReports>
+                     </configuration>
+                     <dependencies>
++<dependency><groupId>eps</groupId><artifactId>mutator</artifactId><version>1</version></dependency>
+                         <dependency>
+                             <groupId>com.arcmutate</groupId>
+                             <artifactId>base</artifactId>

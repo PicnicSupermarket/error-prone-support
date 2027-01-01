@@ -1,0 +1,7 @@
+You're right about the hole. I reran the surviving static mutants of commons-codec and commons-text against the entire suite, and 16 of 123 were killed after all. That took over an hour and a half, against about 15 minutes for all static mutants with just the covering tests.
+
+So I went for something in between: run all tests of every test class that covers the mutated class. That fixes 13 of the 16, with no visible extra time. (Single runs on a busy laptop, and without `EntityArrays` in commons-text.) It doesn't close the hole: if only a test class that isn't recorded as covering the mutated class would notice, the mutant is still wrongly reported as survived. I'd document that, but can add an option to run the entire suite if you prefer.
+
+As for self-contained: not entirely. It's a parameter of `FSTATI`, off by default, but it also changes 8 files outside that plugin (about 100 lines): a marker on `MutationDetails`, the grouping, the test selection, and the minion, which must insert the mutant before looking for tests. As far as I can see, the grouper and minion have no extension point for this.
+
+The code is [here](https://github.com/hcoles/pitest/compare/master...Stephan202:pitest:sschroevers/mutate-static-initializers). It was written with Claude Code and so far I've only had a cursory look, so I'll open a PR once I've properly reviewed it. If you can already tell that this is too invasive, let me know.
