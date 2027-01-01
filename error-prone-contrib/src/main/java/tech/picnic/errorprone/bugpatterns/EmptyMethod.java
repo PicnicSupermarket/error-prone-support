@@ -3,12 +3,10 @@ package tech.picnic.errorprone.bugpatterns;
 import static com.google.errorprone.BugPattern.LinkType.CUSTOM;
 import static com.google.errorprone.BugPattern.SeverityLevel.SUGGESTION;
 import static com.google.errorprone.BugPattern.StandardTags.SIMPLIFICATION;
-import static com.google.errorprone.matchers.ChildMultiMatcher.MatchType.AT_LEAST_ONE;
 import static com.google.errorprone.matchers.Matchers.SERIALIZATION_METHODS;
-import static com.google.errorprone.matchers.Matchers.annotations;
 import static com.google.errorprone.matchers.Matchers.contains;
 import static com.google.errorprone.matchers.Matchers.enclosingClass;
-import static com.google.errorprone.matchers.Matchers.isType;
+import static com.google.errorprone.matchers.Matchers.hasAnnotation;
 import static tech.picnic.errorprone.utils.Documentation.BUG_PATTERNS_BASE_URL;
 
 import com.google.auto.service.AutoService;
@@ -36,7 +34,7 @@ import tech.picnic.errorprone.utils.SourceCode;
 public final class EmptyMethod extends BugChecker implements MethodTreeMatcher {
   private static final long serialVersionUID = 1L;
   private static final Matcher<Tree> PERMITTED_ANNOTATION =
-      annotations(AT_LEAST_ONE, isType("org.aspectj.lang.annotation.Pointcut"));
+      hasAnnotation("org.aspectj.lang.annotation.Pointcut");
   private static final Matcher<Tree> IN_POSSIBLE_TEST_HELPER_CLASS =
       enclosingClass((tree, state) -> tree.getSimpleName().toString().contains("Test"));
 
