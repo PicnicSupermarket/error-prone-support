@@ -27,6 +27,7 @@ import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.code.Types;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A {@link BugChecker} that flags AssertJ equality and {@code instanceof} assertions for which the
@@ -129,6 +130,8 @@ public final class AssertJIncompatibleType extends BugChecker
         .map(argument ->
             getErasedTypeArgument(
                 ASTHelpers.getType(argument), state.getSymtab().classType.tsym, 0, state))
+        // XXX: The castability of reference types is symmetric, so swapping the arguments of
+        // `Types#isCastable` yields an unkillable mutant.
         .filter(type -> !state.getTypes().isCastable(type, actualType))
         .findFirst()
         .map(type ->
@@ -161,7 +164,7 @@ public final class AssertJIncompatibleType extends BugChecker
 
   /** Returns the erasure of the given type argument, or {@link Object} if it is unknown. */
   private static Type getErasedTypeArgument(
-      Type type, Symbol superType, int index, VisitorState state) {
+      @Nullable Type type, @Nullable Symbol superType, int index, VisitorState state) {
     Type typeArgument =
         ASTHelpers.extractTypeArgAsMemberOfSupertype(type, superType, index, state.getTypes());
     return typeArgument == null
