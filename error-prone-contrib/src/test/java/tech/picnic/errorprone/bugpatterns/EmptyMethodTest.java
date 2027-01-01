@@ -84,6 +84,7 @@ final class EmptyMethodTest {
             "",
             "  private void instanceMethod() {}",
             "",
+            "  /** Javadoc. */",
             "  private static void staticMethod() {}",
             "",
             "  private static void staticMethodWithComment() {",

@@ -11,11 +11,12 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Streams;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.fixes.SuggestedFix;
-import com.google.errorprone.util.ASTHelpers;
+import com.google.errorprone.fixes.SuggestedFixes;
 import com.google.errorprone.util.ErrorProneToken;
 import com.google.errorprone.util.ErrorProneTokens;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.util.TreePath;
 import com.sun.tools.javac.util.Position;
 import java.util.Collection;
 import java.util.Comparator;
@@ -80,20 +81,17 @@ public final class SourceCode {
 
   /**
    * Creates a {@link SuggestedFix} for the deletion of the given {@link Tree}, including any
-   * whitespace that follows it.
+   * whitespace that follows it and, if it is a class member, any comments directly preceding it.
    *
    * <p>Removing trailing whitespace may prevent the introduction of an empty line at the start of a
    * code block; such empty lines are not removed when formatting the code using Google Java Format.
    *
    * @param tree The AST node of interest.
-   * @param state A {@link VisitorState} describing the context in which the given {@link Tree} is
-   *     found.
+   * @param state A {@link VisitorState} whose path leads to the given {@link Tree}, or to a tree
+   *     that encloses it.
    * @return A non-{@code null} {@link SuggestedFix} similar to one produced by {@link
    *     SuggestedFix#delete(Tree)}.
    */
-  // XXX: Also delete the Javadoc of deleted class members, as it otherwise ends up documenting the
-  // next member. `SuggestedFixes#replaceIncludingComments` does this, but may also delete code,
-  // such as the `;` following an enum's constants.
   public static SuggestedFix deleteWithTrailingWhitespace(Tree tree, VisitorState state) {
     int endPos = state.getEndPosition(tree);
     if (endPos == NOPOS) {
@@ -103,10 +101,10 @@ public final class SourceCode {
 
     CharSequence sourceCode = state.getSourceCode();
     int whitespaceEndPos = NON_WHITESPACE_MATCHER.indexIn(sourceCode, endPos);
-    return SuggestedFix.replace(
-        ASTHelpers.getStartPosition(tree),
-        whitespaceEndPos == -1 ? sourceCode.length() : whitespaceEndPos,
-        "");
+    return SuggestedFix.merge(
+        SuggestedFixes.replaceIncludingComments(TreePath.getPath(state.getPath(), tree), "", state),
+        SuggestedFix.replace(
+            endPos, whitespaceEndPos == -1 ? sourceCode.length() : whitespaceEndPos, ""));
   }
 
   /**
