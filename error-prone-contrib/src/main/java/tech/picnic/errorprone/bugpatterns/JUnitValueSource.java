@@ -12,11 +12,14 @@ import static com.google.errorprone.matchers.Matchers.anything;
 import static com.google.errorprone.matchers.Matchers.argument;
 import static com.google.errorprone.matchers.Matchers.argumentCount;
 import static com.google.errorprone.matchers.Matchers.classLiteral;
+import static com.google.errorprone.matchers.Matchers.contains;
 import static com.google.errorprone.matchers.Matchers.hasArguments;
 import static com.google.errorprone.matchers.Matchers.isPrimitiveOrBoxedPrimitiveType;
 import static com.google.errorprone.matchers.Matchers.isSameType;
 import static com.google.errorprone.matchers.Matchers.methodHasParameters;
+import static com.google.errorprone.matchers.Matchers.not;
 import static com.google.errorprone.matchers.Matchers.staticMethod;
+import static com.google.errorprone.matchers.Matchers.symbolMatcher;
 import static com.google.errorprone.matchers.Matchers.toType;
 import static com.google.errorprone.suppliers.Suppliers.CLASS_TYPE;
 import static java.util.Objects.requireNonNull;
@@ -42,12 +45,9 @@ import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.ExpressionTree;
-import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.NewArrayTree;
-import com.sun.source.util.TreeScanner;
-import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Symbol.MethodSymbol;
 import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.code.Types;
@@ -61,7 +61,6 @@ import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
-import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.utils.MoreASTHelpers;
 import tech.picnic.errorprone.utils.SourceCode;
 
@@ -83,8 +82,9 @@ import tech.picnic.errorprone.utils.SourceCode;
 // togglable using a flag, as the removal of test case names may be controversial.
 // XXX: Support test methods that rely on implicit conversion of `String` values to their parameter
 // type, by populating `@ValueSource#strings`.
-// XXX: Don't delete value factory methods that are also referenced by other means than a
-// `@MethodSource` annotation in the same class.
+// XXX: Don't flag value factory methods that are also referenced by a `@MethodSource` annotation
+// outside the class in which they are declared, or that override or are overridden by another
+// method.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Prefer `@ValueSource` over a `@MethodSource` where possible and reasonable",
@@ -148,6 +148,7 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
             getSoleLocalFactoryName(methodSourceAnnotation, tree)
                 .filter(factory -> !hasSiblingReferencingValueFactory(tree, factory, state))
                 .flatMap(factory -> findSiblingWithName(tree, factory, state))
+                .filter(factoryMethod -> !isInvoked(factoryMethod, state))
                 .flatMap(factoryMethod ->
                     tryConstructValueSourceFix(
                         parameterType, methodSourceAnnotation, factoryMethod, state))
@@ -181,6 +182,12 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
     return findMatchingSibling(tree, m -> m.getName().contentEquals(methodName), state);
   }
 
+  private static boolean isInvoked(MethodTree tree, VisitorState state) {
+    MethodSymbol method = ASTHelpers.getSymbol(tree);
+    return contains(ExpressionTree.class, (t, s) -> method.equals(ASTHelpers.getSymbol(t)))
+        .matches(state.getPath().getCompilationUnit(), state);
+  }
+
   private static Optional<MethodTree> findMatchingSibling(
       MethodTree tree, Predicate<? super MethodTree> predicate, VisitorState state) {
     return requireNonNull(state.findEnclosing(ClassTree.class), "No class enclosing method")
@@ -195,7 +202,7 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
 
   private static boolean hasValueFactory(
       MethodTree tree, String valueFactoryMethodName, VisitorState state) {
-    return findMethodSourceAnnotation(tree, state).stream()
+    return HAS_METHOD_SOURCE.multiMatchResult(tree, state).matchingNodes().stream()
         .anyMatch(annotation ->
             getMethodSourceFactoryNames(annotation, tree).contains(valueFactoryMethodName));
   }
@@ -211,9 +218,8 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
       MethodTree valueFactoryMethod,
       VisitorState state) {
     return getElementIfSingleton(MoreASTHelpers.findResultExpressions(valueFactoryMethod))
-        .flatMap(expression ->
-            tryExtractValueSourceAttributeValue(
-                expression, parameterType, ASTHelpers.getSymbol(valueFactoryMethod), state))
+        .flatMap(
+            expression -> tryExtractValueSourceAttributeValue(expression, parameterType, state))
         .map(valueSourceAttributeValue -> {
           SuggestedFix.Builder fix = SuggestedFix.builder();
           String valueSource =
@@ -232,10 +238,7 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
   }
 
   private static Optional<String> tryExtractValueSourceAttributeValue(
-      ExpressionTree tree,
-      Type parameterType,
-      MethodSymbol valueFactoryMethod,
-      VisitorState state) {
+      ExpressionTree tree, Type parameterType, VisitorState state) {
     List<? extends ExpressionTree> arguments;
     if (ENUMERATION_OF_SUPPORTED_SINGLE_VALUE_ARGUMENTS.matches(tree, state)) {
       arguments = ((MethodInvocationTree) tree).getArguments();
@@ -257,35 +260,14 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
     Types types = state.getTypes();
     Type elementType = types.erasure(types.unboxedTypeOrType(parameterType));
     if (!values.stream()
-        .allMatch(value ->
-            types.isAssignable(ASTHelpers.getType(value), elementType)
-                && !referencesLocalDeclaration(value, valueFactoryMethod))) {
-      /* The values can't be moved to a `@ValueSource` annotation as-is. */
+        .allMatch(value -> types.isAssignable(ASTHelpers.getType(value), elementType))) {
+      /* The values don't fit the `@ValueSource` attribute derived from the parameter type. */
       return Optional.empty();
     }
 
     String valueSource =
         values.stream().map(value -> SourceCode.treeToString(value, state)).collect(joining(", "));
     return Optional.of(values.size() > 1 ? "{%s}".formatted(valueSource) : valueSource);
-  }
-
-  /**
-   * Tells whether the given expression references a variable or class local to the given method.
-   */
-  private static boolean referencesLocalDeclaration(ExpressionTree tree, MethodSymbol method) {
-    return Boolean.TRUE.equals(
-        new TreeScanner<Boolean, @Nullable Void>() {
-          @Override
-          public Boolean visitIdentifier(IdentifierTree node, @Nullable Void unused) {
-            Symbol symbol = ASTHelpers.getSymbol(node);
-            return symbol != null && method.equals(symbol.owner);
-          }
-
-          @Override
-          public Boolean reduce(Boolean r1, Boolean r2) {
-            return Boolean.TRUE.equals(r1) || Boolean.TRUE.equals(r2);
-          }
-        }.scan(tree, null));
   }
 
   private static String toValueSourceAttributeName(Type type) {
@@ -320,6 +302,9 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
   }
 
   private static Matcher<ExpressionTree> isArrayArgumentValueCandidate() {
-    return anyOf(classLiteral(anything()), (tree, state) -> ASTHelpers.constValue(tree) != null);
+    return allOf(
+        anyOf(classLiteral(anything()), (tree, state) -> ASTHelpers.constValue(tree) != null),
+        /* Local declarations are deleted along with the value factory method. */
+        not(contains(symbolMatcher((symbol, state) -> symbol.isDirectlyOrIndirectlyLocal()))));
   }
 }
