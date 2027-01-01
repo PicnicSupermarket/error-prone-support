@@ -66,7 +66,10 @@ public final class EmptyMethod extends BugChecker implements MethodTreeMatcher {
     }
 
     Description.Builder description = buildDescription(tree);
-    if (method.isPrivate() && !isUsedInCompilationUnit(method, state)) {
+    /* Annotated methods may be invoked reflectively, e.g. by a serialization framework. */
+    if (method.isPrivate()
+        && tree.getModifiers().getAnnotations().isEmpty()
+        && !isUsedInCompilationUnit(method, state)) {
       description.addFix(SourceCode.deleteWithTrailingWhitespace(tree, state));
     }
 
