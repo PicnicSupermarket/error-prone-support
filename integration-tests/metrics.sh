@@ -20,6 +20,9 @@ validation_error_prone_flags=''
 # Note that enabling the tests would also require adding `example.com:80` to
 # the set of allowed endpoints in the integration tests GitHub Actions
 # Harden-Runner configuration.
+# XXX: Drop these build flags, and the `example.com` changes in
+# `metrics-init.patch`, once https://github.com/dropwizard/metrics/pull/5508 is
+# released.
 validation_build_flags='-Dtest=!InstrumentedHttpClientsTest#registersExpectedMetricsGivenNameStrategy -Dsurefire.failIfNoSpecifiedTests=false'
 
 "$(dirname "${0}")/run-integration-test.sh" \
