@@ -1,3 +1,47 @@
+--- a/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/GraphiteTest.java
++++ b/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/GraphiteTest.java
+@@ -25,7 +25,7 @@ import static org.mockito.Mockito.verify;
+ import static org.mockito.Mockito.when;
+ 
+ class GraphiteTest {
+-    private final String host = "example.com";
++    private final String host = "localhost";
+     private final int port = 1234;
+     private final SocketFactory socketFactory = mock(SocketFactory.class);
+     private final InetSocketAddress address = new InetSocketAddress(host, port);
+--- a/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/GraphiteUDPTest.java
++++ b/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/GraphiteUDPTest.java
+@@ -12,7 +12,7 @@ import static org.mockito.Mockito.verify;
+ 
+ class GraphiteUDPTest {
+ 
+-    private final String host = "example.com";
++    private final String host = "localhost";
+     private final int port = 1234;
+ 
+     private GraphiteUDP graphiteUDP;
+--- a/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/PickledGraphiteTest.java
++++ b/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/PickledGraphiteTest.java
+@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
+ 
+ class PickledGraphiteTest {
+     private final SocketFactory socketFactory = mock(SocketFactory.class);
+-    private final InetSocketAddress address = new InetSocketAddress("example.com", 1234);
++    private final InetSocketAddress address = new InetSocketAddress("localhost", 1234);
+     private final PickledGraphite graphite = new PickledGraphite(address, socketFactory, UTF_8, 2);
+ 
+     private final Socket socket = mock(Socket.class);
+--- a/metrics-influxdb/src/test/java/io/dropwizard/metrics5/influxdb/InfluxDbUdpTest.java
++++ b/metrics-influxdb/src/test/java/io/dropwizard/metrics5/influxdb/InfluxDbUdpTest.java
+@@ -22,7 +22,7 @@ import static org.mockito.Mockito.times;
+ 
+ class InfluxDbUdpTest {
+ 
+-    private final String host = "example.com";
++    private final String host = "localhost";
+     private final int port = 1234;
+ 
+     private InfluxDbUdpSender influxdbUdp;
 --- a/metrics-jakarta-servlets/src/main/java/io/dropwizard/metrics5/servlets/MetricsServlet.java
 +++ b/metrics-jakarta-servlets/src/main/java/io/dropwizard/metrics5/servlets/MetricsServlet.java
 @@ -188,6 +188,9 @@ public class MetricsServlet extends HttpServlet {

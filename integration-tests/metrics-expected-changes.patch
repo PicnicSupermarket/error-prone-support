@@ -5144,7 +5144,7 @@
  
 -class GraphiteTest {
 +final class GraphiteTest {
-   private final String host = "example.com";
+   private final String host = "localhost";
    private final int port = 1234;
 -  private final SocketFactory socketFactory = mock(SocketFactory.class);
 +  private final SocketFactory socketFactory = mock();
@@ -5184,7 +5184,7 @@
 -class GraphiteUDPTest {
 +final class GraphiteUDPTest {
  
-   private final String host = "example.com";
+   private final String host = "localhost";
    private final int port = 1234;
 @@ -30,7 +30,7 @@ class GraphiteUDPTest {
    @Test
@@ -5205,7 +5205,7 @@
 -  private final SocketFactory socketFactory = mock(SocketFactory.class);
 +final class PickledGraphiteTest {
 +  private final SocketFactory socketFactory = mock();
-   private final InetSocketAddress address = new InetSocketAddress("example.com", 1234);
+   private final InetSocketAddress address = new InetSocketAddress("localhost", 1234);
    private final PickledGraphite graphite = new PickledGraphite(address, socketFactory, UTF_8, 2);
  
 -  private final Socket socket = mock(Socket.class);
@@ -6417,7 +6417,7 @@
 -class InfluxDbUdpTest {
 +final class InfluxDbUdpTest {
  
-   private final String host = "example.com";
+   private final String host = "localhost";
    private final int port = 1234;
  
    private InfluxDbUdpSender influxdbUdp;
