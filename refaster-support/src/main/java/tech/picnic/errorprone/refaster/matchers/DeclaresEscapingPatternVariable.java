@@ -32,6 +32,12 @@ public final class DeclaresEscapingPatternVariable implements Matcher<Expression
       }
     }.scan(tree, null);
 
+    // XXX: This condition merely avoids an expensive scan, causing a surviving mutant.
+    if (variables.isEmpty()) {
+      /* Fast path: the expression doesn't declare any pattern variables. */
+      return false;
+    }
+
     return new TreeScanner<Boolean, @Nullable Void>() {
       @Override
       public Boolean scan(@Nullable Tree t, @Nullable Void unused) {
