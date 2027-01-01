@@ -1,0 +1,18 @@
+{
+  "name": "error-prone-support",
+  "private": true,
+  "devDependencies": {
+    "@prettier/plugin-xml": "3.4.2",
+    "prettier": "3.10.3",
+    "sh-syntax": "0.8.7",
+    "svgo": "4.1.0",
+    "yaml": "2.9.1"
+  },
+  "//": "XXX: Drop these overrides once SVGO includes https://github.com/svg/svgo/pull/2357.",
+  "overrides": {
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
+  }
+}

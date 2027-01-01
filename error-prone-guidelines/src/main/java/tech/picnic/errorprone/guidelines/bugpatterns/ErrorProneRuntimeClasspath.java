@@ -43,8 +43,8 @@ import tech.picnic.errorprone.utils.ThirdPartyLibrary;
 // XXX: As-is this check may suggest usage of a string literal even if the relevant type will be on
 // the runtime classpath. Review how we can further reduce false-positives.
 // XXX: Slightly "out there", but we could try to derive the subset of classpath types likely to be
-// available at runtime from the `compile`-scoped Maven dependencies in the `pom.xml` file of
-// the module being compiled.
+// available at runtime from the `compile`-scoped Maven dependencies in the `pom.xml` file of the
+// module being compiled.
 // XXX: Right now this check does not rewrite primitive string references such as `"int"` to
 // `int.class.getCanonicalName()`. Review whether that's worth it.
 @AutoService(BugChecker.class)
@@ -52,7 +52,8 @@ import tech.picnic.errorprone.utils.ThirdPartyLibrary;
     summary =
         """
         Prefer `Class#getCanonicalName()` over an equivalent string literal if and only if the \
-        type will be on the runtime classpath""",
+        type will be on the runtime classpath\
+        """,
     link = BUG_PATTERNS_BASE_URL + "ErrorProneRuntimeClasspath",
     linkType = CUSTOM,
     severity = SUGGESTION,

@@ -5,6 +5,7 @@ repository. These conventions apply to all commits, whether made manually or by
 AI coding agents.
 
 ## Subject line format
+
 <!-- check: Subject line uses imperative mood, starts capitalized, no trailing period -->
 
 The subject line is the first line of the commit message. Format it as follows:
@@ -19,6 +20,7 @@ The subject line is the first line of the commit message. Format it as follows:
   `{Foo,Bar}Baz` Refaster rules").
 
 ## Subject line verbs
+
 <!-- check: New Refaster rule subjects follow "Introduce `{RuleName}` Refaster rule" pattern -->
 <!-- check: New Refaster collection subjects follow "Introduce `{Topic}Rules` Refaster rule collection" pattern -->
 <!-- check: Refaster rule extension subjects follow "Extend `{RuleName}` Refaster rule" pattern -->
@@ -51,7 +53,9 @@ is the PR number. This suffix is added after the PR is created (see
 local-only commits.
 
 ## Commit body
+
 <!-- check: Commit body does not repeat or lightly paraphrase the subject line -->
+<!-- check: A single URL is written as `See {URL}`, multiple ones as a `See:` list -->
 
 For commits that introduce or extend Refaster rules or `BugChecker`s, the
 subject line is usually sufficient. Add a body only when the motivation is
@@ -65,9 +69,10 @@ When a commit warrants explanation beyond the subject line:
 - Use `While there,` to describe bundled incidental changes.
 - If multiple disparate things are changed, use `Summary of changes:` followed
   by a bulleted list for complex multipart commits.
-- Use `Resolves #N.` (with period) to close GitHub issues.
-- List URLs last, preceded by `See:` if there is one, and `See:\n` followed by
-  a list of `- URL` items if there are multiple.
+- Use `Resolves #N.` (with period) to close GitHub issues, and `Relates to #N.`
+  for issues that are only partially addressed.
+- List URLs last: a single one as `See {URL}`, multiple ones as `See:` followed
+  by a list of `- URL` items.
 - Never split URLs across lines, even if they exceed 72 characters.
 - Never repeat or lightly paraphrase the subject line in the body.
 
@@ -88,10 +93,11 @@ Rules:
 - Generally, each dependency is upgraded in its own pull request.
 
 ## Upgrade commit body: release notes URLs
+
 <!-- check: Upgrade commits include release notes URLs matching past commit patterns -->
 
-Upgrade commits must include a `See:` section listing release notes URLs.
-Order the entries as follows:
+Upgrade commits must list release notes URLs, formatted as described under
+"Commit body", even where past commits differ. Order the entries as follows:
 
 1. Custom release note documents (wiki, docs, JIRA, changelog). List **all**
    that apply.
@@ -121,6 +127,7 @@ intermediate releases:
 - Spring Security.
 
 ### Upgrade release notes
+
 <!-- check: Upgrades of listed libraries include wiki or release notes page -->
 <!-- check: No URLs are hallucinated -->
 <!-- check: Release notes are not summarized in commit message -->
@@ -128,12 +135,12 @@ intermediate releases:
 The following libraries have dedicated release notes or wiki pages that must be
 included as the first URL:
 
-| Library | Versions | Release notes URL pattern |
-|---|---|---|
-| Jackson | major/minor/patch | `https://github.com/FasterXML/jackson/wiki/Jackson-Release-{version}` |
-| Spring Boot | major/minor | `https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-{version}-Release-Notes` |
-| Spring Framework | major/minor | `https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-{version}-Release-Notes` |
-| Spring Security | major/minor | `https://docs.spring.io/spring-security/reference/{version}/whats-new.html` |
+| Library          | Versions          | Release notes URL pattern                                                                           |
+| ---------------- | ----------------- | --------------------------------------------------------------------------------------------------- |
+| Jackson          | major/minor/patch | `https://github.com/FasterXML/jackson/wiki/Jackson-Release-{version}`                               |
+| Spring Boot      | major/minor       | `https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-{version}-Release-Notes`           |
+| Spring Framework | major/minor       | `https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-{version}-Release-Notes` |
+| Spring Security  | major/minor       | `https://docs.spring.io/spring-security/reference/{version}/whats-new.html`                         |
 
 In these URL patterns, `{version}` generally refers to the major.minor (e.g.
 7.1) or major.minor.patch (e.g. 7.1.2) version, as applicable. In case of

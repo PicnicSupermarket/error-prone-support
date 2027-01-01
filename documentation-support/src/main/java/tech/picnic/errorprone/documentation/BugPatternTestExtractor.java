@@ -33,6 +33,7 @@ import tech.picnic.errorprone.documentation.BugPatternTestExtractor.BugPatternTe
  * BugChecker}.
  */
 // XXX: Handle other methods from `{BugCheckerRefactoring,Compilation}TestHelper`:
+//
 // - Indicate which custom arguments are specified, if any.
 // - For replacement tests, indicate which `FixChooser` is used.
 // - ... (We don't use all optional features; TBD what else to support.)
@@ -56,12 +57,11 @@ public final class BugPatternTestExtractor implements Extractor<BugPatternTestCa
 
     return Optional.of(collector.getCollectedTests())
         .filter(not(ImmutableList::isEmpty))
-        .map(
-            tests ->
-                new BugPatternTestCases(
-                    state.getPath().getCompilationUnit().getSourceFile().toUri(),
-                    ASTHelpers.getSymbol(tree).className(),
-                    tests));
+        .map(tests ->
+            new BugPatternTestCases(
+                state.getPath().getCompilationUnit().getSourceFile().toUri(),
+                ASTHelpers.getSymbol(tree).className(),
+                tests));
   }
 
   private static final class BugPatternTestCollector
@@ -105,21 +105,20 @@ public final class BugPatternTestExtractor implements Extractor<BugPatternTestCa
       boolean isReplacementTest = REPLACEMENT_DO_TEST.matches(node, state);
       if (isReplacementTest || COMPILATION_HELPER_DO_TEST.matches(node, state)) {
         getClassUnderTest(node, state)
-            .ifPresent(
-                classUnderTest -> {
-                  List<TestEntry> entries = new ArrayList<>();
-                  if (isReplacementTest) {
-                    extractReplacementBugPatternTestCases(node, entries, state);
-                  } else {
-                    extractIdentificationBugPatternTestCases(node, entries, state);
-                  }
+            .ifPresent(classUnderTest -> {
+              List<TestEntry> entries = new ArrayList<>();
+              if (isReplacementTest) {
+                extractReplacementBugPatternTestCases(node, entries, state);
+              } else {
+                extractIdentificationBugPatternTestCases(node, entries, state);
+              }
 
-                  if (!entries.isEmpty()) {
-                    collectedBugPatternTestCases.add(
-                        new BugPatternTestCase(
-                            classUnderTest, ImmutableList.copyOf(entries).reverse()));
-                  }
-                });
+              if (!entries.isEmpty()) {
+                collectedBugPatternTestCases.add(
+                    new BugPatternTestCase(
+                        classUnderTest, ImmutableList.copyOf(entries).reverse()));
+              }
+            });
       }
 
       return super.visitMethodInvocation(node, state);
@@ -172,6 +171,10 @@ public final class BugPatternTestExtractor implements Extractor<BugPatternTestCa
         String path = ASTHelpers.constValue(inputTree.getArguments().getFirst(), String.class);
         Optional<String> inputCode = getSourceCode(inputTree);
         if (path != null && inputCode.isPresent()) {
+          // XXX: As `ErrorProneTestHelperSourceFormat` drops unused imports from expected output,
+          // the resultant input/output diff may suggest that a check removes imports that it
+          // actually leaves in place. Consider having the website note that import cleanup
+          // generally relies on other tooling, such as Google Java Format.
           Optional<String> outputCode =
               REPLACEMENT_EXPECT_UNCHANGED.matches(tree, state) ? inputCode : getSourceCode(tree);
 

@@ -55,6 +55,7 @@ import tech.picnic.errorprone.utils.SourceCode;
  */
 // XXX: As-is this checker assumes that a method is fully migrated if it is invoked inside at least
 // one `@BeforeTemplate` method. A stronger check would be to additionally verify that:
+//
 // 1. Such invocations are not conditionally matched. That is, there should be no constraint on
 //    their context (i.e. any surrounding code), and their parameters must be `@BeforeTemplate`
 //    method parameters with types that are not more restrictive than those of the method itself.
@@ -73,7 +74,8 @@ import tech.picnic.errorprone.utils.SourceCode;
     summary =
         """
         The set of unmigrated methods listed by the `@TypeMigration` annotation must be minimal \
-        yet exhaustive""",
+        yet exhaustive\
+        """,
     link = BUG_PATTERNS_BASE_URL + "ExhaustiveRefasterTypeMigration",
     linkType = CUSTOM,
     severity = WARNING,
@@ -104,7 +106,7 @@ public final class ExhaustiveRefasterTypeMigration extends BugChecker implements
     if (migratedType.asType().isPrimitive()
         || !(migratedType instanceof ClassSymbol migratedClass)) {
       return buildDescription(migrationAnnotation)
-          .setMessage("Migration of type '%s' is unsupported".formatted(migratedType))
+          .setMessage("Migration of type '%s' is unsupported", migratedType)
           .build();
     }
 

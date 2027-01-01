@@ -63,8 +63,9 @@ import java.util.stream.Collectors;
 /** A {@link BugChecker} that flags type members that can and should be statically imported. */
 // XXX: This check is closely linked to `NonStaticImport`. Consider merging the two.
 // XXX: Tricky cases:
-// - `org.springframework.http.HttpStatus` (not always an improvement, and `valueOf` must
-//    certainly be excluded)
+//
+// - `org.springframework.http.HttpStatus` (not always an improvement, and `valueOf` must certainly
+//   be excluded)
 // - `com.google.common.collect.Tables`
 // - `ch.qos.logback.classic.Level.{DEBUG, ERROR, INFO, TRACE, WARN}`
 @AutoService(BugChecker.class)
@@ -135,7 +136,6 @@ public final class StaticImport extends BugChecker implements MemberSelectTreeMa
           "org.springframework.http.HttpHeaders",
           "org.springframework.http.HttpMethod",
           "org.springframework.http.MediaType",
-          "org.testng.Assert",
           "reactor.function.TupleUtils",
           "tech.picnic.errorprone.utils.MoreTypes");
 
@@ -236,10 +236,9 @@ public final class StaticImport extends BugChecker implements MemberSelectTreeMa
     return importInfo
         .simpleName()
         .toJavaUtil()
-        .filter(
-            name ->
-                STATIC_IMPORT_CANDIDATE_TYPES.contains(canonicalName)
-                    || STATIC_IMPORT_CANDIDATE_MEMBERS.containsEntry(canonicalName, name));
+        .filter(name ->
+            STATIC_IMPORT_CANDIDATE_TYPES.contains(canonicalName)
+                || STATIC_IMPORT_CANDIDATE_MEMBERS.containsEntry(canonicalName, name));
   }
 
   private static Optional<Fix> tryStaticImport(

@@ -2,7 +2,7 @@ name: Update website
 on:
   pull_request:
   push:
-    branches: [ master, website ]
+    branches: [master, website]
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -14,11 +14,11 @@ jobs:
     permissions:
       contents: read
       pages: read # To configure GitHub pages.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -48,8 +48,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # XXX: `website/Gemfile.lock` is not tracked, so the gem versions, and
+      # thereby the bundler cache key, depend on when the lock file is
+      # generated. Consider committing it.
       - name: Set up Ruby
-        uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           working-directory: ./website
           bundler-cache: true
@@ -64,9 +67,13 @@ jobs:
         working-directory: ./website
         # XXX: Drop `--disable-external` once we fully adopted the "Refaster
         # rules" terminology on our website and in the code.
-        run: bundle exec htmlproofer --disable-external --no-check-external-hash ./_site
+        run: |
+          bundle exec htmlproofer \
+            --disable-external \
+            --no-check-external-hash \
+            ./_site
       - name: Upload website as artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./website/_site
   deploy:
@@ -76,14 +83,15 @@ jobs:
     permissions:
       id-token: write # To obtain the OIDC token that certifies the origin of the deployment.
       pages: write # To deploy the built site to GitHub Pages.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
+    cache-mode: none
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >

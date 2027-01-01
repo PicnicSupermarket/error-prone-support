@@ -10,12 +10,12 @@ description: >
 
 Use this skill for requests to add or change `*.sh` files.
 
-* Read [`.github/instructions/scripts.instructions.md`][scripts] for the full
+- Read [`.github/instructions/scripts.instructions.md`][scripts] for the full
   conventions.
-* After implementation, review your changes against the applicable sections of
+- After implementation, review your changes against the applicable sections of
   [`.github/instructions/review.instructions.md`][review].
-* Finally, follow the workflow in [`AGENT.md`][agent-md].
+- Finally, follow the workflow in [`AGENTS.md`][agents-md].
 
-[agent-md]: ../../../AGENT.md
+[agents-md]: ../../../AGENTS.md
 [review]: ../../../.github/instructions/review.instructions.md
 [scripts]: ../../../.github/instructions/scripts.instructions.md

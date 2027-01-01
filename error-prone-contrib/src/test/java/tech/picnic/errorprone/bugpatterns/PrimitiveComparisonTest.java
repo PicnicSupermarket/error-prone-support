@@ -5,6 +5,7 @@ import com.google.errorprone.CompilationTestHelper;
 import org.junit.jupiter.api.Test;
 
 // XXX: There are no tests for multiple replacements within the same expression:
+//
 // - Error Prone doesn't currently support this, it seems.
 // - The `BugCheckerRefactoringTestHelper` throws an exception in this case.
 // - During actual compilation only the first replacement is applied.
@@ -133,6 +134,18 @@ final class PrimitiveComparisonTest {
             "    // BUG: Diagnostic contains:",
             "    Comparator.comparing(o -> 0);",
             "    Comparator.comparing(o -> 0, cmp());",
+            "    // BUG: Diagnostic contains:",
+            "    Comparator.comparing((o -> 0));",
+            "    // BUG: Diagnostic contains:",
+            "    Comparator.comparing(o -> {",
+            "      return 0;",
+            "    });",
+            "    Comparator.comparing(o -> {",
+            "      if (o == null) {",
+            "        return 0;",
+            "      }",
+            "      return 1;",
+            "    });",
             "    Comparator.comparing(this::toBoxed);",
             "    Comparator.comparing(this::toBoxed, cmp());",
             "    Comparator.comparing(o -> Integer.valueOf(0));",
@@ -659,7 +672,6 @@ final class PrimitiveComparisonTest {
             "}")
         .addOutputLines(
             "A.java",
-            "import static java.util.Comparator.comparing;",
             "import static java.util.Comparator.comparingDouble;",
             "import static java.util.Comparator.comparingInt;",
             "import static java.util.Comparator.comparingLong;",
@@ -701,9 +713,6 @@ final class PrimitiveComparisonTest {
         .addOutputLines(
             "A.java",
             "import static java.util.Comparator.comparing;",
-            "import static java.util.Comparator.comparingDouble;",
-            "import static java.util.Comparator.comparingInt;",
-            "import static java.util.Comparator.comparingLong;",
             "",
             "import java.util.Comparator;",
             "",

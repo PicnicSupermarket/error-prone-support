@@ -4,7 +4,7 @@
 
     <groupId>tech.picnic.error-prone-support</groupId>
     <artifactId>error-prone-support</artifactId>
-    <version>0.30.1-SNAPSHOT</version>
+    <version>0.32.1-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>Picnic :: Error Prone Support</name>
@@ -127,7 +127,7 @@
         <error-prone.self-check-args />
         <!-- The build timestamp is derived from the most recent commit
         timestamp in support of reproducible builds. -->
-        <project.build.outputTimestamp>2026-07-05T13:24:29Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-17T22:28:22Z</project.build.outputTimestamp>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Glob pattern identifying Refaster rule definition files. These
         Java classes don't contain "regular" code, and thus require special
@@ -149,6 +149,7 @@
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
         <!-- SonarCloud partial rule suppressions. These fall in two
         categories:
+
         - "Java test resources", i.e. test resource files that are valid Java
           source code files. These resources serve as input or expected output
           for tests, and often contain non-idiomatic or non-production code on
@@ -175,8 +176,8 @@
         may end in `Exception`. -->
         <sonar.issue.ignore.multicriteria.refaster-rules-4.resourceKey>${refaster-rules.path-pattern}</sonar.issue.ignore.multicriteria.refaster-rules-4.resourceKey>
         <sonar.issue.ignore.multicriteria.refaster-rules-4.ruleKey>java:S2166</sonar.issue.ignore.multicriteria.refaster-rules-4.ruleKey>
-        <!-- Usage of `Refaster#anyOf` may incorrectly give the impression
-        that a stream is consumed more than once. -->
+        <!-- Usage of `Refaster#anyOf` may incorrectly give the impression that
+        a stream is consumed more than once. -->
         <sonar.issue.ignore.multicriteria.refaster-rules-5.resourceKey>${refaster-rules.path-pattern}</sonar.issue.ignore.multicriteria.refaster-rules-5.resourceKey>
         <sonar.issue.ignore.multicriteria.refaster-rules-5.ruleKey>java:S3959</sonar.issue.ignore.multicriteria.refaster-rules-5.ruleKey>
         <!-- Although not test code themselves, many Refaster rules contain
@@ -191,15 +192,16 @@
         <sonar.tests>src/test</sonar.tests>
         <!-- Dependency and plugin versions that are referenced in more than
         one place. We use these to keep dependencies in sync. Version numbers
-        that need to be referenced only once should *not* be listed here. -->
+        that need to be referenced only once should _not_ be listed here. -->
         <version.auto-service>1.1.1</version.auto-service>
+        <version.commonmark>0.33.0</version.commonmark>
         <version.error-prone>${version.error-prone-orig}</version.error-prone>
         <version.error-prone-fork>${version.error-prone-orig}-picnic-1</version.error-prone-fork>
-        <version.error-prone-orig>2.51.0</version.error-prone-orig>
-        <version.google-java-format>1.37.0</version.google-java-format>
+        <version.error-prone-orig>2.54.0</version.error-prone-orig>
+        <version.google-java-format>2.0.0</version.google-java-format>
         <version.jdk>21</version.jdk>
-        <version.maven>3.10.0</version.maven>
-        <version.pitest-git>2.4.0</version.pitest-git>
+        <version.maven>3.10.3</version.maven>
+        <version.pitest-git>2.4.1</version.pitest-git>
     </properties>
 
     <dependencyManagement>
@@ -252,7 +254,7 @@
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
-                <version>2.22.4</version>
+                <version>2.23.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -330,7 +332,7 @@
             <dependency>
                 <groupId>com.google.guava</groupId>
                 <artifactId>guava-bom</artifactId>
-                <version>33.7.2-jre</version>
+                <version>33.8.0-jre</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -347,21 +349,21 @@
             <dependency>
                 <groupId>com.uber.nullaway</groupId>
                 <artifactId>nullaway-bom</artifactId>
-                <version>0.13.4</version>
+                <version>0.14.4</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>io.micrometer</groupId>
                 <artifactId>micrometer-bom</artifactId>
-                <version>1.17.2</version>
+                <version>1.18.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>io.projectreactor</groupId>
                 <artifactId>reactor-bom</artifactId>
-                <version>2025.0.8</version>
+                <version>2026.0.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -373,7 +375,7 @@
             <dependency>
                 <groupId>io.swagger</groupId>
                 <artifactId>swagger-annotations</artifactId>
-                <version>1.6.16</version>
+                <version>1.6.17</version>
             </dependency>
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
@@ -408,7 +410,7 @@
             <dependency>
                 <groupId>net.bytebuddy</groupId>
                 <artifactId>byte-buddy</artifactId>
-                <version>1.18.16</version>
+                <version>1.18.17</version>
             </dependency>
             <!-- Specified so that Renovate will file Maven upgrade PRs, which
             subsequently will cause `maven-enforcer-plugin` to require that
@@ -421,7 +423,7 @@
             <dependency>
                 <groupId>org.aspectj</groupId>
                 <artifactId>aspectjweaver</artifactId>
-                <version>1.9.26</version>
+                <version>1.9.27</version>
             </dependency>
             <dependency>
                 <groupId>org.assertj</groupId>
@@ -429,6 +431,16 @@
                 <version>3.27.7</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.commonmark</groupId>
+                <artifactId>commonmark</artifactId>
+                <version>${version.commonmark}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.commonmark</groupId>
+                <artifactId>commonmark-ext-gfm-tables</artifactId>
+                <version>${version.commonmark}</version>
             </dependency>
             <dependency>
                 <groupId>org.hamcrest</groupId>
@@ -443,7 +455,7 @@
             <dependency>
                 <groupId>org.jooq</groupId>
                 <artifactId>jooq-bom</artifactId>
-                <version>3.21.9</version>
+                <version>3.21.10</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -462,21 +474,16 @@
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-bom</artifactId>
-                <version>5.24.0</version>
+                <version>5.25.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.mongodb</groupId>
                 <artifactId>mongodb-driver-bom</artifactId>
-                <version>5.14.0</version>
+                <version>5.17.0</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.objenesis</groupId>
-                <artifactId>objenesis</artifactId>
-                <version>3.6</version>
             </dependency>
             <dependency>
                 <groupId>org.openrewrite</groupId>
@@ -512,41 +519,46 @@
             <dependency>
                 <groupId>org.springframework</groupId>
                 <artifactId>spring-framework-bom</artifactId>
-                <version>7.0.10</version>
+                <version>7.1.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-test</artifactId>
-                <version>4.1.2</version>
+                <version>4.2.1</version>
             </dependency>
             <dependency>
                 <groupId>org.springframework.security</groupId>
                 <artifactId>spring-security-bom</artifactId>
-                <version>7.1.2</version>
+                <version>7.2.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.testng</groupId>
                 <artifactId>testng</artifactId>
-                <version>7.12.0</version>
+                <version>7.13.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.yaml</groupId>
+                <artifactId>snakeyaml</artifactId>
+                <version>2.7</version>
             </dependency>
             <dependency>
                 <groupId>tools.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
-                <version>3.2.4</version>
+                <version>3.3.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>
     <dependencies>
-        <!-- To avoid repetition of fairly complex configuration, Surefire
-        is configured to always load Mockito's Java agent. Declaring the
-        associated dependency here avoids additional repetition, and prevents
-        a slightly obscure error that happens if the dependency is absent. -->
+        <!-- To avoid repetition of fairly complex configuration, Surefire is
+        configured to always load Mockito's Java agent. Declaring the
+        associated dependency here avoids additional repetition, and prevents a
+        slightly obscure error that happens if the dependency is absent. -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
@@ -582,7 +594,9 @@
                         <sortModules>true</sortModules>
                         <sortPlugins>groupId,artifactId</sortPlugins>
                         <sortProperties>true</sortProperties>
+                        <spaceBeforeCloseEmptyElement>true</spaceBeforeCloseEmptyElement>
                         <verifyFail>warn</verifyFail>
+                        <verifyFailOn>strict</verifyFailOn>
                     </configuration>
                     <executions>
                         <execution>
@@ -593,6 +607,11 @@
                             <phase>verify</phase>
                         </execution>
                     </executions>
+                </plugin>
+                <plugin>
+                    <groupId>com.github.ferstl</groupId>
+                    <artifactId>depgraph-maven-plugin</artifactId>
+                    <version>4.0.6</version>
                 </plugin>
                 <plugin>
                     <groupId>com.spotify.fmt</groupId>
@@ -635,6 +654,7 @@
                             <bundledSignature>jdk-system-out</bundledSignature>
                             <!-- Other bundles are available but currently not
                             enabled:
+
                             - commons-io-unsafe: while we may indirectly rely
                               on Apache Commons IO, we avoid direct
                               dependencies.
@@ -645,6 +665,7 @@
                               crucially relies on some of these APIs.
                             - jdk-unsafe: see
                               https://github.com/policeman-tools/forbidden-apis/issues/119.
+
                             Note that this whole plugin could be replaced with
                             an Error Prone check; that would also make it
                             possible to resolve issue #119 linked above. See
@@ -674,7 +695,7 @@
                 <plugin>
                     <groupId>io.github.git-commit-id</groupId>
                     <artifactId>git-commit-id-maven-plugin</artifactId>
-                    <version>10.0.1</version>
+                    <version>10.1.1</version>
                     <configuration>
                         <injectAllReactorProjects>true</injectAllReactorProjects>
                         <runOnlyOnce>true</runOnlyOnce>
@@ -701,28 +722,17 @@
                             application of google-java-format (GJF). -->
                             <module name="Checker">
                                 <module name="NewlineAtEndOfFile" />
-                                <module name="RegexpMultiline">
-                                    <!-- GJF drops trailing horizontal
-                                    whitespace and blank lines preceding a
-                                    closing curly brace, but it does not remove
-                                    a blank line following an opening curly
-                                    brace. Here we disallow that specific case.
-                                    (The regular expression assumes that the
-                                    code has already been formatted using GJF.) -->
-                                    <property name="fileExtensions" value="java" />
-                                    <property name="format" value="\{\r?\n\r?\n" />
-                                    <property name="message" value="Avoid blank lines at the start of a block." />
-                                </module>
                                 <module name="SuppressWarningsFilter" />
                                 <module name="TreeWalker">
                                     <module name="AbbreviationAsWordInName" />
                                     <module name="AnnotationUseStyle">
                                         <!-- XXX: Right now this check doesn't
                                         completely enforce the desired style.
-                                        See https://github.com/checkstyle/checkstyle/issues/4972;
-                                        we're looking for the proposed `compact
-                                        = ALWAYS` and `singleArrayCurlies =
-                                        NEVER` style. -->
+                                        See
+                                        https://github.com/checkstyle/checkstyle/issues/4972;
+                                        we're looking for the proposed
+                                        `compact = ALWAYS` and
+                                        `singleArrayCurlies = NEVER` style. -->
                                     </module>
                                     <module name="AvoidEscapedUnicodeCharacters">
                                         <property name="allowEscapesForControlCharacters" value="true" />
@@ -738,6 +748,7 @@
                                         <!-- We don't enforce sorting fields by
                                         their visibility modifier, for two
                                         reasons:
+
                                         - During (class) initialization
                                           declaration order matters. Though the
                                           plugin does not warn about fields
@@ -750,6 +761,7 @@
                                           preferable not to reorder. The plugin
                                           does not currently respect this
                                           annotation.
+
                                         Note that as-is this check also doesn't
                                         enforce that static fields are before
                                         instance fields. See
@@ -774,7 +786,21 @@
                                         https://github.com/google/google-java-format/issues/399. -->
                                         <property name="tokens" value="CLASS_DEF, CTOR_DEF, ENUM_DEF, INSTANCE_INIT, INTERFACE_DEF, METHOD_DEF, STATIC_INIT" />
                                     </module>
+                                    <module name="EmptyLineWrappingInBlock">
+                                        <!-- XXX: This check does not (yet)
+                                        cover `record` declarations, compact
+                                        constructors, the curly brace of a
+                                        `switch` and `case` blocks using `->`.
+                                        See
+                                        https://github.com/checkstyle/checkstyle/issues/22374
+                                        and
+                                        https://github.com/checkstyle/checkstyle/issues/22459. -->
+                                        <property name="bottomSeparator" value="no_empty_line" />
+                                        <property name="tokens" value="ANNOTATION_ARRAY_INIT, ANNOTATION_DEF, ARRAY_INIT, CLASS_DEF, CTOR_DEF, ENUM_CONSTANT_DEF, ENUM_DEF, INSTANCE_INIT, INTERFACE_DEF, LAMBDA, LITERAL_CATCH, LITERAL_DO, LITERAL_ELSE, LITERAL_FINALLY, LITERAL_FOR, LITERAL_IF, LITERAL_NEW, LITERAL_SYNCHRONIZED, LITERAL_TRY, LITERAL_WHILE, METHOD_DEF, SLIST, STATIC_INIT" />
+                                        <property name="topSeparator" value="no_empty_line" />
+                                    </module>
                                     <module name="EmptyStatement" />
+                                    <module name="ExceptionThrowShouldUseContext" />
                                     <module name="ExpressionOverBlockLambda" />
                                     <module name="FinalClass" />
                                     <module name="GoogleNonConstantFieldName" />
@@ -838,12 +864,11 @@
                                         <property name="illegalPkgs" value="org.testng.internal" />
                                     </module>
                                     <module name="IllegalImport">
-                                        <!-- XXX: This config uses
-                                        regexes so as to disallow static
-                                        imports. Once `illegalClasses`
-                                        disallows static imports by default,
-                                        this config can be merged into the one
-                                        above. See
+                                        <!-- XXX: This config uses regexes so
+                                        as to disallow static imports. Once
+                                        `illegalClasses` disallows static
+                                        imports by default, this config can be
+                                        merged into the one above. See
                                         https://github.com/checkstyle/checkstyle/issues/4954. -->
                                         <property name="illegalClasses" value="com\.google\.api\.client\.util\.Preconditions(\..*?)?">
                                             <!-- Instead, please use
@@ -900,6 +925,7 @@
                                     <module name="MultilineCommentLeadingAsteriskPresence" />
                                     <module name="MutableException" />
                                     <module name="NeedBraces" />
+                                    <module name="NoCauseGetMessageInExceptionConstructor" />
                                     <module name="NoClone" />
                                     <module name="NoCodeInFile" />
                                     <module name="NoEnumTrailingComma" />
@@ -914,6 +940,9 @@
                                     <module name="PreferCodeOrSnippetJavadocInlineTag" />
                                     <module name="PreferLiteralJavadocInlineTag" />
                                     <module name="RedundantModifier" />
+                                    <module name="RedundantThis">
+                                        <property name="checkMethods" value="true" />
+                                    </module>
                                     <module name="SimplifyBooleanExpression" />
                                     <module name="SimplifyBooleanReturn" />
                                     <module name="SummaryJavadoc" />
@@ -956,7 +985,7 @@
                         <dependency>
                             <groupId>com.puppycrawl.tools</groupId>
                             <artifactId>checkstyle</artifactId>
-                            <version>14.3.0</version>
+                            <version>14.5.0</version>
                         </dependency>
                         <dependency>
                             <groupId>io.spring.nohttp</groupId>
@@ -1016,11 +1045,11 @@
                             <!-- Generates OpenRewrite recipe sources. -->
                             <!-- XXX: This step recompiles Refaster rule files
                             (identified as classes whose name ends in `Rules`)
-                            without linting, as a workaround for a JDK 25
-                            issue that causes `@SuppressWarnings` annotations
-                            to be ineffectual. Merge this step back into the
-                            default compilation step once the bug is resolved
-                            or building with JDK 25 is no longer supported. See
+                            without linting, as a workaround for a JDK 25 issue
+                            that causes `@SuppressWarnings` annotations to be
+                            ineffectual. Merge this step back into the default
+                            compilation step once the bug is resolved or
+                            building with JDK 25 is no longer supported. See
                             https://github.com/openrewrite/rewrite-templating/issues/165. -->
                             <id>generate-recipes</id>
                             <goals>
@@ -1067,7 +1096,7 @@
                             <goals>
                                 <goal>compile</goal>
                             </goals>
-                            <!-- This goal runs *after* the `test-compile`
+                            <!-- This goal runs _after_ the `test-compile`
                             phase, so that its custom output directory doesn't
                             replace the default output directory on the
                             annotation processor classpath when the self-check
@@ -1135,7 +1164,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-enforcer-plugin</artifactId>
-                    <version>3.7.0</version>
+                    <version>3.8.0</version>
                     <configuration>
                         <fail>false</fail>
                         <rules>
@@ -1143,21 +1172,6 @@
                             <banDependencyManagementScope />
                             <banDuplicateClasses>
                                 <dependencies>
-                                    <dependency>
-                                        <groupId>io.github.eisop</groupId>
-                                        <artifactId>dataflow-errorprone</artifactId>
-                                        <!-- This package is contained in
-                                        Checker Framework's `checker-qual` and
-                                        `dataflow-errorprone` modules. Error
-                                        Prone requires the latter, while Guava
-                                        pulls in the former. Since the package
-                                        contains mostly annotations, this is
-                                        not expected to cause trouble in
-                                        practice. -->
-                                        <ignoreClasses>
-                                            <ignoreClass>org.checkerframework.dataflow.qual.*</ignoreClass>
-                                        </ignoreClasses>
-                                    </dependency>
                                     <dependency>
                                         <groupId>org.openrewrite</groupId>
                                         <artifactId>rewrite-java-*</artifactId>
@@ -1202,14 +1216,6 @@
                                 <includes>**/*.properties</includes>
                             </requireEncoding>
                             <requireEncoding>
-                                <encoding>US-ASCII</encoding>
-                                <excludes>**/target/**,**/.repos/**</excludes>
-                                <includes>**/*.sh,**/*.xml,**/*.yml</includes>
-                            </requireEncoding>
-                            <!-- XXX: In `documentation.instructions.md` we
-                            require ASCII also for Markdown files. Refine that
-                            rule, or make files compliant. -->
-                            <requireEncoding>
                                 <acceptAsciiSubset>true</acceptAsciiSubset>
                                 <encoding>UTF-8</encoding>
                                 <excludes>**/*.properties,**/target/**,**/.repos/**</excludes>
@@ -1224,6 +1230,7 @@
                             <requireMavenVersion>
                                 <version>${version.maven}</version>
                             </requireMavenVersion>
+                            <requireNoModelProblems />
                             <requireNoRepositories />
                             <requirePluginVersions>
                                 <additionalPlugins>
@@ -1243,7 +1250,7 @@
                         <dependency>
                             <groupId>org.codehaus.mojo</groupId>
                             <artifactId>extra-enforcer-rules</artifactId>
-                            <version>1.12.1</version>
+                            <version>1.14.0</version>
                         </dependency>
                     </dependencies>
                     <executions>
@@ -1274,7 +1281,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-help-plugin</artifactId>
-                    <version>3.5.2</version>
+                    <version>3.6.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -1310,7 +1317,8 @@
                             <configuration>
                                 <!-- These Java 21 bytecode classes are omitted
                                 from the default JAR, as instead we produce a
-                                separate artifact with Java 8 bytecode variants. -->
+                                separate artifact with Java 8 bytecode
+                                variants. -->
                                 <excludes>
                                     <excludes>**/*Recipe$*.class</excludes>
                                     <excludes>**/*Recipe.class</excludes>
@@ -1421,7 +1429,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-source-plugin</artifactId>
-                    <version>3.4.0</version>
+                    <version>3.5.0</version>
                     <executions>
                         <execution>
                             <id>generate-source-jar</id>
@@ -1435,7 +1443,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.6.1</version>
+                    <version>3.7.0</version>
                     <configuration>
                         <includes>
                             <include>**/*Test.java</include>
@@ -1467,21 +1475,8 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>build-helper-maven-plugin</artifactId>
-                    <version>3.6.2</version>
+                    <version>3.9.0</version>
                     <executions>
-                        <execution>
-                            <id>derive-jpms-module-name-base</id>
-                            <goals>
-                                <goal>regex-property</goal>
-                            </goals>
-                            <configuration>
-                                <failIfNoMatch>false</failIfNoMatch>
-                                <name>jpms.module-name.base</name>
-                                <regex>^(?:error-prone-)?(.*?)(?:-support)?$</regex>
-                                <replacement>tech.picnic.errorprone.$1</replacement>
-                                <value>${project.artifactId}</value>
-                            </configuration>
-                        </execution>
                         <execution>
                             <id>derive-jpms-module-name</id>
                             <goals>
@@ -1490,9 +1485,17 @@
                             <configuration>
                                 <failIfNoMatch>false</failIfNoMatch>
                                 <name>jpms.module-name</name>
-                                <regex>-</regex>
-                                <replacement>.</replacement>
-                                <value>${jpms.module-name.base}</value>
+                                <replacements>
+                                    <replacement>
+                                        <regex>^(?:error-prone-)?(.*?)(?:-support)?$</regex>
+                                        <replacement>tech.picnic.errorprone.$1</replacement>
+                                    </replacement>
+                                    <replacement>
+                                        <regex>-</regex>
+                                        <replacement>.</replacement>
+                                    </replacement>
+                                </replacements>
+                                <value>${project.artifactId}</value>
                             </configuration>
                         </execution>
                     </executions>
@@ -1500,7 +1503,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>license-maven-plugin</artifactId>
-                    <version>2.7.1</version>
+                    <version>2.10.1</version>
                     <configuration>
                         <includedLicenses>
                             <!-- The SPDX IDs of licenses of third-party
@@ -1628,7 +1631,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>tidy-maven-plugin</artifactId>
-                    <version>1.4.1</version>
+                    <version>1.5.1</version>
                     <executions>
                         <execution>
                             <id>check-pom</id>
@@ -1641,15 +1644,9 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>versions-maven-plugin</artifactId>
-                    <version>2.23.0</version>
+                    <version>2.26.0</version>
                     <configuration>
                         <ruleSet>
-                            <ignoreVersions>
-                                <ignoreVersion>
-                                    <type>regex</type>
-                                    <version>.*\b(alpha\d*|beta-?\d*|b\d+(\.\d+)*|M\d+|(rc|RC)-?\d+)\b.*</version>
-                                </ignoreVersion>
-                            </ignoreVersions>
                             <rules>
                                 <rule>
                                     <groupId>net.bytebuddy</groupId>
@@ -1706,8 +1703,9 @@
                     <version>0.8.16</version>
                     <configuration>
                         <excludes>
-                            <!-- Refaster rules are tested using a custom method
-                            that does not cause code coverage to be registered. -->
+                            <!-- Refaster rules are tested using a custom
+                            method that does not cause code coverage to be
+                            registered. -->
                             <exclude>${refaster-rules.path-pattern}</exclude>
                         </excludes>
                     </configuration>
@@ -1733,12 +1731,15 @@
                 <plugin>
                     <groupId>org.pitest</groupId>
                     <artifactId>pitest-maven</artifactId>
-                    <version>1.30.1</version>
+                    <version>1.31.1</version>
                     <configuration>
                         <excludedClasses>
                             <!-- Refaster rule collections. -->
                             <excludedClass>*.refaster*.*Rules*</excludedClass>
                         </excludedClasses>
+                        <extraFeatures>
+                            <extraFeature>+parallel_coverage</extraFeature>
+                        </extraFeatures>
                         <failWhenNoMutations>false</failWhenNoMutations>
                         <mutators>
                             <mutator>EXTENDED</mutator>
@@ -1748,7 +1749,7 @@
                         for surviving mutants; this may replace the
                         `pitest-{analyze,update}-pr.yml` GitHub actions
                         workflows. -->
-                        <outputFormats>CSV,HTML</outputFormats>
+                        <outputFormats>ARCMUTATE_HTML,CSV</outputFormats>
                         <!-- Use multiple threads to speed things up. Extend
                         timeouts to prevent false positives as a result of
                         contention. -->
@@ -1760,7 +1761,7 @@
                         <dependency>
                             <groupId>com.arcmutate</groupId>
                             <artifactId>base</artifactId>
-                            <version>1.7.2</version>
+                            <version>1.8.0</version>
                         </dependency>
                         <dependency>
                             <groupId>com.arcmutate</groupId>
@@ -1790,7 +1791,7 @@
                 <plugin>
                     <groupId>org.sonarsource.scanner.maven</groupId>
                     <artifactId>sonar-maven-plugin</artifactId>
-                    <version>5.8.0.7211</version>
+                    <version>5.9.0.7382</version>
                 </plugin>
                 <plugin>
                     <groupId>org.sonatype.central</groupId>
@@ -1940,8 +1941,8 @@
                                 <!-- We first enable all doclint checks and
                                 then selectively disable a subset below. -->
                                 <arg>-Xdoclint:all</arg>
-                                <!-- We don't care about missing Javadoc
-                                on non-public classes and members. -->
+                                <!-- We don't care about missing Javadoc on
+                                non-public classes and members. -->
                                 <arg>-Xdoclint:-missing/package</arg>
                                 <!-- We first enable all lint checks and then
                                 selectively disable a subset below. -->

@@ -203,10 +203,9 @@ final class OptionalRules {
 
     @BeforeTemplate
     Optional<S> before(Optional<T> optional) {
-      return optional.flatMap(
-          v ->
-              Refaster.anyOf(
-                  Optional.of(toNullableFunction(v)), Optional.ofNullable(toNullableFunction(v))));
+      return optional.flatMap(v ->
+          Refaster.anyOf(
+              Optional.of(toNullableFunction(v)), Optional.ofNullable(toNullableFunction(v))));
     }
 
     @AfterTemplate
@@ -368,7 +367,6 @@ final class OptionalRules {
   static final class OptionalOr<T> {
     @BeforeTemplate
     @SuppressWarnings({
-      "LexicographicalAnnotationAttributeListing" /* `key-*` entry must remain last. */,
       "NestedOptionals" /* This violation will be rewritten. */,
       "OptionalOrElse" /* Parameters represent expressions that may require computation. */,
       "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
@@ -458,7 +456,6 @@ final class OptionalRules {
     }
   }
 
-  // XXX: Add a rule for:
-  // `optional.flatMap(x -> pred(x) ? Optional.empty() : Optional.of(x))` and variants.
-  // (Maybe canonicalize the inner expression. Maybe we rewrite it already.)
+  // XXX: Add a rule for `optional.flatMap(x -> pred(x) ? Optional.empty() : Optional.of(x))` and
+  // variants. (Maybe canonicalize the inner expression. Maybe we rewrite it already.)
 }

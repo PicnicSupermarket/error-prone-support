@@ -7,6 +7,28 @@
   "customManagers": [
     {
       "customType": "regex",
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "apache/maven-mvnd",
+      "managerFilePatterns": [
+        "/^\\.sdkmanrc$/"
+      ],
+      "matchStrings": [
+        "\\bmvnd=(?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "reviewdog/reviewdog",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.yml$/"
+      ],
+      "matchStrings": [
+        "\\breviewdog_version: (?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
       "datasourceTemplate": "github-runners",
       "managerFilePatterns": [
         "/^\\.github/instructions/github-actions\\.instructions\\.md$/",
@@ -18,13 +40,13 @@
     },
     {
       "customType": "regex",
-      "datasourceTemplate": "maven",
       "managerFilePatterns": [
+        "/^format\\.sh$/",
         "/^integration-tests/[^/]+(-init\\.patch|\\.sh)$/"
       ],
       "matchStrings": [
-        "\\b(?<packageName>[a-z0-9_.-]+?:[a-z0-9_.-]+?):(?<currentValue>[^:]+?):[a-zA-Z0-9_-]+\\b",
-        "<version>(?<currentValue>.*?)<!-- Renovate: (?<packageName>.*?) --></version>"
+        "# Renovate: (?<datasource>\\S+) (?<packageName>\\S+)\\n\\w+_VERSION=(?<currentValue>\\S+)",
+        "<version>(?<currentValue>[^<]+)<!-- Renovate: (?<datasource>\\S+) (?<packageName>\\S+) --></version>"
       ]
     },
     {
@@ -40,6 +62,7 @@
       ]
     }
   ],
+  "npmrcMerge": true,
   "packageRules": [
     {
       "matchPackageNames": [

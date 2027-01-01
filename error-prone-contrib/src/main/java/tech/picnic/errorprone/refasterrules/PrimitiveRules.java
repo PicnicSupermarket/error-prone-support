@@ -80,8 +80,8 @@ final class PrimitiveRules {
 
   /** Prefer {@link Math#clamp(long, int, int)} over non-JDK or more verbose alternatives. */
   static final class MathClampInt {
-    // XXX: The `Math.min`/`Math.max` patterns do not throw an `IllegalArgumentException` if `min >
-    // max`, while the `Math.clamp` pattern does. This is considered an acceptable behavioral
+    // XXX: The `Math.min`/`Math.max` patterns do not throw an `IllegalArgumentException` if
+    // `min > max`, while the `Math.clamp` pattern does. This is considered an acceptable behavioral
     // change.
     @BeforeTemplate
     @SuppressWarnings("java:S6885" /* This violation will be rewritten. */)
@@ -102,8 +102,8 @@ final class PrimitiveRules {
 
   /** Prefer {@link Math#clamp(long, long, long)} over non-JDK or more verbose alternatives. */
   static final class MathClampLong {
-    // XXX: The `Math.min`/`Math.max` patterns do not throw an `IllegalArgumentException` if `min >
-    // max`, while the `Math.clamp` pattern does. This is considered an acceptable behavioral
+    // XXX: The `Math.min`/`Math.max` patterns do not throw an `IllegalArgumentException` if
+    // `min > max`, while the `Math.clamp` pattern does. This is considered an acceptable behavioral
     // change.
     @BeforeTemplate
     @SuppressWarnings("java:S6885" /* This violation will be rewritten. */)
@@ -124,8 +124,8 @@ final class PrimitiveRules {
 
   /** Prefer {@link Math#clamp(float, float, float)} over non-JDK or more verbose alternatives. */
   static final class MathClampFloat {
-    // XXX: The `Math.min`/`Math.max` patterns do not throw an `IllegalArgumentException` if `min >
-    // max`, while the `Math.clamp` pattern does. This is considered an acceptable behavioral
+    // XXX: The `Math.min`/`Math.max` patterns do not throw an `IllegalArgumentException` if
+    // `min > max`, while the `Math.clamp` pattern does. This is considered an acceptable behavioral
     // change.
     @BeforeTemplate
     @SuppressWarnings("java:S6885" /* This violation will be rewritten. */)
@@ -148,8 +148,8 @@ final class PrimitiveRules {
    * Prefer {@link Math#clamp(double, double, double)} over non-JDK or more verbose alternatives.
    */
   static final class MathClampDouble {
-    // XXX: The `Math.min`/`Math.max` patterns do not throw an `IllegalArgumentException` if `min >
-    // max`, while the `Math.clamp` pattern does. This is considered an acceptable behavioral
+    // XXX: The `Math.min`/`Math.max` patterns do not throw an `IllegalArgumentException` if
+    // `min > max`, while the `Math.clamp` pattern does. This is considered an acceptable behavioral
     // change.
     @BeforeTemplate
     @SuppressWarnings("java:S6885" /* This violation will be rewritten. */)
@@ -258,6 +258,32 @@ final class PrimitiveRules {
     @AfterTemplate
     int after() {
       return Double.BYTES;
+    }
+  }
+
+  /** Prefer {@link Floats#MIN_POSITIVE_VALUE} over less explicit alternatives. */
+  static final class FloatsMinPositiveValue {
+    @BeforeTemplate
+    float before() {
+      return Float.MIN_VALUE;
+    }
+
+    @AfterTemplate
+    float after() {
+      return Floats.MIN_POSITIVE_VALUE;
+    }
+  }
+
+  /** Prefer {@link Doubles#MIN_POSITIVE_VALUE} over less explicit alternatives. */
+  static final class DoublesMinPositiveValue {
+    @BeforeTemplate
+    double before() {
+      return Double.MIN_VALUE;
+    }
+
+    @AfterTemplate
+    double after() {
+      return Doubles.MIN_POSITIVE_VALUE;
     }
   }
 

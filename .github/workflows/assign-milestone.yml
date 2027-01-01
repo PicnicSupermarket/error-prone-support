@@ -1,11 +1,12 @@
 name: Assign milestone to dependency upgrade PR
 on:
   pull_request:
-    types: [ labeled ]
+    types: [labeled]
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 permissions: {}
+cache-mode: none
 jobs:
   assign:
     name: Assign milestone
@@ -16,11 +17,11 @@ jobs:
     if: ${{ github.event.label.name == 'dependencies' && github.event.pull_request.milestone == null && github.event.pull_request.head.repo.full_name == github.repository }}
     permissions:
       pull-requests: write # To set the milestone.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -29,12 +30,12 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const milestones = (await github.rest.issues.listMilestones({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              per_page: 100,
-            })).data;
+            const { data: milestones } =
+              await github.rest.issues.listMilestones({
+                ...context.repo,
+                state: 'open',
+                per_page: 100,
+              });
 
             if (milestones.length === 0) {
               core.warning('No open milestones found.');
@@ -53,12 +54,15 @@ jobs:
               }
               return 0;
             };
-            const milestone = milestones.reduce((a, b) => compareVersions(a.title, b.title) <= 0 ? a : b);
-            core.info(`Assigning milestone "${milestone.title}" to PR #${context.issue.number}.`);
+            const milestone = milestones.reduce((a, b) =>
+              compareVersions(a.title, b.title) <= 0 ? a : b,
+            );
+            core.info(
+              `Assigning milestone "${milestone.title}" to PR #${context.issue.number}.`,
+            );
 
             await github.rest.issues.update({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              ...context.repo,
               issue_number: context.issue.number,
               milestone: milestone.number,
             });

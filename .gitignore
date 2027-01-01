@@ -13,3 +13,7 @@ target
 
 # The Git repositories checked out by the integration test framework.
 integration-tests/.repos
+
+# The tools used by `format.sh`.
+.tools
+node_modules

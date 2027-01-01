@@ -17,6 +17,7 @@ import static com.google.errorprone.matchers.Matchers.isSameType;
 import static com.google.errorprone.matchers.Matchers.methodHasParameters;
 import static com.google.errorprone.matchers.Matchers.staticMethod;
 import static com.google.errorprone.matchers.Matchers.toType;
+import static com.google.errorprone.suppliers.Suppliers.CLASS_TYPE;
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.joining;
@@ -40,14 +41,10 @@ import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.ExpressionTree;
-import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.NewArrayTree;
-import com.sun.source.tree.ReturnTree;
-import com.sun.source.util.TreeScanner;
 import com.sun.tools.javac.code.Type;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -58,7 +55,7 @@ import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
-import org.jspecify.annotations.Nullable;
+import tech.picnic.errorprone.utils.MoreASTHelpers;
 import tech.picnic.errorprone.utils.SourceCode;
 
 /**
@@ -71,12 +68,12 @@ import tech.picnic.errorprone.utils.SourceCode;
 // XXX: Support inlining of overloaded value factory methods.
 // XXX: Support inlining of value factory methods referenced by multiple `@MethodSource`
 // annotations.
-// XXX: Support value factory return expressions of the form `Stream.of(a, b,
-// c).map(Arguments::argument)`.
+// XXX: Support value factory return expressions of the form
+// `Stream.of(a, b, c).map(Arguments::argument)`.
 // XXX: Support simplification of test methods that accept additional injected parameters such as
 // `TestInfo`; such parameters should be ignored for the purpose of this check.
-// XXX: Support simplification of `argumentSet("name", singleValue)` sequences. Consider making
-// this togglable using a flag, as the removal of test case names may be controversial.
+// XXX: Support simplification of `argumentSet("name", singleValue)` sequences. Consider making this
+// togglable using a flag, as the removal of test case names may be controversial.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Prefer `@ValueSource` over a `@MethodSource` where possible and reasonable",
@@ -119,9 +116,7 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
   private static final Matcher<MethodTree> IS_UNARY_METHOD_WITH_SUPPORTED_PARAMETER =
       methodHasParameters(
           anyOf(
-              isPrimitiveOrBoxedPrimitiveType(),
-              isSameType(String.class),
-              isSameType(state -> state.getSymtab().classType)));
+              isPrimitiveOrBoxedPrimitiveType(), isSameType(String.class), isSameType(CLASS_TYPE)));
 
   /** Instantiates a new {@link JUnitValueSource} instance. */
   public JUnitValueSource() {}
@@ -138,16 +133,14 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
             "Missing type for method parameter");
 
     return findMethodSourceAnnotation(tree, state)
-        .flatMap(
-            methodSourceAnnotation ->
-                getSoleLocalFactoryName(methodSourceAnnotation, tree)
-                    .filter(factory -> !hasSiblingReferencingValueFactory(tree, factory, state))
-                    .flatMap(factory -> findSiblingWithName(tree, factory, state))
-                    .flatMap(
-                        factoryMethod ->
-                            tryConstructValueSourceFix(
-                                parameterType, methodSourceAnnotation, factoryMethod, state))
-                    .map(fix -> describeMatch(methodSourceAnnotation, fix)))
+        .flatMap(methodSourceAnnotation ->
+            getSoleLocalFactoryName(methodSourceAnnotation, tree)
+                .filter(factory -> !hasSiblingReferencingValueFactory(tree, factory, state))
+                .flatMap(factory -> findSiblingWithName(tree, factory, state))
+                .flatMap(factoryMethod ->
+                    tryConstructValueSourceFix(
+                        parameterType, methodSourceAnnotation, factoryMethod, state))
+                .map(fix -> describeMatch(methodSourceAnnotation, fix)))
         .orElse(Description.NO_MATCH);
   }
 
@@ -192,9 +185,8 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
   private static boolean hasValueFactory(
       MethodTree tree, String valueFactoryMethodName, VisitorState state) {
     return findMethodSourceAnnotation(tree, state).stream()
-        .anyMatch(
-            annotation ->
-                getMethodSourceFactoryNames(annotation, tree).contains(valueFactoryMethodName));
+        .anyMatch(annotation ->
+            getMethodSourceFactoryNames(annotation, tree).contains(valueFactoryMethodName));
   }
 
   private static Optional<AnnotationTree> findMethodSourceAnnotation(
@@ -207,51 +199,23 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
       AnnotationTree methodSourceAnnotation,
       MethodTree valueFactoryMethod,
       VisitorState state) {
-    return getSingleReturnExpression(valueFactoryMethod)
+    return getElementIfSingleton(MoreASTHelpers.findResultExpressions(valueFactoryMethod))
         .flatMap(expression -> tryExtractValueSourceAttributeValue(expression, state))
-        .map(
-            valueSourceAttributeValue -> {
-              SuggestedFix.Builder fix = SuggestedFix.builder();
-              String valueSource =
-                  SuggestedFixes.qualifyType(
-                      state, fix, "org.junit.jupiter.params.provider.ValueSource");
-              return fix.replace(
-                      methodSourceAnnotation,
-                      "@%s(%s = %s)"
-                          .formatted(
-                              valueSource,
-                              toValueSourceAttributeName(parameterType),
-                              valueSourceAttributeValue))
-                  .delete(valueFactoryMethod)
-                  .build();
-            });
-  }
-
-  // XXX: This pattern also occurs a few times inside Error Prone; contribute upstream.
-  private static Optional<ExpressionTree> getSingleReturnExpression(MethodTree methodTree) {
-    List<ExpressionTree> returnExpressions = new ArrayList<>();
-    new TreeScanner<@Nullable Void, @Nullable Void>() {
-      @Override
-      public @Nullable Void visitClass(ClassTree node, @Nullable Void unused) {
-        /* Ignore `return` statements inside anonymous/local classes. */
-        return null;
-      }
-
-      @Override
-      public @Nullable Void visitReturn(ReturnTree node, @Nullable Void unused) {
-        returnExpressions.add(node.getExpression());
-        return super.visitReturn(node, null);
-      }
-
-      @Override
-      public @Nullable Void visitLambdaExpression(
-          LambdaExpressionTree node, @Nullable Void unused) {
-        /* Ignore `return` statements inside lambda expressions. */
-        return null;
-      }
-    }.scan(methodTree, null);
-
-    return getElementIfSingleton(returnExpressions);
+        .map(valueSourceAttributeValue -> {
+          SuggestedFix.Builder fix = SuggestedFix.builder();
+          String valueSource =
+              SuggestedFixes.qualifyType(
+                  state, fix, "org.junit.jupiter.params.provider.ValueSource");
+          return fix.replace(
+                  methodSourceAnnotation,
+                  "@%s(%s = %s)"
+                      .formatted(
+                          valueSource,
+                          toValueSourceAttributeName(parameterType),
+                          valueSourceAttributeValue))
+              .delete(valueFactoryMethod)
+              .build();
+        });
   }
 
   private static Optional<String> tryExtractValueSourceAttributeValue(
@@ -271,11 +235,10 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
      */
     return Optional.of(
             arguments.stream()
-                .map(
-                    arg ->
-                        arg instanceof MethodInvocationTree methodInvocation
-                            ? Iterables.getOnlyElement(methodInvocation.getArguments())
-                            : arg)
+                .map(arg ->
+                    arg instanceof MethodInvocationTree methodInvocation
+                        ? Iterables.getOnlyElement(methodInvocation.getArguments())
+                        : arg)
                 .map(argument -> SourceCode.treeToString(argument, state))
                 .collect(joining(", ")))
         .map(value -> arguments.size() > 1 ? "{%s}".formatted(value) : value);

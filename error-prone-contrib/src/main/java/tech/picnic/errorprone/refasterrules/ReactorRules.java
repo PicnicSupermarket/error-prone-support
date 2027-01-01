@@ -1052,11 +1052,11 @@ final class ReactorRules {
    * Mono#flatMapMany(Function)} for explicit type conversion.
    */
   abstract static class MonoFlatMapFlux<T, S> {
-    // XXX: It would be more expressive if this `@Placeholder` were replaced with a `Function<?
-    // super T, ? extends Mono<? extends S>>` parameter, so that compatible non-lambda expression
-    // arguments to `flatMapMany` are also matched. However, the type inferred for lambda and method
-    // reference expressions passed to `flatMapMany` appears to always be `Function<T, Publisher<?
-    // extends S>>`, which doesn't match. Find a solution.
+    // XXX: It would be more expressive if this `@Placeholder` were replaced with a
+    // `Function<? super T, ? extends Mono<? extends S>>` parameter, so that compatible non-lambda
+    // expression arguments to `flatMapMany` are also matched. However, the type inferred for lambda
+    // and method reference expressions passed to `flatMapMany` appears to always be
+    // `Function<T, Publisher<? extends S>>`, which doesn't match. Find a solution.
     @Placeholder(allowsIdentity = true)
     abstract Mono<S> transformation(@MayOptionallyUse T value);
 
@@ -1145,10 +1145,9 @@ final class ReactorRules {
 
     @BeforeTemplate
     Mono<S> before(Mono<T> mono) {
-      return mono.flatMap(
-          x ->
-              Refaster.anyOf(
-                  Mono.justOrEmpty(transformation(x)), Mono.fromSupplier(() -> transformation(x))));
+      return mono.flatMap(x ->
+          Refaster.anyOf(
+              Mono.justOrEmpty(transformation(x)), Mono.fromSupplier(() -> transformation(x))));
     }
 
     @AfterTemplate
@@ -1169,22 +1168,18 @@ final class ReactorRules {
     @SuppressWarnings("java:S138" /* Method is long, but not complex. */)
     Flux<S> before(Flux<T> flux, int prefetch, boolean delayUntilEnd, int concurrency) {
       return Refaster.anyOf(
-          flux.concatMap(
-              x ->
-                  Refaster.anyOf(
-                      Mono.justOrEmpty(transformation(x)),
-                      Mono.fromSupplier(() -> transformation(x)))),
+          flux.concatMap(x ->
+              Refaster.anyOf(
+                  Mono.justOrEmpty(transformation(x)), Mono.fromSupplier(() -> transformation(x)))),
           flux.concatMap(
               x ->
                   Refaster.anyOf(
                       Mono.justOrEmpty(transformation(x)),
                       Mono.fromSupplier(() -> transformation(x))),
               prefetch),
-          flux.concatMapDelayError(
-              x ->
-                  Refaster.anyOf(
-                      Mono.justOrEmpty(transformation(x)),
-                      Mono.fromSupplier(() -> transformation(x)))),
+          flux.concatMapDelayError(x ->
+              Refaster.anyOf(
+                  Mono.justOrEmpty(transformation(x)), Mono.fromSupplier(() -> transformation(x)))),
           flux.concatMapDelayError(
               x ->
                   Refaster.anyOf(
@@ -1238,11 +1233,10 @@ final class ReactorRules {
                       Mono.fromSupplier(() -> transformation(x))),
               concurrency,
               prefetch),
-          flux.switchMap(
-              x ->
-                  Refaster.anyOf(
-                      Mono.justOrEmpty(transformation(x)),
-                      Mono.fromSupplier(() -> transformation(x)))));
+          flux.switchMap(x ->
+              Refaster.anyOf(
+                  Mono.justOrEmpty(transformation(x)),
+                  Mono.fromSupplier(() -> transformation(x)))));
     }
 
     @AfterTemplate
@@ -1463,8 +1457,8 @@ final class ReactorRules {
   }
 
   /** Prefer {@link Mono#singleOptional()} over more contrived alternatives. */
-  // XXX: Consider creating a plugin that flags/discourages `Mono<Optional<T>>` method return
-  // types, just as we discourage nullable `Boolean`s and `Optional`s.
+  // XXX: Consider creating a plugin that flags/discourages `Mono<Optional<T>>` method return types,
+  // just as we discourage nullable `Boolean`s and `Optional`s.
   // XXX: The `mono.transform(Mono::singleOptional)` replacement is a special case of a more general
   // rule. Consider introducing an Error Prone check for this.
   static final class MonoSingleOptional<T> {
@@ -1872,7 +1866,7 @@ final class ReactorRules {
     Mono<T> before(
         Mono<T> mono,
         Class<? extends Throwable> type,
-        BiConsumer<Throwable, Object> errorConsumer) {
+        BiConsumer<Throwable, @Nullable Object> errorConsumer) {
       return mono.onErrorContinue(type::isInstance, errorConsumer);
     }
 
@@ -1880,7 +1874,7 @@ final class ReactorRules {
     Mono<T> after(
         Mono<T> mono,
         Class<? extends Throwable> type,
-        BiConsumer<Throwable, Object> errorConsumer) {
+        BiConsumer<Throwable, @Nullable Object> errorConsumer) {
       return mono.onErrorContinue(type, errorConsumer);
     }
   }
@@ -1894,7 +1888,7 @@ final class ReactorRules {
     Flux<T> before(
         Flux<T> flux,
         Class<? extends Throwable> type,
-        BiConsumer<Throwable, Object> errorConsumer) {
+        BiConsumer<Throwable, @Nullable Object> errorConsumer) {
       return flux.onErrorContinue(type::isInstance, errorConsumer);
     }
 
@@ -1902,7 +1896,7 @@ final class ReactorRules {
     Flux<T> after(
         Flux<T> flux,
         Class<? extends Throwable> type,
-        BiConsumer<Throwable, Object> errorConsumer) {
+        BiConsumer<Throwable, @Nullable Object> errorConsumer) {
       return flux.onErrorContinue(type, errorConsumer);
     }
   }

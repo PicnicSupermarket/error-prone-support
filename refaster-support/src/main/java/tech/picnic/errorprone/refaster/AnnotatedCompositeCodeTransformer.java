@@ -1,14 +1,11 @@
 package tech.picnic.errorprone.refaster;
 
 import static com.google.common.base.Preconditions.checkState;
-import static com.google.errorprone.BugPattern.SeverityLevel.ERROR;
 import static com.google.errorprone.BugPattern.SeverityLevel.SUGGESTION;
-import static com.google.errorprone.BugPattern.SeverityLevel.WARNING;
 import static tech.picnic.errorprone.refaster.annotation.OnlineDocumentation.NESTED_CLASS_URL_PLACEHOLDER;
 import static tech.picnic.errorprone.refaster.annotation.OnlineDocumentation.TOP_LEVEL_CLASS_URL_PLACEHOLDER;
 
 import com.google.common.base.Splitter;
-import com.google.common.collect.Comparators;
 import com.google.common.collect.ImmutableClassToInstanceMap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterators;
@@ -16,7 +13,6 @@ import com.google.errorprone.BugPattern.SeverityLevel;
 import com.google.errorprone.CodeTransformer;
 import com.google.errorprone.CompositeCodeTransformer;
 import com.google.errorprone.DescriptionListener;
-import com.google.errorprone.ErrorProneOptions;
 import com.google.errorprone.matchers.Description;
 import com.sun.source.util.TreePath;
 import com.sun.tools.javac.util.Context;
@@ -24,7 +20,9 @@ import java.io.Serializable;
 import java.lang.annotation.Annotation;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
 import tech.picnic.errorprone.refaster.annotation.Severity;
 
@@ -50,25 +48,31 @@ public record AnnotatedCompositeCodeTransformer(
 
   @Override
   public void apply(TreePath path, Context context, DescriptionListener listener) {
-    for (CodeTransformer transformer : transformers()) {
-      transformer.apply(
-          path,
-          context,
-          description ->
-              listener.onDescribed(augmentDescription(description, transformer, context)));
-    }
+    forEachTransformer((transformer, augmenter) ->
+        transformer.apply(
+            path, context, description -> listener.onDescribed(augmenter.apply(description))));
+  }
+
+  /**
+   * Passes each wrapped {@link CodeTransformer} to the given consumer, together with the function
+   * that augments the {@link Description}s of its matches.
+   *
+   * @param consumer The operation to perform for each wrapped {@link CodeTransformer}.
+   */
+  public void forEachTransformer(BiConsumer<CodeTransformer, UnaryOperator<Description>> consumer) {
+    transformers.forEach(transformer ->
+        consumer.accept(transformer, description -> augmentDescription(description, transformer)));
   }
 
   @SuppressWarnings("RestrictedApi" /* We create a heavily customized `Description` here. */)
-  private Description augmentDescription(
-      Description description, CodeTransformer delegate, Context context) {
+  private Description augmentDescription(Description description, CodeTransformer delegate) {
     String shortCheckName = getShortCheckName(description.checkName);
     return Description.builder(
             description.position,
             shortCheckName,
             getLinkPattern(delegate, shortCheckName).orElse(null),
             getDescription(delegate))
-        .overrideSeverity(overrideSeverity(getSeverity(delegate), context))
+        .overrideSeverity(getSeverity(delegate))
         .addAllFixes(description.fixes)
         .build();
   }
@@ -92,9 +96,8 @@ public record AnnotatedCompositeCodeTransformer(
     Iterator<String> nameComponents = CLASS_NAME_SPLITTER.splitToStream(checkName).iterator();
     return getAnnotationValue(OnlineDocumentation.class, OnlineDocumentation::value, delegate)
         .map(url -> url.replace(TOP_LEVEL_CLASS_URL_PLACEHOLDER, nameComponents.next()))
-        .map(
-            url ->
-                url.replace(NESTED_CLASS_URL_PLACEHOLDER, Iterators.getNext(nameComponents, "")));
+        .map(url ->
+            url.replace(NESTED_CLASS_URL_PLACEHOLDER, Iterators.getNext(nameComponents, "")));
   }
 
   private SeverityLevel getSeverity(CodeTransformer delegate) {
@@ -124,13 +127,5 @@ public record AnnotatedCompositeCodeTransformer(
   private static <A extends Annotation> Optional<A> getAnnotationValue(
       CodeTransformer codeTransformer, Class<A> annotation) {
     return Optional.ofNullable(codeTransformer.annotations().getInstance(annotation));
-  }
-
-  private static SeverityLevel overrideSeverity(SeverityLevel severity, Context context) {
-    ErrorProneOptions options = context.get(ErrorProneOptions.class);
-    SeverityLevel minSeverity = options.isSuggestionsAsWarnings() ? WARNING : SUGGESTION;
-    SeverityLevel maxSeverity = options.isDropErrorsToWarnings() ? WARNING : ERROR;
-
-    return Comparators.max(Comparators.min(severity, minSeverity), maxSeverity);
   }
 }

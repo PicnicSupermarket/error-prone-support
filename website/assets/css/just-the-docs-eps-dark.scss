@@ -1,3 +1,6 @@
 ---
 ---
-{% include css/just-the-docs.scss.liquid color_scheme="eps-dark" %}
+
+// XXX: Prettier does not support Liquid directives, except inside comments.
+// This works because the included file starts with a line break.
+// {% include css/just-the-docs.scss.liquid color_scheme="eps-dark" %}

@@ -17,7 +17,7 @@ patchChecks=${1:-}
 
 # Use mvnd if installed.
 mvn='mvn -T 1.0C'
-if command -v mvnd >/dev/null 2>&1; then
+if command -v mvnd > /dev/null 2>&1; then
   mvn='mvnd'
 fi
 

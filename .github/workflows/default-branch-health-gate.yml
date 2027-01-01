@@ -1,19 +1,20 @@
 # XXX: Instead of this workflow, look into workflow that runs any time a `push`
 # event workflow against the default branch completes, and then updates the
 # merge guard on all open PRs that target the default branch, based on whether
-# all workflows against the head SHA (a) completed and (b) were successful.
-# If that workflow would also run on a `push` to the default branch (thus
-# blocking any further merges until all workflow succeed) and on `pull_request`
-# events for new PRs (to assign an initial check state), that would make for a
-# more robust guard less susceptible to race conditions.
+# all workflows against the head SHA (a) completed and (b) were successful. If
+# that workflow would also run on a `push` to the default branch (thus blocking
+# any further merges until all workflow succeed) and on `pull_request` events
+# for new PRs (to assign an initial check state), that would make for a more
+# robust guard less susceptible to race conditions.
 name: Enforce default branch health
 on:
   pull_request:
-    types: [ opened, synchronize, reopened, labeled, unlabeled ]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 permissions: {}
+cache-mode: none
 jobs:
   check:
     name: Check default branch health
@@ -22,11 +23,11 @@ jobs:
       actions: read # To list workflow runs.
       checks: read # To list check runs.
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Install Harden-Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
@@ -37,15 +38,20 @@ jobs:
         with:
           script: |
             const prLabels = context.payload.pull_request?.labels ?? [];
-            if (prLabels.some((l) => l.name === 'disable-default-branch-health-gate')) {
-              core.info('Label "disable-default-branch-health-gate" present; skipping default branch health check.');
+            if (
+              prLabels.some(
+                (l) => l.name === 'disable-default-branch-health-gate',
+              )
+            ) {
+              core.info(
+                'Label "disable-default-branch-health-gate" present; skipping default branch health check.',
+              );
               return;
             }
 
             const defaultBranch = context.payload.repository.default_branch;
             const { data: branchRef } = await github.rest.git.getRef({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              ...context.repo,
               ref: `heads/${defaultBranch}`,
             });
             const defaultBranchSha = branchRef.object.sha;
@@ -56,21 +62,23 @@ jobs:
             // workflow runs against the default branch.
             const [workflowRuns, allCheckRuns] = await Promise.all([
               github.paginate(github.rest.actions.listWorkflowRunsForRepo, {
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                ...context.repo,
                 head_sha: defaultBranchSha,
                 event: 'push',
                 per_page: 100,
               }),
               github.paginate(github.rest.checks.listForRef, {
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                ...context.repo,
                 ref: defaultBranchSha,
                 per_page: 100,
               }),
             ]);
-            const pushSuiteIds = new Set(workflowRuns.map((run) => run.check_suite_id));
-            const checkRuns = allCheckRuns.filter((cr) => pushSuiteIds.has(cr.check_suite?.id));
+            const pushSuiteIds = new Set(
+              workflowRuns.map((run) => run.check_suite_id),
+            );
+            const checkRuns = allCheckRuns.filter((cr) =>
+              pushSuiteIds.has(cr.check_suite?.id),
+            );
 
             // When a workflow is re-run, GitHub creates a new check suite per
             // attempt. This means that the same check name can appear multiple
@@ -85,18 +93,35 @@ jobs:
                 latestByName.set(cr.name, cr);
               }
             }
-            core.info(`Found ${checkRuns.length} push event check runs; ${latestByName.size} unique names.`);
+            core.info(
+              `Found ${checkRuns.length} push event check runs; ${latestByName.size} unique names.`,
+            );
 
             // XXX: The check for completed rules leaves the door open for slow
             // checks to be missed; see the comment at the top of this file.
-            const successConclusions = new Set(['neutral', 'skipped', 'stale', 'success']);
+            const successConclusions = new Set([
+              'neutral',
+              'skipped',
+              'stale',
+              'success',
+            ]);
             const failures = [...latestByName.values()].filter(
-              (cr) => cr.status === 'completed' && !successConclusions.has(cr.conclusion),
+              (cr) =>
+                cr.status === 'completed' &&
+                !successConclusions.has(cr.conclusion),
             );
 
             if (failures.length > 0) {
-              const details = failures.map((cr) => `  - ${cr.name}: ${cr.conclusion} (${cr.html_url})`).join('\n');
-              core.setFailed(`Default branch has ${failures.length} failing check(s):\n${details}`);
+              const details = failures
+                .map(
+                  (cr) => `  - ${cr.name}: ${cr.conclusion} (${cr.html_url})`,
+                )
+                .join('\n');
+              core.setFailed(
+                `Default branch has ${failures.length} failing check(s):\n${details}`,
+              );
             } else {
-              core.info('All completed checks on the default branch are green.');
+              core.info(
+                'All completed checks on the default branch are green.',
+              );
             }
