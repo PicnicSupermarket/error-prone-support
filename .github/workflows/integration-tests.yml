@@ -158,13 +158,6 @@ jobs:
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
             results-receiver.actions.githubusercontent.com:443
-      - name: Restore Maven and local Maven repository
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.m2/repository
-            ${{ runner.tool_cache }}/maven
-          key: maven-repository-Linux-
       - name: Restore integration test dependencies
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -174,7 +167,7 @@ jobs:
           # contain only dependencies that are currently used.
           restore-keys: ${{ github.event_name != 'push' && format('integration-test-{0}-', matrix.integration-test) || '' }}
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
+        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
           java-version: |
@@ -182,7 +175,8 @@ jobs:
             25.0.5
           java-distribution: temurin
           maven-version: 3.10.3
-          cache-enabled: false
+          cache-save: false
+          cache-restore-keys: maven-repository-Linux-
       - name: Install project to local Maven repository
         run: mvn install -DskipTests -Dverification.skip
       - name: Apply patches
@@ -247,13 +241,6 @@ jobs:
         with:
           name: 'integration-test-patch-${{ matrix.integration-test }}'
           path: '${{ runner.temp }}/artifacts'
-      - name: Restore Maven and local Maven repository
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.m2/repository
-            ${{ runner.tool_cache }}/maven
-          key: maven-repository-Linux-
       - name: Restore integration test dependencies
         id: restore-dependencies
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -263,7 +250,7 @@ jobs:
           # See the `patch` job for an explanation of the `restore-keys` used.
           restore-keys: ${{ github.event_name != 'push' && format('integration-test-{0}-', matrix.integration-test) || '' }}
       - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
+        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
           java-version: |
@@ -271,7 +258,8 @@ jobs:
             25.0.5
           java-distribution: temurin
           maven-version: 3.10.3
-          cache-enabled: false
+          cache-save: false
+          cache-restore-keys: maven-repository-Linux-
       - name: Install project to local Maven repository
         run: mvn install -DskipTests -Dverification.skip
       - name: Validate patched code

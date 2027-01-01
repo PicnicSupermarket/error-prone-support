@@ -57,15 +57,8 @@ jobs:
             objects.githubusercontent.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
-      # We run the build twice for each supported JDK: once against the
-      # original Error Prone release, using only Error Prone checks available
-      # on Maven Central, and once against the Picnic Error Prone fork,
-      # additionally enabling all checks defined in this project and any Error
-      # Prone checks available only from other artifact repositories.
-      - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      # The cache keys contain the OS, as the set of resolved dependencies may
+      # differ between operating systems.
       - name: Determine Maven repository cache key prefixes
         id: maven-repository-cache
         shell: bash
@@ -73,30 +66,25 @@ jobs:
           os_prefix="maven-repository-${RUNNER_OS}-"
           echo "os-prefix=${os_prefix}" >> "${GITHUB_OUTPUT}"
           echo "prefix=${os_prefix}$(date -u +%G-W%V)-" >> "${GITHUB_OUTPUT}"
-      - name: Restore Maven and local Maven repository
-        id: restore-maven-repository
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # We run the build twice for each supported JDK: once against the
+      # original Error Prone release, using only Error Prone checks available
+      # on Maven Central, and once against the Picnic Error Prone fork,
+      # additionally enabling all checks defined in this project and any Error
+      # Prone checks available only from other artifact repositories.
+      - name: Check out code and set up JDK and Maven
+        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
         with:
-          path: |
-            ~/.m2/repository
-            ${{ runner.tool_cache }}/maven
-          key: ${{ steps.maven-repository-cache.outputs.prefix }}${{ hashFiles('**/pom.xml') }}
-          # Runs that save the cache fall back only to entries from the same
-          # ISO week, bounding how long a poisoned or bloated entry persists.
-          restore-keys: ${{ github.event_name != 'pull_request' && steps.maven-repository-cache.outputs.prefix || steps.maven-repository-cache.outputs.os-prefix }}
-      - name: Set up JDK and Maven
-        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
-        with:
-          checkout-enabled: false
           java-version: |
             ${{ matrix.target-jdk }}
             ${{ matrix.build-jdk }}
           java-distribution: temurin
           maven-version: 3.10.3
-          # XXX: Once released, use the custom cache key support introduced by
-          # https://github.com/s4u/setup-maven-action/pull/183 to simplify all
-          # workflows that use this cache.
-          cache-enabled: false
+          # Only trusted workflow runs may save the cache.
+          cache-save: ${{ github.event_name != 'pull_request' }}
+          cache-shared-key: ${{ steps.maven-repository-cache.outputs.prefix }}
+          # Runs that save the cache fall back only to entries from the same
+          # ISO week, bounding how long a poisoned or bloated entry persists.
+          cache-restore-keys: ${{ github.event_name != 'pull_request' && steps.maven-repository-cache.outputs.prefix || steps.maven-repository-cache.outputs.os-prefix }}
       - name: Build project against vanilla Error Prone, compile Javadoc
         run: mvn install javadoc:jar
       - name: Build project with self-check against Error Prone fork, test using the targeted JDK
@@ -111,25 +99,19 @@ jobs:
         # Note that `matrix.target-jdk` is controlled by this workflow, so this
         # compromise is safe.
         run: mvn clean verify -s settings.xml -Perror-prone-fork -Pself-check '-Dsurefire.jdk-toolchain-version=${{ matrix.target-jdk }}'
-      # Non-`pull_request` runs for which no exactly matching cache entry
-      # exists create and save one. (Entries saved by `pull_request` runs would
-      # be usable only by that same pull request.) The Linux entry is also used
-      # by other jobs, so it additionally covers plugins that only those
-      # invoke.
+      # Once this job succeeds, non-`pull_request` runs save the local Maven
+      # repository, unless they restored an exactly matching cache entry. The
+      # Linux entry is also used by other jobs, so it additionally covers
+      # plugins that only those invoke.
+      # XXX: Skip the steps below if an exactly matching cache entry was
+      # restored, once `s4u/setup-maven-action` exposes this. See
+      # https://github.com/s4u/setup-maven-action/pull/185.
       - name: Resolve dependencies and plugins used by other jobs
-        if: ${{ runner.os == 'Linux' && github.event_name != 'pull_request' && steps.restore-maven-repository.outputs.cache-hit != 'true' }}
+        if: ${{ runner.os == 'Linux' && github.event_name != 'pull_request' }}
         run: mvn dependency:go-offline
       - name: Remove installed project artifacts
-        if: ${{ github.event_name != 'pull_request' && steps.restore-maven-repository.outputs.cache-hit != 'true' }}
+        if: ${{ github.event_name != 'pull_request' }}
         run: mvn dependency:purge-local-repository -DmanualInclude='${project.groupId}' -DresolutionFuzziness=groupId
-      - name: Save Maven and local Maven repository
-        if: ${{ github.event_name != 'pull_request' && steps.restore-maven-repository.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.m2/repository
-            ${{ runner.tool_cache }}/maven
-          key: ${{ steps.restore-maven-repository.outputs.cache-primary-key }}
   deploy:
     name: Deploy artifacts
     if: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
@@ -152,28 +134,21 @@ jobs:
             github.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
-      - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      # XXX: Any job with cache write access can save an entry under the key
+      # restored here. Such an entry could contain code that accesses the
+      # publishing secrets. Find a way to prevent this, e.g. by not restoring
+      # any cache, before also publishing releases using GitHub Actions.
       - name: Determine Maven repository cache key prefix
         id: maven-repository-cache
         run: echo "prefix=maven-repository-Linux-$(date -u +%G-W%V)-" >> "${GITHUB_OUTPUT}"
-      - name: Restore Maven and local Maven repository
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Check out code and set up JDK and Maven
+        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
         with:
-          path: |
-            ~/.m2/repository
-            ${{ runner.tool_cache }}/maven
-          key: ${{ steps.maven-repository-cache.outputs.prefix }}${{ hashFiles('**/pom.xml') }}
-      - name: Set up JDK and Maven
-        uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
-        with:
-          checkout-enabled: false
           java-version: 25.0.5
           java-distribution: temurin
           maven-version: 3.10.3
-          cache-enabled: false
+          cache-save: false
+          cache-shared-key: ${{ steps.maven-repository-cache.outputs.prefix }}
       - name: Build and deploy
         env:
           MAVEN_CENTRAL_USER: ${{ secrets.MAVEN_CENTRAL_USER }}
