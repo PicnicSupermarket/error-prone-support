@@ -1472,7 +1472,7 @@
      array.put(-2, 1);
 --- a/metrics-core/src/test/java/io/dropwizard/metrics5/ClassMetadataTest.java
 +++ b/metrics-core/src/test/java/io/dropwizard/metrics5/ClassMetadataTest.java
-@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
+@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  
  import org.junit.jupiter.api.Test;
  
@@ -1482,8 +1482,10 @@
 -  public void testParameterMetadataIsAvailable() throws NoSuchMethodException {
 +  void parameterMetadataIsAvailable() throws NoSuchMethodException {
      assertThat(DefaultSettableGauge.class.getConstructor(Object.class).getParameters())
++        .isNotEmpty()
          .allSatisfy(parameter -> assertThat(parameter.isNamePresent()).isTrue());
    }
+ }
 --- a/metrics-core/src/test/java/io/dropwizard/metrics5/ClockTest.java
 +++ b/metrics-core/src/test/java/io/dropwizard/metrics5/ClockTest.java
 @@ -5,15 +5,15 @@ import static org.assertj.core.api.Assertions.offset;
@@ -9223,6 +9225,22 @@
    private static final String PREFIX = "prefix";
  
    private MetricRegistry metricRegistry;
+@@ -28,6 +28,7 @@ class InstrumentedQueuedThreadPoolTest {
+     assertThat(metricRegistry.getNames())
+         .extracting(MetricName::getKey)
+         .overridingErrorMessage("Custom metrics prefix doesn't match")
++        .isNotEmpty()
+         .allSatisfy(name -> assertThat(name).startsWith(PREFIX));
+ 
+     iqtp.stop();
+@@ -42,6 +43,7 @@ class InstrumentedQueuedThreadPoolTest {
+     assertThat(metricRegistry.getNames())
+         .extracting(MetricName::getKey)
+         .overridingErrorMessage("The default metrics prefix was changed")
++        .isNotEmpty()
+         .allSatisfy(name -> assertThat(name).startsWith(QueuedThreadPool.class.getName()));
+ 
+     iqtp.stop();
 --- a/metrics-jetty11/src/main/java/io/dropwizard/metrics5/jetty11/InstrumentedHandler.java
 +++ b/metrics-jetty11/src/main/java/io/dropwizard/metrics5/jetty11/InstrumentedHandler.java
 @@ -4,7 +4,10 @@ import static io.dropwizard.metrics5.MetricRegistry.name;
@@ -9486,6 +9504,22 @@
    private static final String PREFIX = "prefix";
  
    private MetricRegistry metricRegistry;
+@@ -28,6 +28,7 @@ class InstrumentedQueuedThreadPoolTest {
+     assertThat(metricRegistry.getNames())
+         .extracting(MetricName::getKey)
+         .overridingErrorMessage("Custom metrics prefix doesn't match")
++        .isNotEmpty()
+         .allSatisfy(name -> assertThat(name).startsWith(PREFIX));
+ 
+     iqtp.stop();
+@@ -42,6 +43,7 @@ class InstrumentedQueuedThreadPoolTest {
+     assertThat(metricRegistry.getNames())
+         .extracting(MetricName::getKey)
+         .overridingErrorMessage("The default metrics prefix was changed")
++        .isNotEmpty()
+         .allSatisfy(name -> assertThat(name).startsWith(QueuedThreadPool.class.getName()));
+ 
+     iqtp.stop();
 --- a/metrics-jetty12-ee10/src/test/java/io/dropwizard/metrics/jetty12/ee10/InstrumentedEE10HandlerTest.java
 +++ b/metrics-jetty12-ee10/src/test/java/io/dropwizard/metrics/jetty12/ee10/InstrumentedEE10HandlerTest.java
 @@ -3,6 +3,7 @@ package io.dropwizard.metrics.jetty12.ee10;
@@ -9889,7 +9923,7 @@
      final ContentResponse response =
 --- a/metrics-jetty12/src/test/java/io/dropwizard/metrics/jetty12/InstrumentedQueuedThreadPoolTest.java
 +++ b/metrics-jetty12/src/test/java/io/dropwizard/metrics/jetty12/InstrumentedQueuedThreadPoolTest.java
-@@ -7,20 +7,20 @@ import org.eclipse.jetty.util.thread.QueuedThreadPool;
+@@ -7,25 +7,26 @@ import org.eclipse.jetty.util.thread.QueuedThreadPool;
  import org.junit.jupiter.api.BeforeEach;
  import org.junit.jupiter.api.Test;
  
@@ -9913,7 +9947,13 @@
      iqtp.setPrefix(PREFIX);
      iqtp.start();
  
-@@ -35,7 +35,7 @@ public class InstrumentedQueuedThreadPoolTest {
+     assertThat(metricRegistry.getNames())
+         .overridingErrorMessage("Custom metrics prefix doesn't match")
++        .isNotEmpty()
+         .allSatisfy(name -> assertThat(name.getKey()).startsWith(PREFIX));
+ 
+     iqtp.stop();
+@@ -35,10 +36,11 @@ public class InstrumentedQueuedThreadPoolTest {
    }
  
    @Test
@@ -9922,6 +9962,10 @@
      iqtp.start();
      assertThat(metricRegistry.getNames())
          .overridingErrorMessage("The default metrics prefix was changed")
++        .isNotEmpty()
+         .allSatisfy(name -> assertThat(name.getKey()).startsWith(QueuedThreadPool.class.getName()));
+ 
+     iqtp.stop();
 --- a/metrics-jmx/src/main/java/io/dropwizard/metrics5/jmx/DefaultObjectNameFactory.java
 +++ b/metrics-jmx/src/main/java/io/dropwizard/metrics5/jmx/DefaultObjectNameFactory.java
 @@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
