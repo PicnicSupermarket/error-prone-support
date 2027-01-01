@@ -147,6 +147,8 @@ final class OptionalRules {
   // XXX: This rule may introduce a compilation error: the `test` expression may reference a
   // non-effectively final variable, which is not allowed in the replacement lambda expression.
   // Review whether a `@Matcher` can be used to avoid this.
+  // XXX: The same happens if `value` references a pattern variable declared by the `test`
+  // expression.
   abstract static class RefasterEmitCommentBeforeOptionalOfFilter<T> {
     @Placeholder
     abstract boolean test(T value);
@@ -167,6 +169,8 @@ final class OptionalRules {
   // XXX: This rule may introduce a compilation error: the `test` expression may reference a
   // non-effectively final variable, which is not allowed in the replacement lambda expression.
   // Review whether a `@Matcher` can be used to avoid this.
+  // XXX: The same happens if `value` references a pattern variable declared by the `test`
+  // expression.
   abstract static class RefasterEmitCommentBeforeOptionalOfFilterNot<T> {
     @Placeholder
     abstract boolean test(T value);

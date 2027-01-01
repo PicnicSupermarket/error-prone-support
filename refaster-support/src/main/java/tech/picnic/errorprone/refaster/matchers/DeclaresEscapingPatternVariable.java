@@ -32,23 +32,21 @@ public final class DeclaresEscapingPatternVariable implements Matcher<Expression
       }
     }.scan(tree, null);
 
-    return !variables.isEmpty()
-        && Boolean.TRUE.equals(
-            new TreeScanner<Boolean, @Nullable Void>() {
-              @Override
-              public Boolean scan(@Nullable Tree t, @Nullable Void unused) {
-                return !tree.equals(t) && Boolean.TRUE.equals(super.scan(t, null));
-              }
+    return new TreeScanner<Boolean, @Nullable Void>() {
+      @Override
+      public Boolean scan(@Nullable Tree t, @Nullable Void unused) {
+        return !tree.equals(t) && Boolean.TRUE.equals(super.scan(t, null));
+      }
 
-              @Override
-              public Boolean visitIdentifier(IdentifierTree identifier, @Nullable Void unused) {
-                return variables.contains(ASTHelpers.getSymbol(identifier));
-              }
+      @Override
+      public Boolean visitIdentifier(IdentifierTree identifier, @Nullable Void unused) {
+        return variables.contains(ASTHelpers.getSymbol(identifier));
+      }
 
-              @Override
-              public Boolean reduce(Boolean r1, Boolean r2) {
-                return Boolean.TRUE.equals(r1) || Boolean.TRUE.equals(r2);
-              }
-            }.scan(state.getPath().getCompilationUnit(), null));
+      @Override
+      public Boolean reduce(Boolean r1, Boolean r2) {
+        return Boolean.TRUE.equals(r1) || Boolean.TRUE.equals(r2);
+      }
+    }.scan(state.getPath().getCompilationUnit(), null);
   }
 }
