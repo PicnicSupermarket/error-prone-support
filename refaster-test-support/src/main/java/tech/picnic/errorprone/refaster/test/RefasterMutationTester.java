@@ -53,7 +53,6 @@ import com.sun.tools.javac.tree.JCTree.JCIdent;
 import com.sun.tools.javac.tree.JCTree.JCMethodDecl;
 import com.sun.tools.javac.tree.JCTree.JCMethodInvocation;
 import com.sun.tools.javac.tree.JCTree.JCModifiers;
-import com.sun.tools.javac.tree.JCTree.JCNewClass;
 import com.sun.tools.javac.tree.JCTree.JCVariableDecl;
 import com.sun.tools.javac.tree.TreeScanner;
 import com.sun.tools.javac.tree.TreeTranslator;
@@ -84,10 +83,10 @@ import java.util.stream.IntStream;
  * <p>If such a change has no effect, then either the test input file lacks a case for the code, or
  * the code is redundant.
  *
- * <p>Additionally flagged are {@link BeforeTemplate} method expressions that invoke a method or
- * constructor for which a more specific overload exists, if that overload applies to some of the
- * template's arguments. Such invocations are not matched. This does not concern deprecated
- * overloads, nor those that any rule's test uses.
+ * <p>Additionally flagged are {@link BeforeTemplate} method expressions that invoke a method for
+ * which a more specific overload exists, if that overload applies to some of the template's
+ * arguments. Such invocations are not matched. This does not concern deprecated overloads, nor
+ * those that any rule's test uses.
  */
 // XXX: Code whose matches are all discarded by the `Refaster` check, due to overlap with other
 // matches, isn't flagged. Consider covering this case.
@@ -95,16 +94,15 @@ import java.util.stream.IntStream;
 // may thus change how the others are matched, causing it to not be flagged, or an exception.
 // Consider covering this case.
 // XXX: More specific overloads that are declared by a supertype, or that are invoked with a
-// differing number of varargs elements, aren't flagged. Neither are those of constructors that are
-// invoked by an anonymous class. Consider covering these cases.
+// differing number of varargs elements, aren't flagged. Consider covering these cases.
 // XXX: The following changes are deliberately not considered. Revisit this if they turn out to hide
 // actual mistakes.
 //
 // - Changing a return type: this hardly ever influences matching.
 // - Changing a parameter type: this generally doesn't compile, and otherwise rarely points to a
 //   missing test.
-// - Changing `@Placeholder#allowsIdentity` or dropping `@MayOptionallyUse`: this would mostly test
-//   Refaster itself.
+// - Dropping `@Placeholder#allowsIdentity` or `@MayOptionallyUse`: this rarely points to a missing
+//   test.
 @BugPattern(
     summary = "This code is untested or redundant, as changing it does not fail any test",
     linkType = NONE,
@@ -216,15 +214,9 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     }
 
     @Override
-    public void visitNewClass(JCNewClass tree) {
-      checkOverloads(tree, tree.constructor, tree.args);
-      super.visitNewClass(tree);
-    }
-
-    @Override
     public void visitApply(JCMethodInvocation tree) {
       if (!REFASTER_ANY_OF.matches(tree, state)) {
-        checkOverloads(tree, ASTHelpers.getSymbol(tree), tree.args);
+        checkOverloads(tree);
         super.visitApply(tree);
         return;
       }
@@ -253,15 +245,16 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       }.translate(rule);
     }
 
-    private void checkOverloads(JCTree tree, Symbol method, List<JCExpression> arguments) {
+    private void checkOverloads(JCMethodInvocation tree) {
+      MethodSymbol method = ASTHelpers.getSymbol(tree);
       for (Symbol overload : method.owner.members().getSymbolsByName(method.name)) {
         if (overload.kind == method.kind
             && overload != method
             && overload.isPublic()
             && !overload.isDeprecated()
             && (overload.flags() & Flags.SYNTHETIC) == 0
-            && overload.isStatic() == method.isStatic()
-            && isMoreSpecific(overload, method, arguments)
+            && (overload.isStatic() || !method.isStatic())
+            && isMoreSpecific(overload, method, tree.args)
             && !getTestedMethods().contains(overload)) {
           state.reportMatch(
               buildDescription(tree).setMessage("No test covers overload `%s`", overload).build());
