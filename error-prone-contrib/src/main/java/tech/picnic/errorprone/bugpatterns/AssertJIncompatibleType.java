@@ -62,13 +62,11 @@ public final class AssertJIncompatibleType extends BugChecker
   private static final ClassName ASSERT = ClassName.of("org.assertj.core.api.Assert");
   private static final Matcher<ExpressionTree> EQUALITY_ASSERTION =
       instanceMethod()
-          .onDescendantOf("org.assertj.core.api.Assert")
+          .onDescendantOf(ASSERT)
           .namedAnyOf("isEqualTo", "isNotEqualTo", "isNotSameAs", "isSameAs")
           .withParameters(Object.class.getCanonicalName());
   private static final Matcher<ExpressionTree> CUSTOM_COMPARATOR =
-      instanceMethod()
-          .onDescendantOf("org.assertj.core.api.Assert")
-          .withNameMatching(Pattern.compile("using.+"));
+      instanceMethod().onDescendantOf(ASSERT).withNameMatching(Pattern.compile("using.+"));
 
   @SuppressWarnings({"java:S1948", "serial"} /* Serialization is not supported. */)
   private final TypeCompatibility typeCompatibility =
