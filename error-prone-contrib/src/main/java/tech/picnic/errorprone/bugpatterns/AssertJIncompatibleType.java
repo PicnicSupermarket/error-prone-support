@@ -29,9 +29,9 @@ import com.sun.tools.javac.code.Types;
 import java.util.regex.Pattern;
 
 /**
- * A {@link BugChecker} that flags AssertJ equality and {@code instanceof} assertions with a
- * predetermined outcome, because the type of the value under test is incompatible with that of the
- * value it is compared to, or with the given class.
+ * A {@link BugChecker} that flags AssertJ equality and {@code instanceof} assertions for which the
+ * type of the value under test is incompatible with that of the value it is compared to, or with
+ * (one of) the given class(es).
  *
  * <p>For example, {@code assertThat(BigInteger.ZERO).isNotEqualTo(0)} compares a {@link
  * java.math.BigInteger} to an {@code int}, and thus always passes.
@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
 // XXX: Consider also flagging comparisons that hardly ever succeed, such as those between a `List`
 // and a `Set`, or between a `List<Integer>` and a `List<String>`.
 // XXX: Consider also flagging `isIn` and `isNotIn`.
-// XXX: A custom comparator goes unnoticed if it is not registered as part of the same expression.
+// XXX: A custom comparator goes unnoticed if it is not registered as part of the same call chain.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Avoid AssertJ assertions that involve incompatible types",
@@ -73,6 +73,7 @@ public final class AssertJIncompatibleType extends BugChecker
               "isExactlyInstanceOf",
               "isInstanceOf",
               "isInstanceOfAny",
+              "isInstanceOfSatisfying",
               "isNotExactlyInstanceOf",
               "isNotInstanceOf",
               "isNotInstanceOfAny",
