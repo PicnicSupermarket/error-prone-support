@@ -61,8 +61,8 @@ import tech.picnic.errorprone.utils.SourceCode;
 // XXX: Subjects are compared by source code. An assertion is thus not flagged if the enclosing
 // method asserts the presence of elements for an equally named variable in another block, or for an
 // earlier value of the same variable.
-// XXX: Assertions inside other lambda expressions with parameters are ignored, even if these
-// establish the presence of elements of a subject that is unrelated to such a parameter.
+// XXX: An assertion is also flagged if the presence of elements is asserted only inside another
+// lambda expression with parameters, even if the subject is unrelated to those parameters.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "This assertion also passes if there are no elements; assert that there are some",
