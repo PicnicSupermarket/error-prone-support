@@ -82,9 +82,9 @@ import tech.picnic.errorprone.utils.SourceCode;
 // togglable using a flag, as the removal of test case names may be controversial.
 // XXX: Support test methods that rely on implicit conversion of `String` values to their parameter
 // type, by populating `@ValueSource#strings`.
-// XXX: Don't flag value factory methods that are also referenced by a `@MethodSource` annotation
-// outside the class in which they are declared, or that override or are overridden by another
-// method.
+// XXX: Don't flag test methods whose value factory method overrides or is overridden by another
+// method, or is also referenced by a `@MethodSource` annotation that (a) is declared outside the
+// class, (b) uses a fully qualified name, (c) is listed by `@MethodSources` or (d) is a duplicate.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Prefer `@ValueSource` over a `@MethodSource` where possible and reasonable",
@@ -143,12 +143,13 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
             ASTHelpers.getType(Iterables.getOnlyElement(tree.getParameters())),
             "Missing type for method parameter");
 
-    return findMethodSourceAnnotation(tree, state)
+    return HAS_METHOD_SOURCE.multiMatchResult(tree, state).matchingNodes().stream()
+        .findFirst()
         .flatMap(methodSourceAnnotation ->
             getSoleLocalFactoryName(methodSourceAnnotation, tree)
                 .filter(factory -> !hasSiblingReferencingValueFactory(tree, factory, state))
                 .flatMap(factory -> findSiblingWithName(tree, factory, state))
-                .filter(factoryMethod -> !isInvoked(factoryMethod, state))
+                .filter(factoryMethod -> !isReferenced(factoryMethod, state))
                 .flatMap(factoryMethod ->
                     tryConstructValueSourceFix(
                         parameterType, methodSourceAnnotation, factoryMethod, state))
@@ -182,7 +183,7 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
     return findMatchingSibling(tree, m -> m.getName().contentEquals(methodName), state);
   }
 
-  private static boolean isInvoked(MethodTree tree, VisitorState state) {
+  private static boolean isReferenced(MethodTree tree, VisitorState state) {
     MethodSymbol method = ASTHelpers.getSymbol(tree);
     return contains(ExpressionTree.class, (t, s) -> method.equals(ASTHelpers.getSymbol(t)))
         .matches(state.getPath().getCompilationUnit(), state);
@@ -205,11 +206,6 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
     return HAS_METHOD_SOURCE.multiMatchResult(tree, state).matchingNodes().stream()
         .anyMatch(annotation ->
             getMethodSourceFactoryNames(annotation, tree).contains(valueFactoryMethodName));
-  }
-
-  private static Optional<AnnotationTree> findMethodSourceAnnotation(
-      MethodTree tree, VisitorState state) {
-    return HAS_METHOD_SOURCE.multiMatchResult(tree, state).matchingNodes().stream().findFirst();
   }
 
   private static Optional<SuggestedFix> tryConstructValueSourceFix(
