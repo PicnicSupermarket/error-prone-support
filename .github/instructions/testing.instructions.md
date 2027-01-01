@@ -68,6 +68,11 @@ use `@ParameterizedTest` with `@MethodSource` or `@ValueSource` instead of
 separate methods. This reduces duplication and makes it easier to add new test
 cases.
 
+### Test against actual library types
+
+If test code references a library type, declare the library as a `test`-scoped
+dependency instead of defining a stand-in for the type.
+
 ### Use distinct values per test line
 
 This applies to Refaster tests and `BugChecker` replacement tests.
