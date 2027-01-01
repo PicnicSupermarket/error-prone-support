@@ -1,0 +1,76 @@
+package tech.picnic.errorprone.bugpatterns;
+
+import com.google.errorprone.CompilationTestHelper;
+import org.junit.jupiter.api.Test;
+
+final class AssertJIncompatibleTypeTest {
+  @Test
+  void identification() {
+    CompilationTestHelper.newInstance(AssertJIncompatibleType.class, getClass())
+        .addSourceLines(
+            "A.java",
+            "import static org.assertj.core.api.Assertions.assertThat;",
+            "import static org.assertj.core.api.Assertions.assertThatObject;",
+            "",
+            "import com.google.common.collect.ImmutableList;",
+            "import java.math.BigDecimal;",
+            "import java.math.BigInteger;",
+            "import java.util.ArrayList;",
+            "import java.util.Comparator;",
+            "import java.util.Optional;",
+            "import org.assertj.core.api.AbstractAssert;",
+            "import org.assertj.core.api.ObjectAssert;",
+            "",
+            "class A {",
+            "  // BUG: Diagnostic contains: `java.math.BigInteger` is never equal to one of type `int`",
+            "  private final Object field = assertThat(BigInteger.ZERO).isNotEqualTo(0);",
+            "",
+            "  <T, N extends Number> void m(T object, N number) {",
+            "    assertThat(BigInteger.ONE).isEqualTo(BigInteger.TWO);",
+            "    assertThat(BigInteger.ONE).isEqualTo(null);",
+            "    assertThat(BigInteger.ONE).isEqualTo(object);",
+            "    assertThat(BigInteger.ONE).isEqualTo(number);",
+            "    assertThat(object).isEqualTo(1);",
+            "    assertThat(1L).isEqualTo(1);",
+            "    assertThat(BigInteger.ONE).hasSameHashCodeAs(1);",
+            "    assertThat(Optional.of(1)).isEqualTo(Optional.of(\"foo\"));",
+            "    assertThat(ImmutableList.builder()).isSameAs(ImmutableList.builder());",
+            "    assertThatObject(new ArrayList<>()).isEqualTo(ImmutableList.of());",
+            "    assertThat(BigInteger.ONE).usingComparator(Comparator.naturalOrder()).isNotEqualTo(1);",
+            "    ((ObjectAssert) assertThatObject(BigInteger.ONE)).isEqualTo(1);",
+            "    new CustomAssert(BigInteger.ONE).isEqualTo(1);",
+            "",
+            "    // BUG: Diagnostic contains: `java.math.BigInteger` is never equal to one of type `java.math.BigDecimal`",
+            "    assertThat(BigInteger.ONE).isEqualTo(BigDecimal.ONE);",
+            "    // BUG: Diagnostic contains: `java.math.BigInteger` is never equal to one of type `long`",
+            "    assertThat(BigInteger.ONE).isNotEqualTo(1L);",
+            "    // BUG: Diagnostic contains: `java.math.BigInteger` is never equal to one of type `java.lang.String`",
+            "    assertThat(BigInteger.ONE).isSameAs(\"foo\");",
+            "    // BUG: Diagnostic contains: `java.math.BigInteger` is never equal to one of type `java.lang.Integer`",
+            "    assertThat(BigInteger.ONE).as(\"bar\").isNotSameAs(Integer.valueOf(1));",
+            "    // BUG: Diagnostic contains: `java.lang.Long` is never equal to one of type `java.lang.Integer`",
+            "    assertThat(1L).isEqualTo(Integer.valueOf(1));",
+            "    // BUG: Diagnostic contains: `java.util.Optional` is never equal to one of type `java.lang.String`",
+            "    assertThat(Optional.of(\"baz\")).isEqualTo(\"baz\");",
+            "    // BUG: Diagnostic contains: `java.math.BigInteger` is never equal to one of type `int`",
+            "    new CustomAssert(BigInteger.ONE).isNotEqualTo(1);",
+            "  }",
+            "",
+            "  void testEquals() {",
+            "    assertThat(BigInteger.ONE).isNotEqualTo(1);",
+            "  }",
+            "",
+            "  private static final class CustomAssert extends AbstractAssert<CustomAssert, BigInteger> {",
+            "    CustomAssert(BigInteger actual) {",
+            "      super(actual, CustomAssert.class);",
+            "    }",
+            "",
+            "    @Override",
+            "    public CustomAssert isEqualTo(Object expected) {",
+            "      return this;",
+            "    }",
+            "  }",
+            "}")
+        .doTest();
+  }
+}

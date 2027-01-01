@@ -1,0 +1,125 @@
+package tech.picnic.errorprone.bugpatterns;
+
+import static com.google.errorprone.BugPattern.LinkType.CUSTOM;
+import static com.google.errorprone.BugPattern.SeverityLevel.WARNING;
+import static com.google.errorprone.BugPattern.StandardTags.LIKELY_ERROR;
+import static com.google.errorprone.matchers.Matchers.instanceMethod;
+import static tech.picnic.errorprone.utils.Documentation.BUG_PATTERNS_BASE_URL;
+
+import com.google.auto.service.AutoService;
+import com.google.common.base.Ascii;
+import com.google.common.collect.Iterables;
+import com.google.errorprone.BugPattern;
+import com.google.errorprone.ErrorProneFlags;
+import com.google.errorprone.VisitorState;
+import com.google.errorprone.bugpatterns.BugChecker;
+import com.google.errorprone.bugpatterns.BugChecker.MethodInvocationTreeMatcher;
+import com.google.errorprone.bugpatterns.TypeCompatibility;
+import com.google.errorprone.matchers.Description;
+import com.google.errorprone.matchers.Matcher;
+import com.google.errorprone.scanner.ErrorProneInjector;
+import com.google.errorprone.util.ASTHelpers;
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.tools.javac.code.Type;
+import com.sun.tools.javac.code.Types;
+import java.util.regex.Pattern;
+
+/**
+ * A {@link BugChecker} that flags AssertJ equality assertions that always hold, or never can,
+ * because the type of the value under test is incompatible with that of the value it is compared
+ * to.
+ *
+ * <p>For example, {@code assertThat(BigInteger.ZERO).isNotEqualTo(0)} compares a {@link
+ * java.math.BigInteger} to an {@code int}, and thus always passes.
+ *
+ * <p>Assertions in methods with a name that contains {@code equal} are ignored, as tests of an
+ * {@link Object#equals(Object)} implementation tend to compare incompatible types on purpose.
+ */
+// XXX: This check assumes that `equals` implementations do not equate unrelated types. It may thus
+// flag an assertion on a type that violates the symmetry requirement of `Object#equals(Object)`.
+// XXX: Arrays of distinct reference types are deemed incompatible, though AssertJ considers them
+// equal if e.g. both are empty.
+// XXX: Consider also flagging comparisons that hardly ever succeed, such as those between a `List`
+// and a `Set`, or between a `List<Integer>` and a `List<String>`.
+// XXX: Consider also flagging `isIn` and `isNotIn`.
+// XXX: A custom comparator goes unnoticed if it is not registered as part of the same expression.
+@AutoService(BugChecker.class)
+@BugPattern(
+    summary = "Avoid AssertJ assertions that compare values of incompatible types",
+    link = BUG_PATTERNS_BASE_URL + "AssertJIncompatibleType",
+    linkType = CUSTOM,
+    severity = WARNING,
+    tags = LIKELY_ERROR)
+@SuppressWarnings("java:S2160" /* Super class equality definition suffices. */)
+public final class AssertJIncompatibleType extends BugChecker
+    implements MethodInvocationTreeMatcher {
+  private static final long serialVersionUID = 1L;
+  private static final Matcher<ExpressionTree> EQUALITY_ASSERTION =
+      instanceMethod()
+          .onDescendantOf("org.assertj.core.api.Assert")
+          .namedAnyOf("isEqualTo", "isNotEqualTo", "isNotSameAs", "isSameAs")
+          .withParameters(Object.class.getCanonicalName());
+  private static final Matcher<ExpressionTree> CUSTOM_COMPARATOR =
+      instanceMethod()
+          .onDescendantOf("org.assertj.core.api.Assert")
+          .withNameMatching(Pattern.compile("using.+"));
+
+  private final TypeCompatibility typeCompatibility =
+      ErrorProneInjector.create()
+          .addBinding(ErrorProneFlags.class, ErrorProneFlags.empty())
+          .getInstance(TypeCompatibility.class);
+
+  /** Instantiates a new {@link AssertJIncompatibleType} instance. */
+  public AssertJIncompatibleType() {}
+
+  @Override
+  public Description matchMethodInvocation(MethodInvocationTree tree, VisitorState state) {
+    if (!EQUALITY_ASSERTION.matches(tree, state)
+        || !isDeclaredByAssertJ(tree)
+        || ASTHelpers.streamReceivers(tree).anyMatch(t -> CUSTOM_COMPARATOR.matches(t, state))
+        || isInEqualsTest(state)) {
+      return Description.NO_MATCH;
+    }
+
+    Types types = state.getTypes();
+    Type actualType = types.erasure(getActualType(tree, state));
+    Type otherType =
+        types.erasure(ASTHelpers.getType(Iterables.getOnlyElement(tree.getArguments())));
+    if (types.isCastable(otherType, actualType)
+        || typeCompatibility.compatibilityOfTypes(actualType, otherType, state).isCompatible()) {
+      return Description.NO_MATCH;
+    }
+
+    return buildDescription(tree)
+        .setMessage(
+            "A value of type `%s` is never equal to one of type `%s`"
+                .formatted(actualType, otherType))
+        .build();
+  }
+
+  /** Tells whether the method is not overridden by a custom assertion type. */
+  private static boolean isDeclaredByAssertJ(MethodInvocationTree tree) {
+    return ASTHelpers.getSymbol(tree)
+        .packge()
+        .getQualifiedName()
+        .contentEquals("org.assertj.core.api");
+  }
+
+  private static boolean isInEqualsTest(VisitorState state) {
+    MethodTree method = state.findEnclosing(MethodTree.class);
+    return method != null && Ascii.toLowerCase(method.getName()).contains("equal");
+  }
+
+  /** Returns the type of the value under test, or {@link Object} if it is unknown. */
+  private static Type getActualType(MethodInvocationTree tree, VisitorState state) {
+    Type assertType =
+        state
+            .getTypes()
+            .asSuper(
+                ASTHelpers.getReceiverType(tree),
+                state.getSymbolFromString("org.assertj.core.api.Assert"));
+    return Iterables.getLast(assertType.getTypeArguments(), state.getSymtab().objectType);
+  }
+}
