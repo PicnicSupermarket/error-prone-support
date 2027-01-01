@@ -253,7 +253,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
             && overload.isPublic()
             && !overload.isDeprecated()
             && (overload.flags() & Flags.SYNTHETIC) == 0
-            && (overload.isStatic() || !method.isStatic())
+            && (ASTHelpers.isStatic(overload) || !method.isStatic())
             && isMoreSpecific(overload, method, tree.args)
             && !getTestedMethods().contains(overload)) {
           state.reportMatch(
