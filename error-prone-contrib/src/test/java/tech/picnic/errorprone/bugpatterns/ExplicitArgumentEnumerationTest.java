@@ -60,6 +60,10 @@ final class ExplicitArgumentEnumerationTest {
             "    // BUG: Diagnostic contains:",
             "    Flux.fromIterable(ImmutableList.copyOf(new String[0]));",
             "    Flux.fromIterable(ImmutableList.copyOf(ImmutableList.of()));",
+            "    Flux.fromIterable(ImmutableList.<String>of());",
+            "    Flux.fromIterable(ImmutableList.of(new String[0]));",
+            "    // BUG: Diagnostic contains:",
+            "    Flux.fromIterable(ImmutableList.of(ImmutableList.of()));",
             "",
             "    ImmutableList.builder()",
             "        // BUG: Diagnostic contains:",
@@ -71,6 +75,7 @@ final class ExplicitArgumentEnumerationTest {
             "        .containsAnyElementsOf(ImmutableList.of(1))",
             "        // BUG: Diagnostic contains:",
             "        .isSubsetOf(ImmutableList.of(1));",
+            "    assertThat(ImmutableList.of(ImmutableList.of())).isSubsetOf(ImmutableList.of(ImmutableList.of()));",
             "",
             "    Flux.just(1, 2)",
             "        .as(StepVerifier::create)",
@@ -85,7 +90,8 @@ final class ExplicitArgumentEnumerationTest {
             "",
             "    ImmutableListMultimap.builder()",
             "        // BUG: Diagnostic contains:",
-            "        .putAll(1, ImmutableList.of(2));",
+            "        .putAll(1, ImmutableList.of(2))",
+            "        .putAll(1, ImmutableList.of());",
             "    ImmutableSetMultimap.<String, Integer>builder()",
             "        // BUG: Diagnostic contains:",
             "        .putAll(\"foo\", ImmutableSet.of(1, 2));",
@@ -244,6 +250,9 @@ final class ExplicitArgumentEnumerationTest {
             "",
             "    ImmutableListMultimap.builder().putAll(1, ImmutableList.of(2));",
             "    ImmutableSetMultimap.<String, Integer>builder().putAll(\"foo\", ImmutableSet.of(2));",
+            "",
+            "    String.join(\"-\", ImmutableList.<String>of());",
+            "    String.join((\"-\") /* Foo. */, List.of(/* Bar. */ ));",
             "  }",
             "}")
         .addOutputLines(
@@ -284,6 +293,9 @@ final class ExplicitArgumentEnumerationTest {
             "",
             "    ImmutableListMultimap.builder().putAll(1, 2);",
             "    ImmutableSetMultimap.<String, Integer>builder().putAll(\"foo\", 2);",
+            "",
+            "    String.join(\"-\");",
+            "    String.join((\"-\"));",
             "  }",
             "}")
         .doTest();

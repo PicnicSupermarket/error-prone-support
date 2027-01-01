@@ -42,6 +42,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.lang.model.element.Element;
 import tech.picnic.errorprone.utils.SourceCode;
 
@@ -143,11 +144,12 @@ public final class ExplicitArgumentEnumeration extends BugChecker
 
     ExpressionTree argument = tree.getArguments().getLast();
     if (!(argument instanceof MethodInvocationTree methodInvocation)
-        || !EXPLICIT_ITERABLE_CREATOR.matches(argument, state)) {
+        || !EXPLICIT_ITERABLE_CREATOR.matches(argument, state)
+        || isUnwrappingUnsafe(method, methodInvocation, state)) {
       return Description.NO_MATCH;
     }
 
-    return trySuggestCallingVarargsOverload(method, methodInvocation, state)
+    return trySuggestCallingVarargsOverload(tree, methodInvocation, state)
         .or(() -> trySuggestCallingCustomAlternative(tree, methodInvocation, state))
         .map(fix -> describeMatch(tree, fix))
         .orElse(Description.NO_MATCH);
@@ -171,8 +173,35 @@ public final class ExplicitArgumentEnumeration extends BugChecker
         && callingMethod.getSimpleName().equals(calledMethod.getSimpleName());
   }
 
-  private static Optional<SuggestedFix> trySuggestCallingVarargsOverload(
+  /**
+   * Tells whether unwrapping the given argument may change how the arguments are interpreted,
+   * irrespective of which varargs method is invoked instead.
+   *
+   * <p>This is the case if the argument specifies type arguments that may influence the type
+   * arguments inferred for the given method, or if its sole element is an array, as a varargs
+   * method would accept that array as the enumeration of its elements.
+   */
+  private static boolean isUnwrappingUnsafe(
       MethodSymbol method, MethodInvocationTree argument, VisitorState state) {
+    if (!argument.getTypeArguments().isEmpty() && !method.getTypeParameters().isEmpty()) {
+      return true;
+    }
+
+    Types types = state.getTypes();
+    return hasSoleElement(argument, types::isArray)
+        && !types.isArray(ASTHelpers.getSymbol(argument).params().getLast().type);
+  }
+
+  private static boolean hasSoleElement(
+      MethodInvocationTree enumeration, Predicate<Type> predicate) {
+    List<? extends ExpressionTree> elements = enumeration.getArguments();
+    return elements.size() == 1 && predicate.test(ASTHelpers.getType(elements.getFirst()));
+  }
+
+  private static Optional<SuggestedFix> trySuggestCallingVarargsOverload(
+      MethodInvocationTree tree, MethodInvocationTree argument, VisitorState state) {
+    MethodSymbol method = ASTHelpers.getSymbol(tree);
+
     /*
      * Collect all overloads of the given method that we are sure to be able to call. Note that the
      * `isAtLeastAsVisible` check is conservative heuristic.
@@ -185,9 +214,23 @@ public final class ExplicitArgumentEnumeration extends BugChecker
                 state.getTypes())
             .collect(toImmutableList());
 
-    return hasLikelySuitableVarargsOverload(method, overloads, state)
-        ? Optional.of(SourceCode.unwrapMethodInvocation(argument, state))
+    return hasLikelySuitableVarargsOverload(method, argument, overloads, state)
+        ? Optional.of(unwrapFinalArgument(tree, argument, state))
         : Optional.empty();
+  }
+
+  private static SuggestedFix unwrapFinalArgument(
+      MethodInvocationTree tree, MethodInvocationTree argument, VisitorState state) {
+    int precedingArgumentCount = tree.getArguments().size() - 1;
+    if (precedingArgumentCount == 0 || !argument.getArguments().isEmpty()) {
+      return SourceCode.unwrapMethodInvocation(argument, state);
+    }
+
+    /* There is nothing to unwrap, so also drop the comma that precedes the argument. */
+    return SuggestedFix.replace(
+        state.getEndPosition(tree.getArguments().get(precedingArgumentCount - 1)),
+        state.getEndPosition(argument),
+        "");
   }
 
   /**
@@ -207,10 +250,25 @@ public final class ExplicitArgumentEnumeration extends BugChecker
   // XXX: There are certainly cases where it _would_ be nice to unwrap the arguments to
   // `org.jooq.impl.DSL#row(Collection<?>)`. Look into this.
   private static boolean hasLikelySuitableVarargsOverload(
-      MethodSymbol method, ImmutableList<MethodSymbol> overloads, VisitorState state) {
+      MethodSymbol method,
+      MethodInvocationTree argument,
+      ImmutableList<MethodSymbol> overloads,
+      VisitorState state) {
     List<VarSymbol> parameters = method.getParameters();
     if (overloads.stream().anyMatch(m -> m.params().size() > parameters.size())) {
       /* Some overloads accept more parameters; back off, as this is an unusual setup. */
+      return false;
+    }
+
+    if (argument.getArguments().isEmpty()
+        && overloads.stream().anyMatch(m -> m.params().size() < parameters.size())) {
+      /* Without elements to enumerate, an overload with fewer parameters may be invoked instead. */
+      return false;
+    }
+
+    if (hasSoleElement(
+        argument, type -> ASTHelpers.isSubtype(type, state.getSymtab().iterableType, state))) {
+      /* The `Iterable`-accepting method would likely be invoked with the sole element instead. */
       return false;
     }
 
