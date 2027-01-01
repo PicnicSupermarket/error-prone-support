@@ -10,6 +10,7 @@ import static com.google.errorprone.matchers.Matchers.staticMethod;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.ImmutableSetMultimap;
 import com.google.common.collect.Sets;
 import com.google.errorprone.BugPattern;
 import com.google.errorprone.CodeTransformer;
@@ -169,7 +170,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
     private final TreePath testMethod;
     private final VisitorState state;
     private final ErrorProneEndPosTable endPositions;
-    private final ImmutableSet<Replacement> replacements;
+    private final ImmutableSetMultimap<Integer, Replacement> replacements;
     private List<VarSymbol> templateParameters = List.nil();
 
     RuleMutator(JCClassDecl rule, TreePath testMethod, VisitorState state) {
@@ -250,6 +251,7 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
             && overload.isPublic()
             && !overload.isDeprecated()
             && (overload.flags() & Flags.SYNTHETIC) == 0
+            && overload.isStatic() == method.isStatic()
             && isMoreSpecific(overload, method, arguments)
             && !getTestedMethods().contains(overload)) {
           state.reportMatch(
@@ -281,14 +283,14 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
           && ASTHelpers.isSubtype(type, argument.type, state);
     }
 
-    /** Returns the methods used by any rule's test. */
+    /** Returns the methods used by any rule's test, and those that they override. */
     private ImmutableSet<Symbol> getTestedMethods() {
       ImmutableSet.Builder<Symbol> methods = ImmutableSet.builder();
       new TreeScanner() {
         @Override
         public void scan(JCTree tree) {
           if (ASTHelpers.getSymbol(tree) instanceof MethodSymbol method) {
-            methods.add(method);
+            methods.add(method).addAll(ASTHelpers.findSuperMethods(method, state.getTypes()));
           }
           super.scan(tree);
         }
@@ -399,15 +401,24 @@ public final class RefasterMutationTester extends BugChecker implements ClassTre
       return true;
     }
 
-    private ImmutableSet<Replacement> getReplacements() {
-      ImmutableSet.Builder<Replacement> result = ImmutableSet.builder();
+    /**
+     * Returns the rule's replacements, by the position of the matched code.
+     *
+     * <p>In the absence of replacement code, this position is all that sets apart the matches
+     * within a method invocation chain.
+     */
+    private ImmutableSetMultimap<Integer, Replacement> getReplacements() {
+      ImmutableSetMultimap.Builder<Integer, Replacement> result = ImmutableSetMultimap.builder();
       for (CodeTransformer transformer :
           RefasterRuleBuilderScanner.extractRules(rule, state.context)) {
         transformer.apply(
             testMethod,
             state.context,
             description ->
-                description.fixes.forEach(fix -> result.addAll(fix.getReplacements(endPositions))));
+                description.fixes.forEach(fix ->
+                    result.putAll(
+                        description.position.getPreferredPosition(),
+                        fix.getReplacements(endPositions))));
       }
       return result.build();
     }
