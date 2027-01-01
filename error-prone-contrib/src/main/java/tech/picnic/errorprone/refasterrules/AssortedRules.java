@@ -48,6 +48,7 @@ final class AssortedRules {
    */
   static final class CheckIndexBlock {
     @BeforeTemplate
+    @SuppressWarnings("ExceptionThrowShouldUseContext" /* This violation will be rewritten. */)
     void before(int index, int length) {
       if (index < 0 || index >= length) {
         throw new IndexOutOfBoundsException();

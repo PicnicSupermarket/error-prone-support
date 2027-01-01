@@ -26,7 +26,11 @@ final class PreconditionsRules {
   /** Prefer {@link Preconditions#checkArgument(boolean)} over more verbose alternatives. */
   static final class CheckArgumentNot {
     @BeforeTemplate
-    @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
+    @SuppressWarnings({
+      "ExceptionThrowShouldUseContext" /* This violation will be rewritten. */,
+      "PreferPreconditions" /* This violation will be rewritten. */,
+      "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
+    })
     void before(boolean expression) {
       if (expression) {
         throw new IllegalArgumentException();
@@ -148,6 +152,7 @@ final class PreconditionsRules {
    */
   static final class CheckPositionIndex {
     @BeforeTemplate
+    @SuppressWarnings("ExceptionThrowShouldUseContext" /* This violation will be rewritten. */)
     void before(int index, int size) {
       if (index < 0 || index > size) {
         throw new IndexOutOfBoundsException();
@@ -183,7 +188,11 @@ final class PreconditionsRules {
   /** Prefer {@link Preconditions#checkState(boolean)} over more verbose alternatives. */
   static final class CheckStateNot {
     @BeforeTemplate
-    @SuppressWarnings("PreferPreconditions" /* This violation will be rewritten. */)
+    @SuppressWarnings({
+      "ExceptionThrowShouldUseContext" /* This violation will be rewritten. */,
+      "PreferPreconditions" /* This violation will be rewritten. */,
+      "z-key-to-resolve-AnnotationUseStyle-and-TrailingComment-check-conflict"
+    })
     void before(boolean expression) {
       if (expression) {
         throw new IllegalStateException();
