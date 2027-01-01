@@ -38,7 +38,9 @@ import java.util.regex.Pattern;
  * {@link Object#equals(Object)} implementation tend to compare incompatible types on purpose.
  */
 // XXX: This check assumes that `equals` implementations do not equate unrelated types. It may thus
-// flag an assertion on a type that violates the symmetry requirement of `Object#equals(Object)`.
+// flag a comparison of e.g. two implementations of an interface that does not declare `equals`, or
+// of two subtypes that bind a type parameter of their common supertype differently.
+// XXX: The flagged values are equal if both are `null`.
 // XXX: Arrays of distinct reference types are deemed incompatible, though AssertJ considers them
 // equal if e.g. both are empty.
 // XXX: Consider also flagging comparisons that hardly ever succeed, such as those between a `List`
@@ -87,6 +89,7 @@ public final class AssertJIncompatibleType extends BugChecker
     Type actualType = types.erasure(getActualType(tree, state));
     Type otherType =
         types.erasure(ASTHelpers.getType(Iterables.getOnlyElement(tree.getArguments())));
+    /* `TypeCompatibility` deems some types incompatible even with themselves. */
     if (types.isCastable(otherType, actualType)
         || typeCompatibility.compatibilityOfTypes(actualType, otherType, state).isCompatible()) {
       return Description.NO_MATCH;
