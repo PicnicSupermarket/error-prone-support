@@ -29,7 +29,7 @@ final class DeclaresEscapingPatternVariableTest {
             "  boolean negativeWithinExpression(Object o) {",
             "    return Boolean.valueOf(",
             "        // BUG: Diagnostic contains:",
-            "        o instanceof String s",
+            "        o instanceof String s //",
             "            && s.isEmpty());",
             "  }",
             "",
