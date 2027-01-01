@@ -1,6 +1,6 @@
 --- a/pom.xml
 +++ b/pom.xml
-@@ -432,6 +432,12 @@
+@@ -451,6 +451,12 @@
        <version>1.4.4</version>
        <scope>test</scope>
      </dependency>
@@ -13,7 +13,7 @@
      <dependency>
        <groupId>nl.jqno.equalsverifier</groupId>
        <artifactId>equalsverifier</artifactId>
-@@ -1071,6 +1077,10 @@
+@@ -1118,6 +1124,10 @@
              <phase>process-classes</phase>
              <goals><goal>java</goal></goals>
              <configuration>
@@ -24,7 +24,7 @@
                <classpathScope>compile</classpathScope>
                <mainClass>
                  com.puppycrawl.tools.checkstyle.site.SearchIndexGenerator
-@@ -2757,7 +2767,6 @@
+@@ -2797,7 +2807,6 @@
                    <goal>compile</goal>
                  </goals>
                  <configuration>
@@ -32,7 +32,7 @@
                    <compilerArgs>
                      <arg>-Xpkginfo:always</arg>
                      <arg>-XDcompilePolicy=simple</arg>
-@@ -2766,6 +2775,8 @@
+@@ -2806,6 +2815,8 @@
                      <arg>
                        -Xplugin:ErrorProne ${error-prone.configuration-args}
                      </arg>
@@ -41,7 +41,7 @@
                    </compilerArgs>
                    <annotationProcessorPaths>
                      <path>
-@@ -2778,6 +2789,11 @@
+@@ -2818,6 +2829,11 @@
                        <artifactId>error-prone-contrib</artifactId>
                        <version>${error-prone-support.version}</version>
                      </path>
@@ -53,7 +53,7 @@
                    </annotationProcessorPaths>
                  </configuration>
                </execution>
-@@ -2814,7 +2830,9 @@
+@@ -2864,7 +2880,9 @@
                    <goal>testCompile</goal>
                  </goals>
                  <configuration>
@@ -64,7 +64,7 @@
                    <compilerArgs>
                      <arg>--should-stop=ifError=FLOW</arg>
                      <arg>-Xpkginfo:always</arg>
-@@ -2822,9 +2840,10 @@
+@@ -2872,9 +2890,10 @@
                      <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
                      <arg>
                        -Xplugin:ErrorProne \
@@ -76,7 +76,7 @@
                    </compilerArgs>
                    <annotationProcessorPaths>
                      <path>
-@@ -2837,6 +2856,11 @@
+@@ -2887,6 +2906,11 @@
                        <artifactId>error-prone-contrib</artifactId>
                        <version>${error-prone-support.version}</version>
                      </path>
@@ -145,7 +145,7 @@
      @TempDir
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/PackageObjectFactoryTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/PackageObjectFactoryTest.java
-@@ -111,6 +111,8 @@ public class PackageObjectFactoryTest {
+@@ -114,6 +114,8 @@ public class PackageObjectFactoryTest {
          final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
          final IllegalArgumentException exc =
                  getExpectedThrowable(IllegalArgumentException.class, () -> {
@@ -154,7 +154,7 @@
                      final Object test =
                              new PackageObjectFactory(Collections.singleton(null), classLoader);
                      assertWithMessage("Exception is expected but got %s", test).fail();
-@@ -139,6 +141,8 @@ public class PackageObjectFactoryTest {
+@@ -142,6 +144,8 @@ public class PackageObjectFactoryTest {
          final ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
          final IllegalArgumentException exc =
                  getExpectedThrowable(IllegalArgumentException.class, () -> {
@@ -173,16 +173,135 @@
  import org.junit.jupiter.api.Test;
  
  import com.puppycrawl.tools.checkstyle.AbstractAutomaticBean.OutputStreamOptions;
-@@ -42,6 +43,9 @@ import com.puppycrawl.tools.checkstyle.internal.utils.CloseAndFlushTestByteArray
+@@ -42,6 +43,8 @@ import com.puppycrawl.tools.checkstyle.internal.utils.CloseAndFlushTestByteArray
  import com.puppycrawl.tools.checkstyle.internal.utils.TestUtil;
  import com.puppycrawl.tools.checkstyle.meta.ModuleDetails;
  
-+// The expected SARIF output embeds check descriptions that are derived from Javadoc, which
-+// Google Java Format reflows.
-+@Disabled
++// The tests that are disabled below expect SARIF output that embeds check descriptions derived from
++// Javadoc, which Google Java Format reflows.
  public class SarifLoggerTest extends AbstractModuleTestSupport {
  
      /**
+@@ -79,6 +82,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+         logger.auditFinished(null);
+     }
+ 
++    @Disabled
+     @Test
+     public void testEscape() throws Exception {
+         final String inputFile = "InputSarifLoggerEscapeAll.java";
+@@ -90,6 +94,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 getPath(inputFile), getPath(expectedReportFile), logger, outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testEscapeWithMessageKey() throws Exception {
+         final String inputFile = "InputSarifLoggerEscapeMessageKey.java";
+@@ -141,6 +146,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 .contains("\"id\": \"" + prefix + "my\\\"id\"");
+     }
+ 
++    @Disabled
+     @Test
+     public void testSingleError() throws Exception {
+         final String inputFile = "InputSarifLoggerSingleError.java";
+@@ -152,6 +158,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 getPath(inputFile), getPath(expectedReportFile), logger, outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testAddErrorAtColumn1() throws Exception {
+         final SarifLogger logger = new SarifLogger(outStream,
+@@ -162,6 +169,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 getPath(expectedOutput), logger, outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testAddErrorAtColumn0() throws Exception {
+         final String inputFile = "InputSarifLoggerErrorColumn0.java";
+@@ -173,6 +181,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 getPath(inputFile), getPath(expectedReportFile), logger, outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testAddErrorWithWarningLevel() throws Exception {
+         final SarifLogger logger = new SarifLogger(outStream,
+@@ -183,6 +192,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 getPath(expectedOutput), logger, outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testDoubleError() throws Exception {
+         final SarifLogger logger =
+@@ -196,6 +206,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+         );
+     }
+ 
++    @Disabled
+     @Test
+     public void testAddException() throws Exception {
+         final SarifLogger logger = new SarifLogger(outStream,
+@@ -241,6 +252,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+         verifyContent(getPath("ExpectedSarifLoggerDoubleException.sarif"), outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testLineOnly() throws Exception {
+         final String inputFile = "InputSarifLoggerLineOnly.java";
+@@ -265,6 +277,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+         );
+     }
+ 
++    @Disabled
+     @Test
+     public void testAddErrorWithSpaceInPath() throws Exception {
+         final String inputFile = "InputSarifLogger Space.java";
+@@ -276,6 +289,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 getPath(inputFile), getPath(expectedReportFile), logger, outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testAddErrorWithAbsoluteLinuxPath() throws Exception {
+         final String inputFile = "InputSarifLoggerAbsoluteLinuxPath.java";
+@@ -584,6 +598,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+             .isEqualTo("Cannot find the resource random");
+     }
+ 
++    @Disabled
+     @Test
+     public void testMultipleRules() throws Exception {
+         final String inputFile = "InputSarifLoggerMultipleRules.java";
+@@ -595,6 +610,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 getPath(inputFile), getPath(expectedReportFile), logger, outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testModuleIdSuffix() throws Exception {
+         final String inputFile = "InputSarifLoggerModuleId.java";
+@@ -606,6 +622,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+                 getPath(inputFile), getPath(expectedReportFile), logger, outStream);
+     }
+ 
++    @Disabled
+     @Test
+     public void testMultipleMessageStrings() throws Exception {
+         final String inputFile = "InputSarifLoggerMultipleMessages.java";
+@@ -724,6 +741,7 @@ public class SarifLoggerTest extends AbstractModuleTestSupport {
+      *
+      * @throws Exception if an error occurs during verification
+      */
++    @Disabled
+     @Test
+     public void testRenderSeverityLevelAllLevels() throws Exception {
+         final String inputFile = "InputSarifLoggerAllSeverityLevels.java";
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/TreeWalkerTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/TreeWalkerTest.java
 @@ -88,6 +88,8 @@ import com.puppycrawl.tools.checkstyle.utils.CommonUtil;
@@ -204,7 +323,7 @@
  import org.junit.jupiter.api.Test;
  import org.junit.jupiter.api.io.TempDir;
  
-@@ -662,6 +663,9 @@ public class CheckstyleAntTaskTest extends AbstractPathTestSupport {
+@@ -680,6 +681,9 @@ public class CheckstyleAntTaskTest extends AbstractPathTestSupport {
          }
      }
  
@@ -224,7 +343,7 @@
  import org.junit.jupiter.api.Test;
  
  import com.google.common.base.Splitter;
-@@ -515,6 +516,10 @@ public class AllChecksTest extends AbstractModuleTestSupport {
+@@ -464,6 +465,10 @@ public class AllChecksTest extends AbstractModuleTestSupport {
          }
      }
  
@@ -235,6 +354,26 @@
      @Test
      public void testAllCheckstyleModulesHaveXdocDocumentation() throws Exception {
          final Set<String> checkstyleModulesNames = CheckUtil.getSimpleNames(CheckUtil
+--- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/ArchUnitVerifyMethodTest.java
++++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/ArchUnitVerifyMethodTest.java
+@@ -38,6 +38,7 @@ import java.util.Map;
+ import java.util.Set;
+ import java.util.stream.Collectors;
+ 
++import org.junit.jupiter.api.Disabled;
+ import org.junit.jupiter.api.Test;
+ 
+ import com.puppycrawl.tools.checkstyle.JavaParser;
+@@ -130,6 +131,9 @@ public class ArchUnitVerifyMethodTest {
+      * it validates the structure of the test code base and has no input file to verify,
+      * that is the reason for this javadoc comment.
+      */
++    // Methods that violate this rule are suppressed by name, while Error Prone Support's
++    // `JUnitMethodDeclaration` check renames them.
++    @Disabled
+     @Test
+     public void testTestMethodsShouldUseVerifyMethod() {
+         final JavaClasses testClasses = new ClassFileImporter()
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/internal/XdocsCategoryIndexTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/internal/XdocsCategoryIndexTest.java
 @@ -35,6 +35,7 @@ import java.util.stream.Stream;
@@ -306,7 +445,7 @@
  import org.junit.jupiter.api.Test;
  import org.w3c.dom.Document;
  import org.w3c.dom.Element;
-@@ -259,6 +260,10 @@ public class XdocsExamplesAstConsistencyTest {
+@@ -249,6 +250,10 @@ public class XdocsExamplesAstConsistencyTest {
       *
       * @throws IOException if an I/O error occurs
       */
@@ -317,7 +456,7 @@
      @Test
      public void testExampleCountMatchesPropertyCount() throws IOException {
          final List<String> violations = Collections.synchronizedList(new ArrayList<>());
-@@ -283,6 +288,10 @@ public class XdocsExamplesAstConsistencyTest {
+@@ -273,6 +278,10 @@ public class XdocsExamplesAstConsistencyTest {
       *
       * @throws IOException if an I/O error occurs
       */
@@ -380,7 +519,7 @@
  import org.junit.jupiter.api.Test;
  import org.w3c.dom.Document;
  import org.w3c.dom.Element;
-@@ -355,6 +356,10 @@ public class XdocsPagesTest {
+@@ -354,6 +355,10 @@ public class XdocsPagesTest {
          }
      }
  
@@ -391,7 +530,7 @@
      @Test
      public void testAllModulesPageInSyncWithModuleSummaries() throws Exception {
          validateModulesSyncWithTheirSummaries(AVAILABLE_CHECKS_PATH,
-@@ -665,6 +670,10 @@ public class XdocsPagesTest {
+@@ -712,6 +717,10 @@ public class XdocsPagesTest {
          return result;
      }
  
@@ -402,7 +541,7 @@
      @Test
      public void testAllSubSections() throws Exception {
          for (Path path : XdocUtil.getXdocsFilePaths()) {
-@@ -717,6 +726,10 @@ public class XdocsPagesTest {
+@@ -764,6 +773,10 @@ public class XdocsPagesTest {
          }
      }
  
@@ -413,7 +552,7 @@
      @Test
      public void testAllXmlExamples() throws Exception {
          for (Path path : XdocUtil.getXdocsFilePaths()) {
-@@ -831,6 +844,10 @@ public class XdocsPagesTest {
+@@ -878,6 +891,10 @@ public class XdocsPagesTest {
          return true;
      }
  
@@ -426,8 +565,8 @@
          final ModuleFactory moduleFactory = TestUtil.getPackageObjectFactory();
 --- a/src/test/java/com/puppycrawl/tools/checkstyle/utils/CheckUtilTest.java
 +++ b/src/test/java/com/puppycrawl/tools/checkstyle/utils/CheckUtilTest.java
-@@ -48,6 +48,8 @@ import com.puppycrawl.tools.checkstyle.checks.coding.NestedIfDepthCheck;
- import com.puppycrawl.tools.checkstyle.checks.javadoc.JavadocMethodCheck;
+@@ -50,6 +50,8 @@ import com.puppycrawl.tools.checkstyle.checks.javadoc.JavadocMethodCheck;
+ import com.puppycrawl.tools.checkstyle.checks.javadoc.MissingJavadocTypeCheck;
  import com.puppycrawl.tools.checkstyle.checks.naming.AccessModifierOption;
  
 +// This class is referenced from another package.
