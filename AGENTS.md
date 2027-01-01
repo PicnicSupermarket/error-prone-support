@@ -28,8 +28,9 @@ and as much for tests as for the code under test:
 - **Behaviour.** Checks and rules rewrite other people's code, so a rewrite
   that fails to compile, or that changes behaviour without saying so, is a
   defect even if only one obscure case triggers it. The same goes for a crash
-  on any valid Java code. Find the edge cases, and cover each with a test.
-  Favour correctness and precision over speed.
+  on any valid Java code. Find the edge cases, cover each with a test, and
+  document any remaining change in behaviour with an `XXX` comment. Favour
+  correctness and precision over speed.
 - **Scope.** Leaving a case alone is always safe, so each supported case must
   be worth its code and tests. Common cases are, and so are rare ones that cost
   next to nothing or that keep the treatment of similar code consistent.
@@ -126,7 +127,7 @@ Implementation tasks must adhere to the following procedure:
     [`.github/instructions/review.instructions.md`][review] and verify each
     item.
 6.  Review your changes again, using a separate subagent for each of these
-    lenses:
+    lenses, or a separate pass if you cannot launch subagents:
     - **Behaviour.** Run the code on unusual and extreme input; reading it is
       not enough. Does it crash, suggest code that does not compile, or do
       anything that its messages and documentation do not say?
@@ -163,10 +164,11 @@ Implementation tasks must adhere to the following procedure:
 13. Run `./run-full-build.sh` and attempt to resolve any build failures. Be
     efficient by attempting to resolve multiple warnings and errors in one go.
     - If the changes affect what checks or rules match or suggest, then also
-      run the integration tests, such as
-      `./integration-tests/metrics.sh --sync`. These are slow, so do not run
-      them earlier. Inspect the updated expected results using `git diff`. If a
-      difference is not intended, undo it and fix its cause.
+      run the integration tests, using
+      `./integration-tests/<project>.sh --sync` for each project. These are
+      slow, so do not run them earlier. Inspect the updated expected results
+      using `git diff`. If a difference is not intended, undo it and fix its
+      cause.
 14. If applicable, commit changes once more.
 
 Do not push, or open a pull request, unless asked. Do not fix unrelated faults

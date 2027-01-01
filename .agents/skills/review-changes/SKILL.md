@@ -17,8 +17,8 @@ checklist. Then:
    - Any `*.md` changes always require checking the _Documentation Conventions_
      section.
 2. **Walk through each applicable checklist item.** Flag and fix violations.
-3. **Review through each lens** listed in step 6 of [`AGENTS.md`][agents-md].
+3. **Review through each lens** listed in the [workflow][workflow].
 4. **Commit** any improvements.
 
-[agents-md]: ../../../AGENTS.md
 [review]: ../../../.github/instructions/review.instructions.md
+[workflow]: ../../../AGENTS.md#workflow
