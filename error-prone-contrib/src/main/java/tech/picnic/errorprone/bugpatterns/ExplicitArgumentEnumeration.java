@@ -132,7 +132,7 @@ public final class ExplicitArgumentEnumeration extends BugChecker
   @Override
   public Description matchMethodInvocation(MethodInvocationTree tree, VisitorState state) {
     MethodSymbol method = ASTHelpers.getSymbol(tree);
-    if (!acceptsIterableAsFinalArg(method, state) || isLocalOverload(method, state)) {
+    if (!acceptsIterableAsFinalArg(method, state) || isLocalOverload(tree, method, state)) {
       /*
        * This isn't a method invocation we can simplify, or it's an invocation of a local or
        * inherited overload. The latter type of invocation we do not suggest replacing, as this is
@@ -148,7 +148,7 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     ExpressionTree argument = tree.getArguments().getLast();
     if (!(argument instanceof MethodInvocationTree methodInvocation)
         || !EXPLICIT_ITERABLE_CREATOR.matches(argument, state)
-        || isUnwrappingUnsafe(methodInvocation, state)) {
+        || isUnwrappingUnsafe(method, methodInvocation, state)) {
       return Description.NO_MATCH;
     }
 
@@ -165,21 +165,29 @@ public final class ExplicitArgumentEnumeration extends BugChecker
         && ASTHelpers.isSubtype(params.getLast().type, state.getSymtab().iterableType, state);
   }
 
-  private static boolean isLocalOverload(MethodSymbol calledMethod, VisitorState state) {
+  private static boolean isLocalOverload(
+      MethodInvocationTree tree, MethodSymbol calledMethod, VisitorState state) {
     MethodTree enclosingMethod = state.findEnclosing(MethodTree.class);
     if (enclosingMethod == null) {
       return false;
     }
 
     MethodSymbol callingMethod = ASTHelpers.getSymbol(enclosingMethod);
-    return callingMethod.enclClass().isSubClass(calledMethod.enclClass(), state.getTypes())
-        && callingMethod.getSimpleName().equals(calledMethod.getSimpleName());
+    if (!callingMethod.getSimpleName().equals(calledMethod.getSimpleName())) {
+      return false;
+    }
+
+    ExpressionTree receiver = ASTHelpers.getReceiver(tree);
+    return callingMethod.enclClass().equals(calledMethod.enclClass())
+        || ((receiver == null || receiver.toString().equals("this"))
+            && callingMethod.enclClass().isSubClass(calledMethod.enclClass(), state.getTypes()));
   }
 
   /** Tells whether unwrapping the given argument may change how the arguments are interpreted. */
-  private static boolean isUnwrappingUnsafe(MethodInvocationTree argument, VisitorState state) {
-    if (!argument.getTypeArguments().isEmpty()) {
-      /* The explicit type arguments may influence type inference. */
+  private static boolean isUnwrappingUnsafe(
+      MethodSymbol method, MethodInvocationTree argument, VisitorState state) {
+    if (!argument.getTypeArguments().isEmpty() && !method.getTypeParameters().isEmpty()) {
+      /* The explicit type arguments may influence inference of the method's type arguments. */
       return true;
     }
 
@@ -261,15 +269,6 @@ public final class ExplicitArgumentEnumeration extends BugChecker
       return false;
     }
 
-    if (argument.getArguments().size() == 1
-        && ASTHelpers.isSubtype(
-            ASTHelpers.getType(argument.getArguments().getFirst()),
-            state.getSymtab().iterableType,
-            state)) {
-      /* The `Iterable`-accepting method would likely be invoked with the sole element instead. */
-      return false;
-    }
-
     ImmutableList<Type> initialParameterTypes =
         parameters.stream()
             .limit(parameters.size() - 1)
@@ -287,10 +286,36 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     Type finalParameterType =
         Iterables.getOnlyElement(
             parameters.getLast().type.getTypeArguments(), state.getSymtab().objectType);
+    if (argument.getArguments().size() == 1
+        && overloads.stream()
+            .filter(m -> !m.isVarArgs() && m.params().size() == parameters.size())
+            .anyMatch(m ->
+                acceptsDifferently(
+                    m.params().getLast().type,
+                    argument.getArguments().getFirst(),
+                    finalParameterType,
+                    state))) {
+      /* An overload that accepts the sole element itself would be invoked instead. */
+      return false;
+    }
+
     return overloads.stream()
         .anyMatch(m ->
             isCompatibleVarargsOverload(
                 m, method.getReturnType(), initialParameterTypes, finalParameterType, state));
+  }
+
+  /**
+   * Tells whether the given element may be passed to a parameter of the given type, while that type
+   * differs from the type of the iterable that contains the element.
+   */
+  private static boolean acceptsDifferently(
+      Type parameterType, ExpressionTree element, Type iterableElementType, VisitorState state) {
+    Types types = state.getTypes();
+    Type type = types.erasure(parameterType);
+    return types.isConvertible(ASTHelpers.getType(element), type)
+        && !types.isSameType(
+            types.boxedTypeOrType(type), types.erasure(types.wildUpperBound(iterableElementType)));
   }
 
   private static boolean isCompatibleVarargsOverload(
