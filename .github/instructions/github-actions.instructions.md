@@ -349,8 +349,8 @@ For workflows that build Java code:
 - Use the `s4u/setup-maven-action` for checkout, JDK, and Maven setup in a
   single step.
 - Outside `build.yml`, which populates the Maven caches, set
-  `cache-save: false` and `cache-restore-keys: maven-repository-Linux-` on this
-  action.
+  `cache-save: false` and `cache-restore-keys: maven-repository-<OS>-` on this
+  action, with `<OS>` matching `runner.os`.
 - The integration tests additionally cache the dependencies of the projects
   they build. As those builds execute third-party code, they run with
   `cache-mode: read`, and pass resolved dependencies as an artifact to a
