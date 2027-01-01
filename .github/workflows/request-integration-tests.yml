@@ -1,0 +1,51 @@
+# Starts the integration tests when a trusted user leaves a pull request
+# comment containing the string `/integration-test [name...]`.
+#
+# GitHub runs the default branch's version of comment-triggered workflows. This
+# workflow therefore starts the integration test workflow on the pull request's
+# branch, so that changes to it are taken into account. For pull requests from
+# forked repositories this is not possible; those use the default branch's
+# version.
+name: Request integration tests
+on:
+  issue_comment:
+    types: [created]
+permissions: {}
+cache-mode: none
+jobs:
+  request:
+    name: Start integration tests
+    if: ${{ github.event.issue.pull_request && contains(github.event.comment.body, '/integration-test') && contains(' OWNER MEMBER COLLABORATOR ', format(' {0} ', github.event.comment.author_association)) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # To start the integration test workflow.
+      pull-requests: read # To determine the pull request's branch.
+    steps:
+      - name: Install Harden-Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+      - name: Start integration test workflow
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: context.issue.number,
+            });
+
+            await github.rest.actions.createWorkflowDispatch({
+              ...context.repo,
+              workflow_id: 'integration-tests.yml',
+              ref:
+                pr.head.repo?.full_name === pr.base.repo.full_name
+                  ? pr.head.ref
+                  : pr.base.repo.default_branch,
+              inputs: {
+                pr_number: `${context.issue.number}`,
+                command: context.payload.comment.body,
+              },
+            });
