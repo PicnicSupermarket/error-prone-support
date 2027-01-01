@@ -6,6 +6,7 @@ test_name="$(basename "${0}" .sh)"
 project='metrics'
 repository='https://github.com/dropwizard/metrics.git'
 revision='v5.0.8'
+jdk_version='21'
 additional_build_flags='-Dmaven.compiler.release=21'
 additional_source_directories=''
 shared_error_prone_flags='-XepOpt:Slf4jLoggerDeclaration:CanonicalStaticLoggerName=LOGGER'
@@ -26,6 +27,7 @@ validation_build_flags='-Dtest=!InstrumentedHttpClientsTest#registersExpectedMet
   "${project}" \
   "${repository}" \
   "${revision}" \
+  "${jdk_version}" \
   "${additional_build_flags}" \
   "${additional_source_directories}" \
   "${shared_error_prone_flags}" \

@@ -19,8 +19,8 @@ integration_test_root="$(cd "$(dirname -- "${0}")" && pwd)"
 error_prone_support_root="${integration_test_root}/.."
 repos_root="${integration_test_root}/.repos"
 
-if [ "${#}" -lt 10 ]; then
-  echo "Usage: $(basename "${0}") <test_name> <project> <repository> <revision> <additional_build_flags> <additional_source_directories> <shared_error_prone_flags> <patch_error_prone_flags> <validation_error_prone_flags> <validation_build_flags> [<option>...]" >&2
+if [ "${#}" -lt 11 ]; then
+  echo "Usage: $(basename "${0}") <test_name> <project> <repository> <revision> <jdk_version> <additional_build_flags> <additional_source_directories> <shared_error_prone_flags> <patch_error_prone_flags> <validation_error_prone_flags> <validation_build_flags> [<option>...]" >&2
   exit 1
 fi
 
@@ -28,13 +28,14 @@ test_name="${1}"
 project="${2}"
 repository="${3}"
 revision="${4}"
-additional_build_flags="${5}"
-additional_source_directories="${6}"
-shared_error_prone_flags="${7}"
-patch_error_prone_flags="${8}"
-validation_error_prone_flags="${9}"
-validation_build_flags="${10}"
-shift 10
+jdk_version="${5}"
+additional_build_flags="${6}"
+additional_source_directories="${7}"
+shared_error_prone_flags="${8}"
+patch_error_prone_flags="${9}"
+validation_error_prone_flags="${10}"
+validation_build_flags="${11}"
+shift 11
 
 # The remaining options are forwarded verbatim by the top-level integration
 # test scripts, so they are reported in terms of those.
@@ -107,6 +108,20 @@ case "$(uname -s)" in
     exit 1
     ;;
 esac
+
+# Use the JDK required by the test, if its location is specified in the way
+# GitHub Actions runners do. Otherwise the active JDK must be the required one.
+jdk_home_variable="JAVA_HOME_${jdk_version}_X64"
+if [ -n "${!jdk_home_variable:-}" ]; then
+  export JAVA_HOME="${!jdk_home_variable}"
+fi
+active_jdk_version="$(
+  mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=java.specification.version -q -DforceStdout
+)"
+if [ "${active_jdk_version}" != "${jdk_version}" ]; then
+  echo "This integration test requires JDK ${jdk_version}, not ${active_jdk_version}. Activate it or set \`${jdk_home_variable}\`." >&2
+  exit 1
+fi
 
 error_prone_version="$(
   mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=version.error-prone -q -DforceStdout

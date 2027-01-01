@@ -6,6 +6,7 @@ test_name="$(basename "${0}" .sh)"
 project='checkstyle'
 repository='https://github.com/checkstyle/checkstyle.git'
 revision='checkstyle-14.6.0'
+jdk_version='21'
 # The `no-validations` profile disables the code quality plugins using which
 # this project validates its own sources; those sources are here reformatted
 # using Google Java Format, which such validation does not tolerate. The
@@ -25,6 +26,7 @@ validation_build_flags='-DskipTests=false -DskipITs=false'
   "${project}" \
   "${repository}" \
   "${revision}" \
+  "${jdk_version}" \
   "${additional_build_flags}" \
   "${additional_source_directories}" \
   "${shared_error_prone_flags}" \
