@@ -10,6 +10,7 @@ import com.google.auto.service.AutoService;
 import com.google.common.base.Ascii;
 import com.google.common.collect.Iterables;
 import com.google.errorprone.BugPattern;
+import com.google.errorprone.ClassName;
 import com.google.errorprone.ErrorProneFlags;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
@@ -45,7 +46,7 @@ import java.util.regex.Pattern;
 // equal if e.g. both are empty.
 // XXX: Consider also flagging comparisons that hardly ever succeed, such as those between a `List`
 // and a `Set`, or between a `List<Integer>` and a `List<String>`.
-// XXX: Consider also flagging `isIn` and `isNotIn`.
+// XXX: Consider also flagging `isIn`, `isNotIn` and `isNotInstanceOf`.
 // XXX: A custom comparator goes unnoticed if it is not registered as part of the same expression.
 @AutoService(BugChecker.class)
 @BugPattern(
@@ -58,6 +59,7 @@ import java.util.regex.Pattern;
 public final class AssertJIncompatibleType extends BugChecker
     implements MethodInvocationTreeMatcher {
   private static final long serialVersionUID = 1L;
+  private static final ClassName ASSERT = ClassName.of("org.assertj.core.api.Assert");
   private static final Matcher<ExpressionTree> EQUALITY_ASSERTION =
       instanceMethod()
           .onDescendantOf("org.assertj.core.api.Assert")
@@ -68,6 +70,7 @@ public final class AssertJIncompatibleType extends BugChecker
           .onDescendantOf("org.assertj.core.api.Assert")
           .withNameMatching(Pattern.compile("using.+"));
 
+  @SuppressWarnings({"java:S1948", "serial"} /* Serialization is not supported. */)
   private final TypeCompatibility typeCompatibility =
       ErrorProneInjector.create()
           .addBinding(ErrorProneFlags.class, ErrorProneFlags.empty())
@@ -97,15 +100,14 @@ public final class AssertJIncompatibleType extends BugChecker
 
     return buildDescription(tree)
         .setMessage(
-            "A value of type `%s` is never equal to one of type `%s`"
-                .formatted(actualType, otherType))
+            "A value of type `%s` is never equal to one of type `%s`", actualType, otherType)
         .build();
   }
 
   /** Tells whether the method is not overridden by a custom assertion type. */
   private static boolean isDeclaredByAssertJ(MethodInvocationTree tree) {
-    return ASTHelpers.getSymbol(tree)
-        .packge()
+    return ASTHelpers.enclosingPackage(ASTHelpers.getSymbol(tree))
+        .orElseThrow()
         .getQualifiedName()
         .contentEquals("org.assertj.core.api");
   }
@@ -118,11 +120,7 @@ public final class AssertJIncompatibleType extends BugChecker
   /** Returns the type of the value under test, or {@link Object} if it is unknown. */
   private static Type getActualType(MethodInvocationTree tree, VisitorState state) {
     Type assertType =
-        state
-            .getTypes()
-            .asSuper(
-                ASTHelpers.getReceiverType(tree),
-                state.getSymbolFromString("org.assertj.core.api.Assert"));
+        state.getTypes().asSuper(ASTHelpers.getReceiverType(tree), ASSERT.symbol(state));
     return Iterables.getLast(assertType.getTypeArguments(), state.getSymtab().objectType);
   }
 }
