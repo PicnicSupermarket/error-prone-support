@@ -16,7 +16,6 @@ import com.google.errorprone.BugPattern;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.bugpatterns.BugChecker.MethodTreeMatcher;
-import com.google.errorprone.fixes.SuggestedFixes;
 import com.google.errorprone.matchers.Description;
 import com.google.errorprone.matchers.Matcher;
 import com.google.errorprone.util.ASTHelpers;
@@ -24,6 +23,7 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
 import com.sun.tools.javac.code.Symbol.MethodSymbol;
+import tech.picnic.errorprone.utils.SourceCode;
 
 /** A {@link BugChecker} that flags empty methods that seemingly can simply be deleted. */
 @AutoService(BugChecker.class)
@@ -66,7 +66,7 @@ public final class EmptyMethod extends BugChecker implements MethodTreeMatcher {
     if (method.isPrivate()
         && tree.getModifiers().getAnnotations().isEmpty()
         && !isUsedInCompilationUnit(method, state)) {
-      description.addFix(SuggestedFixes.replaceIncludingComments(state.getPath(), "", state));
+      description.addFix(SourceCode.deleteWithTrailingWhitespace(tree, state));
     }
 
     return description.build();
