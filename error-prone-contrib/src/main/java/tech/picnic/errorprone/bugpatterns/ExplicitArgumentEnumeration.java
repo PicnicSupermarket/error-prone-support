@@ -179,7 +179,7 @@ public final class ExplicitArgumentEnumeration extends BugChecker
         && (callingMethod.enclClass().equals(calledMethod.enclClass())
             || ((receiver == null
                     || callingMethod.enclClass().equals(ASTHelpers.getSymbol(receiver))
-                    || state.getSourceForNode(receiver).matches("(.*\\.)?(this|super)"))
+                    || SourceCode.treeToString(receiver, state).matches("(.*\\.)?(this|super)"))
                 && callingMethod
                     .enclClass()
                     .isSubClass(calledMethod.enclClass(), state.getTypes())));
@@ -326,7 +326,6 @@ public final class ExplicitArgumentEnumeration extends BugChecker
       VisitorState state) {
     Types types = state.getTypes();
     Type parameterType = types.erasure(overload.params().getLast().type);
-    // XXX: Pitest's `ParamSwapMutator` survives for `isSameType`, as that method is symmetric.
     return types.isConvertible(ASTHelpers.getType(element), parameterType)
         && (!types.isSubtype(overload.getReturnType(), returnType)
             || !ASTHelpers.isSameType(
