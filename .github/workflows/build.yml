@@ -57,9 +57,8 @@ jobs:
             objects.githubusercontent.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
-      # The cache keys contain the OS, so that `deploy` and other Linux jobs do
-      # not inadvertently restore entries saved by runners on which
-      # Harden-Runner merely audits egress traffic.
+      # The cache keys contain the OS, as the set of resolved dependencies may
+      # differ between operating systems.
       - name: Determine Maven repository cache key prefixes
         id: maven-repository-cache
         shell: bash
@@ -80,8 +79,7 @@ jobs:
             ${{ matrix.build-jdk }}
           java-distribution: temurin
           maven-version: 3.10.3
-          # `pull_request` runs do not save the cache, as their entries would
-          # be scoped to the pull request.
+          # Only trusted workflow runs may save the cache.
           cache-save: ${{ github.event_name != 'pull_request' }}
           cache-shared-key: ${{ steps.maven-repository-cache.outputs.prefix }}
           # Runs that save the cache fall back only to entries from the same
@@ -137,10 +135,9 @@ jobs:
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
       # XXX: Any job with cache write access can save an entry under the key
-      # restored here, irrespective of the OS it runs on. Such an entry could
-      # contain code that accesses the publishing secrets. Find a way to
-      # prevent this, e.g. by not restoring any cache, before also publishing
-      # releases using GitHub Actions.
+      # restored here. Such an entry could contain code that accesses the
+      # publishing secrets. Find a way to prevent this, e.g. by not restoring
+      # any cache, before also publishing releases using GitHub Actions.
       - name: Determine Maven repository cache key prefix
         id: maven-repository-cache
         run: echo "prefix=maven-repository-Linux-$(date -u +%G-W%V)-" >> "${GITHUB_OUTPUT}"

@@ -348,13 +348,9 @@ For workflows that build Java code:
 
 - Use the `s4u/setup-maven-action` for checkout, JDK, and Maven setup in a
   single step.
-- Set `cache-save: false` and `cache-restore-keys: maven-repository-Linux-` on
-  `s4u/setup-maven-action`.
-- In jobs that hold publishing secrets, restore exact matches only: set
-  `cache-shared-key` instead of `cache-restore-keys`.
-- Let only the `build` job in `build.yml` save these caches. Include the OS and
-  ISO week in the key of the local Maven repository cache, and when saving it,
-  fall back only to entries with the same OS and week.
+- Outside `build.yml`, which populates the Maven caches, set
+  `cache-save: false` and `cache-restore-keys: maven-repository-Linux-` on this
+  action.
 - The integration tests additionally cache the dependencies of the projects
   they build. As those builds execute third-party code, they run with
   `cache-mode: read`, and pass resolved dependencies as an artifact to a
