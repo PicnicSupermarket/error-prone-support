@@ -37,6 +37,8 @@ import tech.picnic.errorprone.utils.SourceCode;
  */
 // XXX: Also flag assertions for which a description is specified prior to the `isThrownBy`
 // invocation.
+// XXX: Also flag assertions that start with a method not declared by `Assertions` itself, such as
+// `BDDAssertions#thenExceptionOfType` and `WithAssertions#assertThatExceptionOfType`.
 // XXX: The suggested fix drops any comments between the start of the assertion and the argument of
 // `isThrownBy`.
 // XXX: Some chains are skipped though they could be rewritten: those of which the value is used
