@@ -95,7 +95,16 @@ import java.util.stream.IntStream;
 // may thus change how the others are matched, causing it to not be flagged, or an exception.
 // Consider covering this case.
 // XXX: More specific overloads that are declared by a supertype, or that are invoked with a
-// differing number of varargs elements, aren't flagged. Consider covering these cases.
+// differing number of varargs elements, aren't flagged. Neither are those of constructors that are
+// invoked by an anonymous class. Consider covering these cases.
+// XXX: The following changes are deliberately not considered. Revisit this if they turn out to hide
+// actual mistakes.
+//
+// - Changing a return type: this hardly ever influences matching.
+// - Changing a parameter type: this generally doesn't compile, and otherwise rarely points to a
+//   missing test.
+// - Changing `@Placeholder#allowsIdentity` or dropping `@MayOptionallyUse`: this would mostly test
+//   Refaster itself.
 @BugPattern(
     summary = "This code is untested or redundant, as changing it does not fail any test",
     linkType = NONE,
