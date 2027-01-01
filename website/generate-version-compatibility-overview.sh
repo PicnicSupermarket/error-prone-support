@@ -21,7 +21,7 @@ ep_versions="$(
 )"
 
 work_dir="$(mktemp -d)"
-trap 'rm -rf -- "${work_dir=}"' INT TERM HUP EXIT
+trap 'rm -rf -- "${work_dir=}"' EXIT
 build_log="${work_dir}/build.log"
 
 git clone -q git@github.com:PicnicSupermarket/error-prone-support.git "${work_dir}"
