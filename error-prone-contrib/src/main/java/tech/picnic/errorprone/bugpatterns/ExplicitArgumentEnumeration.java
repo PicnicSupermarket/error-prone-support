@@ -43,7 +43,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 import javax.lang.model.element.Element;
 import tech.picnic.errorprone.utils.SourceCode;
 
@@ -178,13 +177,10 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     MethodSymbol callingMethod = ASTHelpers.getSymbol(enclosingMethod);
     ExpressionTree receiver = ASTHelpers.getReceiver(tree);
     return callingMethod.getSimpleName().equals(calledMethod.getSimpleName())
-        && (callingMethod.enclClass().equals(calledMethod.enclClass())
-            || ((receiver == null
-                    || callingMethod.enclClass().equals(ASTHelpers.getSymbol(receiver))
-                    || SourceCode.treeToString(receiver, state).matches("(.*\\.)?(this|super)"))
-                && callingMethod
-                    .enclClass()
-                    .isSubClass(calledMethod.enclClass(), state.getTypes())));
+        && (receiver == null
+            || ASTHelpers.isSuper(receiver)
+            || ASTHelpers.isSubtype(
+                ASTHelpers.getType(receiver), callingMethod.enclClass().type, state));
   }
 
   /** Tells whether unwrapping the given argument may change how the arguments are interpreted. */
@@ -297,10 +293,10 @@ public final class ExplicitArgumentEnumeration extends BugChecker
         Iterables.getOnlyElement(
             parameters.getLast().type.getTypeArguments(), state.getSymtab().objectType);
     ImmutableList<ExpressionTree> newArguments =
-        Stream.concat(
-                tree.getArguments().stream().limit(parameters.size() - 1),
-                argument.getArguments().stream())
-            .collect(toImmutableList());
+        ImmutableList.<ExpressionTree>builder()
+            .addAll(tree.getArguments().subList(0, parameters.size() - 1))
+            .addAll(argument.getArguments())
+            .build();
     if (overloads.stream()
         .filter(m -> !m.isVarArgs() && m.params().size() == newArguments.size())
         .filter(m -> overloads.stream().noneMatch(o -> isOverriddenBy(m, o, state)))
