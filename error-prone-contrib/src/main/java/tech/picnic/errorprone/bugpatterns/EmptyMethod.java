@@ -76,9 +76,15 @@ public final class EmptyMethod extends BugChecker implements MethodTreeMatcher {
     return description.build();
   }
 
-  // XXX: Reflective usages, such as through `MethodHandles.Lookup#findStatic`, aren't detected.
+  // XXX: Reflective usages, such as through `MethodHandles.Lookup#findStatic`, are detected only if
+  // the same file contains a constant expression equal to the method's name. Usages by native code
+  // aren't detected.
   private static boolean isUsedInCompilationUnit(MethodSymbol method, VisitorState state) {
-    return contains(ExpressionTree.class, (t, s) -> method.equals(ASTHelpers.getSymbol(t)))
+    String name = method.getSimpleName().toString();
+    return contains(
+            ExpressionTree.class,
+            (t, s) ->
+                method.equals(ASTHelpers.getSymbol(t)) || name.equals(ASTHelpers.constValue(t)))
         .matches(state.getPath().getCompilationUnit(), state);
   }
 }
