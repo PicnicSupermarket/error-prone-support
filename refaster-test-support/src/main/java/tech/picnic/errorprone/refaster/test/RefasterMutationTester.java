@@ -95,6 +95,8 @@ import java.util.stream.IntStream;
 // Consider covering this case.
 // XXX: More specific overloads that are declared by a supertype, or that are invoked with a
 // differing number of varargs elements, aren't flagged. Consider covering these cases.
+// XXX: More specific constructor overloads aren't flagged, as Refaster doesn't distinguish
+// constructor overloads. Revisit this once Error Prone does.
 // XXX: The following changes are deliberately not considered. Revisit this if they turn out to hide
 // actual mistakes.
 //
