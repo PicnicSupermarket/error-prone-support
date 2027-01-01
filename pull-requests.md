@@ -190,6 +190,11 @@ collection's test input file is rewritten:
 
 It also flags method invocations that do not match a more specific
 overload of the method, unless any rule's test uses that overload.
+Constructor overloads are not considered, as Refaster does not
+distinguish these.
+
+Changes to return types, parameter types and placeholder methods are
+deliberately not considered, as these rarely point to a missing test.
 
 Summary of changes:
 - Run the new check against all Refaster rules in `error-prone-contrib`,
