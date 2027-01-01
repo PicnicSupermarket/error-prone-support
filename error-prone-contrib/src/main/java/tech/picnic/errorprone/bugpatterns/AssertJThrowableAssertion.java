@@ -32,7 +32,7 @@ import tech.picnic.errorprone.utils.SourceCode;
  * org.assertj.core.api.Assertions#assertThatThrownBy}.
  *
  * <p>This bug checker cannot be replaced with Refaster rules, as those match a fixed number of
- * method invocations. A rule that rewrites only the first part of an assertion yields code that
+ * method invocations. A rule that rewrites only the first part of an assertion may yield code that
  * does not compile.
  */
 // XXX: Also flag assertions for which a description is specified prior to the `isThrownBy`
