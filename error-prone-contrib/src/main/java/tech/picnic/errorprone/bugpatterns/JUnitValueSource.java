@@ -1,5 +1,6 @@
 package tech.picnic.errorprone.bugpatterns;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.errorprone.BugPattern.LinkType.CUSTOM;
 import static com.google.errorprone.BugPattern.SeverityLevel.SUGGESTION;
 import static com.google.errorprone.BugPattern.StandardTags.SIMPLIFICATION;
@@ -41,10 +42,15 @@ import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.NewArrayTree;
+import com.sun.source.util.TreeScanner;
+import com.sun.tools.javac.code.Symbol;
+import com.sun.tools.javac.code.Symbol.MethodSymbol;
 import com.sun.tools.javac.code.Type;
+import com.sun.tools.javac.code.Types;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -55,6 +61,7 @@ import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import tech.picnic.errorprone.utils.MoreASTHelpers;
 import tech.picnic.errorprone.utils.SourceCode;
 
@@ -74,6 +81,10 @@ import tech.picnic.errorprone.utils.SourceCode;
 // `TestInfo`; such parameters should be ignored for the purpose of this check.
 // XXX: Support simplification of `argumentSet("name", singleValue)` sequences. Consider making this
 // togglable using a flag, as the removal of test case names may be controversial.
+// XXX: Support test methods that rely on implicit conversion of `String` values to their parameter
+// type, by populating `@ValueSource#strings`.
+// XXX: Don't delete value factory methods that are also referenced by other means than a
+// `@MethodSource` annotation in the same class.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Prefer `@ValueSource` over a `@MethodSource` where possible and reasonable",
@@ -200,7 +211,9 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
       MethodTree valueFactoryMethod,
       VisitorState state) {
     return getElementIfSingleton(MoreASTHelpers.findResultExpressions(valueFactoryMethod))
-        .flatMap(expression -> tryExtractValueSourceAttributeValue(expression, state))
+        .flatMap(expression ->
+            tryExtractValueSourceAttributeValue(
+                expression, parameterType, ASTHelpers.getSymbol(valueFactoryMethod), state))
         .map(valueSourceAttributeValue -> {
           SuggestedFix.Builder fix = SuggestedFix.builder();
           String valueSource =
@@ -219,7 +232,10 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
   }
 
   private static Optional<String> tryExtractValueSourceAttributeValue(
-      ExpressionTree tree, VisitorState state) {
+      ExpressionTree tree,
+      Type parameterType,
+      MethodSymbol valueFactoryMethod,
+      VisitorState state) {
     List<? extends ExpressionTree> arguments;
     if (ENUMERATION_OF_SUPPORTED_SINGLE_VALUE_ARGUMENTS.matches(tree, state)) {
       arguments = ((MethodInvocationTree) tree).getArguments();
@@ -229,19 +245,47 @@ public final class JUnitValueSource extends BugChecker implements MethodTreeMatc
       return Optional.empty();
     }
 
-    /*
-     * Join the values into a comma-separated string, unwrapping `Arguments` factory method
-     * invocations if applicable.
-     */
-    return Optional.of(
-            arguments.stream()
-                .map(arg ->
-                    arg instanceof MethodInvocationTree methodInvocation
-                        ? Iterables.getOnlyElement(methodInvocation.getArguments())
-                        : arg)
-                .map(argument -> SourceCode.treeToString(argument, state))
-                .collect(joining(", ")))
-        .map(value -> arguments.size() > 1 ? "{%s}".formatted(value) : value);
+    /* Unwrap `Arguments` factory method invocations, if applicable. */
+    ImmutableList<ExpressionTree> values =
+        arguments.stream()
+            .map(arg ->
+                arg instanceof MethodInvocationTree methodInvocation
+                    ? Iterables.getOnlyElement(methodInvocation.getArguments())
+                    : arg)
+            .collect(toImmutableList());
+
+    Types types = state.getTypes();
+    Type elementType = types.erasure(types.unboxedTypeOrType(parameterType));
+    if (!values.stream()
+        .allMatch(value ->
+            types.isAssignable(ASTHelpers.getType(value), elementType)
+                && !referencesLocalDeclaration(value, valueFactoryMethod))) {
+      /* The values can't be moved to a `@ValueSource` annotation as-is. */
+      return Optional.empty();
+    }
+
+    String valueSource =
+        values.stream().map(value -> SourceCode.treeToString(value, state)).collect(joining(", "));
+    return Optional.of(values.size() > 1 ? "{%s}".formatted(valueSource) : valueSource);
+  }
+
+  /**
+   * Tells whether the given expression references a variable or class local to the given method.
+   */
+  private static boolean referencesLocalDeclaration(ExpressionTree tree, MethodSymbol method) {
+    return Boolean.TRUE.equals(
+        new TreeScanner<Boolean, @Nullable Void>() {
+          @Override
+          public Boolean visitIdentifier(IdentifierTree node, @Nullable Void unused) {
+            Symbol symbol = ASTHelpers.getSymbol(node);
+            return symbol != null && method.equals(symbol.owner);
+          }
+
+          @Override
+          public Boolean reduce(Boolean r1, Boolean r2) {
+            return Boolean.TRUE.equals(r1) || Boolean.TRUE.equals(r2);
+          }
+        }.scan(tree, null));
   }
 
   private static String toValueSourceAttributeName(Type type) {
