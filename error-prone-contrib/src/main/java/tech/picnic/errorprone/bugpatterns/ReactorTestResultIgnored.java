@@ -37,9 +37,13 @@ import com.sun.source.tree.MethodInvocationTree;
  */
 // XXX: Also flag `StepVerifier`s and `PublisherProbe`s that are assigned to a variable, but never
 // verified or queried.
-// XXX: Also flag ignored results in lambda expressions passed to AssertJ's `assertThatCode`. These
-// are currently exempt, just like those passed to `assertThatThrownBy`.
-// XXX: Don't flag steps that are retrieved from e.g. a collection, as these may be verified later.
+// XXX: Also flag unverified chains that end with `StepVerifier.ContextExpectations`.
+// XXX: Also flag ignored results in lambda expressions passed to AssertJ's `assertThatCode`, and to
+// JUnit's `assertAll` and `assertTimeout`. These are currently exempt, just like those passed to
+// `assertThatThrownBy`.
+// XXX: Don't flag `StepVerifier`s and steps that are verified elsewhere, such as those returned by
+// a method that also verifies them, those retrieved from a collection, and those held by a variable
+// that is parenthesized or cast.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary =
