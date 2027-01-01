@@ -67,8 +67,6 @@ import tech.picnic.errorprone.utils.SourceCode;
 // can be simplified to `overload(collection)`, provided that a suitable overload exists.
 // XXX: Unwrapping an empty iterable may yield an ambiguous call if there are multiple varargs
 // overloads, and causes AssertJ's `containsAll(emptyList())` to fail for non-empty subjects.
-// XXX: Explicit type arguments are dropped if the invoked method isn't generic, though e.g. a
-// lambda expression may rely on them.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "Iterable creation can be avoided by using a varargs alternative method",
@@ -136,9 +134,9 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     MethodSymbol method = ASTHelpers.getSymbol(tree);
     if (!acceptsIterableAsFinalArg(method, state) || isLocalOverload(method, state)) {
       /*
-       * This isn't a method invocation we can simplify, or it's an invocation of a local overload.
-       * The latter type of invocation we do not suggest replacing, as this is fairly likely to
-       * introduce an unbounded recursive call chain.
+       * This isn't a method invocation we can simplify, or it's an invocation of a local or
+       * inherited overload. The latter type of invocation we do not suggest replacing, as this is
+       * fairly likely to introduce an unbounded recursive call chain.
        *
        * NB: Note that strictly speaking we don't need to check whether the invoked method's final
        * parameter is `Iterable`, as the `EXPLICIT_ITERABLE_CREATOR` matcher employed below will
@@ -150,7 +148,7 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     ExpressionTree argument = tree.getArguments().getLast();
     if (!(argument instanceof MethodInvocationTree methodInvocation)
         || !EXPLICIT_ITERABLE_CREATOR.matches(argument, state)
-        || isUnwrappingUnsafe(method, methodInvocation, state)) {
+        || isUnwrappingUnsafe(methodInvocation, state)) {
       return Description.NO_MATCH;
     }
 
@@ -179,10 +177,9 @@ public final class ExplicitArgumentEnumeration extends BugChecker
   }
 
   /** Tells whether unwrapping the given argument may change how the arguments are interpreted. */
-  private static boolean isUnwrappingUnsafe(
-      MethodSymbol method, MethodInvocationTree argument, VisitorState state) {
-    if (!argument.getTypeArguments().isEmpty() && !method.getTypeParameters().isEmpty()) {
-      /* The type arguments may influence the type arguments inferred for the method. */
+  private static boolean isUnwrappingUnsafe(MethodInvocationTree argument, VisitorState state) {
+    if (!argument.getTypeArguments().isEmpty()) {
+      /* The explicit type arguments may influence type inference. */
       return true;
     }
 
