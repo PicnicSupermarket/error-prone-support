@@ -19,6 +19,7 @@ import com.google.common.collect.ImmutableMultiset;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.ImmutableTable;
 import com.google.common.collect.Iterables;
+import com.google.common.collect.Streams;
 import com.google.errorprone.BugPattern;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
@@ -42,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import javax.lang.model.element.Element;
 import tech.picnic.errorprone.utils.SourceCode;
 
@@ -233,7 +235,7 @@ public final class ExplicitArgumentEnumeration extends BugChecker
                 state.getTypes())
             .collect(toImmutableList());
 
-    if (!hasLikelySuitableVarargsOverload(method, argument, overloads, state)) {
+    if (!hasLikelySuitableVarargsOverload(tree, argument, overloads, state)) {
       return Optional.empty();
     }
 
@@ -260,10 +262,11 @@ public final class ExplicitArgumentEnumeration extends BugChecker
   // XXX: There are certainly cases where it _would_ be nice to unwrap the arguments to
   // `org.jooq.impl.DSL#row(Collection<?>)`. Look into this.
   private static boolean hasLikelySuitableVarargsOverload(
-      MethodSymbol method,
+      MethodInvocationTree tree,
       MethodInvocationTree argument,
       ImmutableList<MethodSymbol> overloads,
       VisitorState state) {
+    MethodSymbol method = ASTHelpers.getSymbol(tree);
     List<VarSymbol> parameters = method.getParameters();
     if (overloads.stream().anyMatch(m -> m.params().size() > parameters.size())) {
       /* Some overloads accept more parameters; back off, as this is an unusual setup. */
@@ -293,17 +296,17 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     Type finalParameterType =
         Iterables.getOnlyElement(
             parameters.getLast().type.getTypeArguments(), state.getSymtab().objectType);
-    if (argument.getArguments().size() == 1
-        && overloads.stream()
-            .filter(m -> !m.isVarArgs() && m.params().size() == parameters.size())
-            .filter(m -> overloads.stream().noneMatch(o -> isOverriddenBy(m, o, state)))
-            .anyMatch(m ->
-                isIncompatibleElementOverload(
-                    m,
-                    method.getReturnType(),
-                    argument.getArguments().getFirst(),
-                    finalParameterType,
-                    state))) {
+    ImmutableList<ExpressionTree> newArguments =
+        Stream.concat(
+                tree.getArguments().stream().limit(parameters.size() - 1),
+                argument.getArguments().stream())
+            .collect(toImmutableList());
+    if (overloads.stream()
+        .filter(m -> !m.isVarArgs() && m.params().size() == newArguments.size())
+        .filter(m -> overloads.stream().noneMatch(o -> isOverriddenBy(m, o, state)))
+        .anyMatch(m ->
+            isIncompatibleElementOverload(
+                m, method.getReturnType(), newArguments, finalParameterType, state))) {
       /* An overload that accepts the sole element itself would be invoked instead. */
       return false;
     }
@@ -315,21 +318,24 @@ public final class ExplicitArgumentEnumeration extends BugChecker
   }
 
   /**
-   * Tells whether the given element may be passed as the overload's final argument, while that
-   * parameter's type differs from the iterable's element type, or the return type is incompatible.
+   * Tells whether the overload accepts the given arguments, while its final parameter's type
+   * differs from the iterable's element type, or its return type is incompatible.
    */
   private static boolean isIncompatibleElementOverload(
       MethodSymbol overload,
       Type returnType,
-      ExpressionTree element,
+      ImmutableList<ExpressionTree> arguments,
       Type iterableElementType,
       VisitorState state) {
     Types types = state.getTypes();
-    Type parameterType = types.erasure(overload.params().getLast().type);
-    return types.isConvertible(ASTHelpers.getType(element), parameterType)
+    return Streams.zip(
+                arguments.stream(),
+                overload.params().stream(),
+                (a, p) -> types.isConvertible(ASTHelpers.getType(a), types.erasure(p.type)))
+            .allMatch(Boolean::booleanValue)
         && (!types.isSubtype(overload.getReturnType(), returnType)
             || !ASTHelpers.isSameType(
-                types.boxedTypeOrType(parameterType),
+                types.boxedTypeOrType(overload.params().getLast().type),
                 types.wildUpperBound(iterableElementType),
                 state));
   }
