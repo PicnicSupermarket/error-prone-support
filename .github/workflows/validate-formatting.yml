@@ -45,20 +45,14 @@ jobs:
             registry.npmjs.org:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
-      - name: Restore Maven and local Maven repository
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.m2/repository
-            ${{ runner.tool_cache }}/maven
-          key: maven-repository-${{ runner.os }}-
       - name: Check out code and set up JDK and Maven
         uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
         with:
           java-version: 25.0.5
           java-distribution: temurin
           maven-version: 3.10.3
-          cache-enabled: false
+          cache-save: false
+          cache-restore-keys: maven-repository-${{ runner.os }}-
       - name: Determine formatter cache key prefix
         id: formatter-cache
         run: echo "prefix=formatters-${RUNNER_OS}-$(date -u +%Y-%m)-" >> "${GITHUB_OUTPUT}"
