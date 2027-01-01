@@ -23,20 +23,21 @@ import com.google.errorprone.util.ASTHelpers;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
+import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.code.Types;
 import java.util.regex.Pattern;
 
 /**
- * A {@link BugChecker} that flags AssertJ equality assertions that always hold, or never can,
- * because the type of the value under test is incompatible with that of the value it is compared
- * to.
+ * A {@link BugChecker} that flags AssertJ equality and {@code instanceof} assertions with a
+ * predetermined outcome, because the type of the value under test is incompatible with that of the
+ * value it is compared to, or with the given class.
  *
  * <p>For example, {@code assertThat(BigInteger.ZERO).isNotEqualTo(0)} compares a {@link
  * java.math.BigInteger} to an {@code int}, and thus always passes.
  *
- * <p>Assertions in methods with a name that contains {@code equal} are ignored, as tests of an
- * {@link Object#equals(Object)} implementation tend to compare incompatible types on purpose.
+ * <p>Equality assertions in methods with a name that contains {@code equal} are ignored, as tests
+ * of an {@link Object#equals(Object)} implementation tend to compare incompatible types on purpose.
  */
 // XXX: This check assumes that `equals` implementations do not equate unrelated types. It may thus
 // flag a comparison of e.g. two implementations of an interface that does not declare `equals`, or
@@ -46,11 +47,11 @@ import java.util.regex.Pattern;
 // equal if e.g. both are empty.
 // XXX: Consider also flagging comparisons that hardly ever succeed, such as those between a `List`
 // and a `Set`, or between a `List<Integer>` and a `List<String>`.
-// XXX: Consider also flagging `isIn`, `isNotIn` and `isNotInstanceOf`.
+// XXX: Consider also flagging `isIn` and `isNotIn`.
 // XXX: A custom comparator goes unnoticed if it is not registered as part of the same expression.
 @AutoService(BugChecker.class)
 @BugPattern(
-    summary = "Avoid AssertJ assertions that compare values of incompatible types",
+    summary = "Avoid AssertJ assertions that involve incompatible types",
     link = BUG_PATTERNS_BASE_URL + "AssertJIncompatibleType",
     linkType = CUSTOM,
     severity = WARNING,
@@ -65,6 +66,18 @@ public final class AssertJIncompatibleType extends BugChecker
           .onDescendantOf(ASSERT)
           .namedAnyOf("isEqualTo", "isNotEqualTo", "isNotSameAs", "isSameAs")
           .withParameters(Object.class.getCanonicalName());
+  private static final Matcher<ExpressionTree> INSTANCE_ASSERTION =
+      instanceMethod()
+          .onDescendantOf(ASSERT)
+          .namedAnyOf(
+              "isExactlyInstanceOf",
+              "isInstanceOf",
+              "isInstanceOfAny",
+              "isNotExactlyInstanceOf",
+              "isNotInstanceOf",
+              "isNotInstanceOfAny",
+              "isNotOfAnyClassIn",
+              "isOfAnyClassIn");
   private static final Matcher<ExpressionTree> CUSTOM_COMPARATOR =
       instanceMethod().onDescendantOf(ASSERT).withNameMatching(Pattern.compile("using.+"));
 
@@ -79,15 +92,22 @@ public final class AssertJIncompatibleType extends BugChecker
 
   @Override
   public Description matchMethodInvocation(MethodInvocationTree tree, VisitorState state) {
-    if (!EQUALITY_ASSERTION.matches(tree, state)
-        || !isDeclaredByAssertJ(tree)
-        || ASTHelpers.streamReceivers(tree).anyMatch(t -> CUSTOM_COMPARATOR.matches(t, state))
-        || isInEqualsTest(state)) {
+    if (EQUALITY_ASSERTION.matches(tree, state)) {
+      return matchEqualityAssertion(tree, state);
+    }
+
+    return INSTANCE_ASSERTION.matches(tree, state)
+        ? matchInstanceAssertion(tree, state)
+        : Description.NO_MATCH;
+  }
+
+  private Description matchEqualityAssertion(MethodInvocationTree tree, VisitorState state) {
+    if (!isDeclaredByAssertJ(tree) || usesCustomComparator(tree, state) || isInEqualsTest(state)) {
       return Description.NO_MATCH;
     }
 
     Types types = state.getTypes();
-    Type actualType = types.erasure(getActualType(tree, state));
+    Type actualType = getActualType(tree, state);
     Type otherType =
         types.erasure(ASTHelpers.getType(Iterables.getOnlyElement(tree.getArguments())));
     /* `TypeCompatibility` deems some types incompatible even with themselves. */
@@ -102,6 +122,21 @@ public final class AssertJIncompatibleType extends BugChecker
         .build();
   }
 
+  private Description matchInstanceAssertion(MethodInvocationTree tree, VisitorState state) {
+    Type actualType = getActualType(tree, state);
+    return tree.getArguments().stream()
+        .map(argument ->
+            getErasedTypeArgument(
+                ASTHelpers.getType(argument), state.getSymtab().classType.tsym, 0, state))
+        .filter(type -> !state.getTypes().isCastable(type, actualType))
+        .findFirst()
+        .map(type ->
+            buildDescription(tree)
+                .setMessage("A value of type `%s` is never an instance of `%s`", actualType, type)
+                .build())
+        .orElse(Description.NO_MATCH);
+  }
+
   /** Tells whether the method is not overridden by a custom assertion type. */
   private static boolean isDeclaredByAssertJ(MethodInvocationTree tree) {
     return ASTHelpers.enclosingPackage(ASTHelpers.getSymbol(tree))
@@ -110,15 +145,26 @@ public final class AssertJIncompatibleType extends BugChecker
         .contentEquals("org.assertj.core.api");
   }
 
+  private static boolean usesCustomComparator(MethodInvocationTree tree, VisitorState state) {
+    return ASTHelpers.streamReceivers(tree).anyMatch(t -> CUSTOM_COMPARATOR.matches(t, state));
+  }
+
   private static boolean isInEqualsTest(VisitorState state) {
     MethodTree method = state.findEnclosing(MethodTree.class);
     return method != null && Ascii.toLowerCase(method.getName()).contains("equal");
   }
 
-  /** Returns the type of the value under test, or {@link Object} if it is unknown. */
   private static Type getActualType(MethodInvocationTree tree, VisitorState state) {
-    Type assertType =
-        state.getTypes().asSuper(ASTHelpers.getReceiverType(tree), ASSERT.symbol(state));
-    return Iterables.getLast(assertType.getTypeArguments(), state.getSymtab().objectType);
+    return getErasedTypeArgument(ASTHelpers.getReceiverType(tree), ASSERT.symbol(state), 1, state);
+  }
+
+  /** Returns the erasure of the given type argument, or {@link Object} if it is unknown. */
+  private static Type getErasedTypeArgument(
+      Type type, Symbol superType, int index, VisitorState state) {
+    Type typeArgument =
+        ASTHelpers.extractTypeArgAsMemberOfSupertype(type, superType, index, state.getTypes());
+    return typeArgument == null
+        ? state.getSymtab().objectType
+        : state.getTypes().erasure(typeArgument);
   }
 }
