@@ -14,6 +14,8 @@ import static com.google.errorprone.matchers.Matchers.toType;
 import static tech.picnic.errorprone.utils.Documentation.BUG_PATTERNS_BASE_URL;
 
 import com.google.auto.service.AutoService;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Iterables;
 import com.google.common.collect.Streams;
 import com.google.errorprone.BugPattern;
 import com.google.errorprone.VisitorState;
@@ -52,8 +54,13 @@ import tech.picnic.errorprone.utils.SourceCode;
 // XXX: Some assertions that are deemed to establish the presence of elements don't do so, such as
 // `hasSize(0)`, `hasSizeGreaterThanOrEqualTo(0)` and `hasSameClassAs`. Likewise, `Stream.of(array)`
 // may yield an empty stream.
-// XXX: A fix is also suggested inside loops, though for some iterations the absence of elements may
-// be legitimate.
+// XXX: A fix is also suggested inside loops and parameterized test classes, though for some
+// iterations or arguments the absence of elements may be legitimate.
+// XXX: The suggested fix breaks assertions on an `Iterable` that can be iterated only once, such as
+// a `DirectoryStream`.
+// XXX: Subjects are compared by source code. An assertion is thus not flagged if the enclosing
+// method asserts the presence of elements for an equally named variable in another block, or for an
+// earlier value of the same variable.
 @AutoService(BugChecker.class)
 @BugPattern(
     summary = "This assertion also passes if there are no elements; assert that there are some",
@@ -132,14 +139,19 @@ public final class AssertJVacuousAssertion extends BugChecker
               allOf(
                   instanceMethod().onDescendantOf(List.class.getCanonicalName()).named("subList"),
                   argument(1, CompileTimeConstantExpressionMatcher.instance()))));
+  private static final Matcher<ExpressionTree> ASSUMPTION =
+      anyOf(
+          staticMethod()
+              .onClassAny(
+                  "org.assertj.core.api.Assumptions", "org.assertj.core.api.BDDAssumptions"),
+          instanceMethod().onDescendantOf("org.assertj.core.api.WithAssumptions"));
   private static final Matcher<ExpressionTree> EXEMPT_SUBJECT =
       anyOf(
           /* Subsequent assertions are covered by the first one, which is flagged if necessary. */
           VACUOUS_ASSERTION,
-          /* A stricter assumption could cause a test to be silently skipped. */
-          staticMethod()
-              .onClassAny(
-                  "org.assertj.core.api.Assumptions", "org.assertj.core.api.BDDAssumptions"),
+          /* Like invocations without a receiver, these occur inside custom assertion classes. */
+          (tree, state) ->
+              ImmutableSet.of("super", "this").contains(SourceCode.treeToString(tree, state)),
           toType(MethodInvocationTree.class, argument(0, NON_EMPTY_EXPRESSION)));
 
   /** Instantiates a new {@link AssertJVacuousAssertion} instance. */
@@ -147,7 +159,9 @@ public final class AssertJVacuousAssertion extends BugChecker
 
   @Override
   public Description matchMethodInvocation(MethodInvocationTree tree, VisitorState state) {
-    if (!VACUOUS_ASSERTION.matches(tree, state)) {
+    if (!VACUOUS_ASSERTION.matches(tree, state)
+        /* A stricter assumption could cause a test to be silently skipped. */
+        || ASTHelpers.streamReceivers(tree).anyMatch(r -> ASSUMPTION.matches(r, state))) {
       return Description.NO_MATCH;
     }
 
@@ -182,6 +196,13 @@ public final class AssertJVacuousAssertion extends BugChecker
 
     return Boolean.TRUE.equals(
         new TreeScanner<Boolean, @Nullable Void>() {
+          @Override
+          public Boolean visitLambdaExpression(LambdaExpressionTree tree, @Nullable Void unused) {
+            /* Parameters of unrelated lambda expressions may have the same name as the subject. */
+            return (tree.getParameters().isEmpty() || Iterables.contains(state.getPath(), tree))
+                && super.visitLambdaExpression(tree, null);
+          }
+
           @Override
           public Boolean visitMethodInvocation(MethodInvocationTree tree, @Nullable Void unused) {
             return (NON_EMPTINESS_ASSERTION.matches(tree, state)
