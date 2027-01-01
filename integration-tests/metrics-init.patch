@@ -1,17 +1,47 @@
-new file mode 100644
---- /dev/null
-+++ b/.mvn/jvm.config
-@@ -0,0 +1,10 @@
-+--add-exports jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED
-+--add-exports jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED
-+--add-exports jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED
-+--add-exports jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED
-+--add-exports jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED
-+--add-exports jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED
-+--add-exports jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
-+--add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
-+--add-opens jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED
-+--add-opens jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED
+--- a/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/GraphiteTest.java
++++ b/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/GraphiteTest.java
+@@ -25,7 +25,7 @@ import static org.mockito.Mockito.verify;
+ import static org.mockito.Mockito.when;
+ 
+ class GraphiteTest {
+-    private final String host = "example.com";
++    private final String host = "localhost";
+     private final int port = 1234;
+     private final SocketFactory socketFactory = mock(SocketFactory.class);
+     private final InetSocketAddress address = new InetSocketAddress(host, port);
+--- a/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/GraphiteUDPTest.java
++++ b/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/GraphiteUDPTest.java
+@@ -12,7 +12,7 @@ import static org.mockito.Mockito.verify;
+ 
+ class GraphiteUDPTest {
+ 
+-    private final String host = "example.com";
++    private final String host = "localhost";
+     private final int port = 1234;
+ 
+     private GraphiteUDP graphiteUDP;
+--- a/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/PickledGraphiteTest.java
++++ b/metrics-graphite/src/test/java/io/dropwizard/metrics5/graphite/PickledGraphiteTest.java
+@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
+ 
+ class PickledGraphiteTest {
+     private final SocketFactory socketFactory = mock(SocketFactory.class);
+-    private final InetSocketAddress address = new InetSocketAddress("example.com", 1234);
++    private final InetSocketAddress address = new InetSocketAddress("localhost", 1234);
+     private final PickledGraphite graphite = new PickledGraphite(address, socketFactory, UTF_8, 2);
+ 
+     private final Socket socket = mock(Socket.class);
+--- a/metrics-influxdb/src/test/java/io/dropwizard/metrics5/influxdb/InfluxDbUdpTest.java
++++ b/metrics-influxdb/src/test/java/io/dropwizard/metrics5/influxdb/InfluxDbUdpTest.java
+@@ -22,7 +22,7 @@ import static org.mockito.Mockito.times;
+ 
+ class InfluxDbUdpTest {
+ 
+-    private final String host = "example.com";
++    private final String host = "localhost";
+     private final int port = 1234;
+ 
+     private InfluxDbUdpSender influxdbUdp;
 --- a/metrics-jakarta-servlets/src/main/java/io/dropwizard/metrics5/servlets/MetricsServlet.java
 +++ b/metrics-jakarta-servlets/src/main/java/io/dropwizard/metrics5/servlets/MetricsServlet.java
 @@ -188,6 +188,9 @@ public class MetricsServlet extends HttpServlet {
@@ -38,7 +68,7 @@ new file mode 100644
              return TimeUnit.valueOf(String.valueOf(value).toUpperCase(Locale.US));
 --- a/pom.xml
 +++ b/pom.xml
-@@ -123,6 +123,33 @@
+@@ -126,6 +126,36 @@
          <url>https://github.com/dropwizard/metrics/issues/</url>
      </issueManagement>
  
@@ -63,37 +93,23 @@ new file mode 100644
 +        </dependencies>
 +    </dependencyManagement>
 +    <dependencies>
++        <!-- Not every module ends up using Guava; the `provided` scope exempts
++        this dependency from the unused dependency analysis. -->
 +        <dependency>
 +            <groupId>com.google.guava</groupId>
 +            <artifactId>guava</artifactId>
++            <scope>provided</scope>
 +        </dependency>
 +    </dependencies>
 +
      <profiles>
          <profile>
              <id>jdk17</id>
-@@ -140,28 +167,32 @@
-                         <groupId>org.apache.maven.plugins</groupId>
-                         <artifactId>maven-compiler-plugin</artifactId>
-                         <configuration>
--                            <fork>true</fork>
-+                            <!-- XXX: `javac` is not forked here; drop this deviation, and `.mvn/jvm.config`, if/when https://github.com/dropwizard/metrics/pull/5366 lands. -->
-                             <compilerArgs>
+@@ -150,13 +180,26 @@
                                  <arg>-Xlint:all</arg>
                                  <arg>-XDcompilePolicy=simple</arg>
                                  <arg>--should-stop=ifError=FLOW</arg>
 -                                <arg>-Xplugin:ErrorProne -XepExcludedPaths:.*/target/generated-sources/.*</arg>
--                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
--                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
--                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED</arg>
--                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED</arg>
--                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED</arg>
--                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED</arg>
--                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</arg>
--                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</arg>
--                                <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
--                                <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED</arg>
-+                                <!-- XXX: Drop this flag once the project uses Error Prone 2.46.0+ by default. -->
 +                                <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
 +                                <arg>-Xplugin:ErrorProne -XepExcludedPaths:.*/target/generated-sources/.* ${error-prone.configuration-args}</arg>
 +                                <arg>-Xmaxwarns</arg>
@@ -118,14 +134,12 @@ new file mode 100644
                                  </path>
                              </annotationProcessorPaths>
                          </configuration>
-@@ -283,8 +314,8 @@
+@@ -278,7 +321,7 @@
                  <groupId>org.apache.maven.plugins</groupId>
                  <artifactId>maven-compiler-plugin</artifactId>
                  <configuration>
 -                    <release>17</release>
--                    <fork>true</fork>
 +                    <release>21</release>
-+                    <!-- XXX: `javac` is not forked here; drop this deviation, and `.mvn/jvm.config`, if/when https://github.com/dropwizard/metrics/pull/5366 lands. -->
                      <parameters>true</parameters>
                      <showWarnings>true</showWarnings>
                      <compilerArgs>

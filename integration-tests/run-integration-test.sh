@@ -19,8 +19,8 @@ integration_test_root="$(cd "$(dirname -- "${0}")" && pwd)"
 error_prone_support_root="${integration_test_root}/.."
 repos_root="${integration_test_root}/.repos"
 
-if [ "${#}" -lt 10 ]; then
-  echo "Usage: $(basename "${0}") <test_name> <project> <repository> <revision> <additional_build_flags> <additional_source_directories> <shared_error_prone_flags> <patch_error_prone_flags> <validation_error_prone_flags> <validation_build_flags> [<option>...]" >&2
+if [ "${#}" -lt 11 ]; then
+  echo "Usage: $(basename "${0}") <test_name> <project> <repository> <revision> <jdk_version> <additional_build_flags> <additional_source_directories> <shared_error_prone_flags> <patch_error_prone_flags> <validation_error_prone_flags> <validation_build_flags> [<option>...]" >&2
   exit 1
 fi
 
@@ -28,13 +28,14 @@ test_name="${1}"
 project="${2}"
 repository="${3}"
 revision="${4}"
-additional_build_flags="${5}"
-additional_source_directories="${6}"
-shared_error_prone_flags="${7}"
-patch_error_prone_flags="${8}"
-validation_error_prone_flags="${9}"
-validation_build_flags="${10}"
-shift 10
+jdk_version="${5}"
+additional_build_flags="${6}"
+additional_source_directories="${7}"
+shared_error_prone_flags="${8}"
+patch_error_prone_flags="${9}"
+validation_error_prone_flags="${10}"
+validation_build_flags="${11}"
+shift 11
 
 # The remaining options are forwarded verbatim by the top-level integration
 # test scripts, so they are reported in terms of those.
@@ -108,6 +109,20 @@ case "$(uname -s)" in
     ;;
 esac
 
+# Use the JDK required by the test, if its location is specified in the way
+# GitHub Actions runners do. Otherwise the active JDK must be the required one.
+jdk_home_variable="JAVA_HOME_${jdk_version}_X64"
+if [ -n "${!jdk_home_variable:-}" ]; then
+  export JAVA_HOME="${!jdk_home_variable}"
+fi
+active_jdk_version="$(
+  mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=java.specification.version -q -DforceStdout
+)"
+if [ "${active_jdk_version}" != "${jdk_version}" ]; then
+  echo "This integration test requires JDK ${jdk_version}, not ${active_jdk_version}. Activate it or set \`${jdk_home_variable}\`." >&2
+  exit 1
+fi
+
 error_prone_version="$(
   mvn -f "${error_prone_support_root}" help:evaluate -Dexpression=version.error-prone -q -DforceStdout
 )"
@@ -116,7 +131,10 @@ error_prone_support_version="$(
 )"
 
 shared_build_flags="
+  --errors
+  --strict-checksums
   -T1C
+  -Daether.remoteRepositoryFilter.prefixes.resolvePrefixFiles=false
   -Derror-prone.version=${error_prone_version}
   -Derror-prone-support.version=${error_prone_support_version}
   -DadditionalSourceDirectories=${additional_source_directories}
@@ -194,9 +212,10 @@ fi
 
 # Format the patched code using the same method by which it will be formatted
 # after each compilation round. This initial formatting operation ensures that
-# subsequent modifications can be rendered in a clean manner.
+# subsequent modifications can be rendered in a clean manner. Projects that
+# already adhere to this format require no such operation.
 mvn ${shared_build_flags} "${format_goal}"
-git commit -m 'minor: Reformat using Google Java Format' .
+git diff --quiet || git commit -m 'minor: Reformat using Google Java Format' .
 diff_base="$(git rev-parse HEAD)"
 
 # Files containing the changes applied by the `patch` phase, and the tree they
@@ -277,12 +296,13 @@ if [ "${phase}" != 'patch' ]; then
   # Run a full build and log the output.
   #
   # By also running the tests, we validate that the (majority of) applied
-  # changes are behavior preserving.
+  # changes are behavior preserving. The `verify` phase is targeted so that
+  # tests bound to Failsafe are covered as well.
   validation_build_log="${report_directory}/${test_name}-validation-build-log.txt"
   (
     set -x \
       && mvn ${shared_build_flags} \
-           clean package \
+           clean verify \
            -Derror-prone.configuration-args="${error_prone_validation_flags}" \
            ${validation_build_flags}
   ) | tee "${validation_build_log}" || failure=1
