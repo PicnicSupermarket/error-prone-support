@@ -27,9 +27,15 @@ and as much for tests as for the code under test:
 
 - **Behaviour.** Checks and rules rewrite other people's code, so a rewrite
   that fails to compile, or that changes behaviour without saying so, is a
-  defect even if only one obscure case triggers it. Find the edge cases, cover
-  each with a test, and document any remaining limitation with an `XXX`
-  comment. Favour correctness and precision over speed.
+  defect even if only one obscure case triggers it. The same goes for a crash
+  on any valid Java code. Find the edge cases, cover each with a test, and
+  document any remaining change in behaviour. Favour correctness and precision
+  over speed.
+- **Scope.** Leaving a case alone is always safe, so each supported case must
+  be worth its code and tests. Common cases are, and so are rare ones that cost
+  next to nothing or that keep the treatment of similar code consistent.
+  Document an unsupported case with an `XXX` comment if users would expect it
+  to be supported.
 - **Code.** Code that works is only a first draft. Consistency and cleanliness
   are taken much further than is usual: solve the same problem the same way
   everywhere, down to naming, the order of members and test cases, and the
@@ -98,6 +104,10 @@ Implementation tasks must adhere to the following procedure:
     - Look for generalizations too: an existing rule or check that could be
       extended to cover the case, or a broader one that would subsume both the
       new idea and existing code.
+    - Before writing code, list the forms of code to support, including those
+      that the request does not name, such as sibling APIs and other ways to
+      write the same. Use code search (e.g., on GitHub) to see which ones
+      occur, and how people write them. Then decide which are in scope.
     - For any non-trivial design choice that this repository's conventions do
       not settle, weigh the alternatives. Look up how other well-maintained
       open source projects solve the problem, and consult primary sources
@@ -115,14 +125,26 @@ Implementation tasks must adhere to the following procedure:
 5.  Critically review your changes (both code and tests). Go through the
     applicable sections of
     [`.github/instructions/review.instructions.md`][review] and verify each
-    item. Question whether each method, abstraction, and conditional is
-    necessary. Simplify aggressively: eliminate redundancy, flatten unnecessary
-    complexity, and reduce the code to its minimal correct form.
-    - Use all code review skills available to you. Execute as adversarial
-      subagents.
-6.  Repeat the previous step, focusing on a different aspect each pass (e.g.
-    control flow, then naming, then test coverage). Continue until diminishing
-    returns.
+    item.
+6.  Review your changes again, using a separate subagent for each of these
+    lenses, or a separate pass if you cannot launch subagents:
+    - **Behaviour.** Run the code on unusual and extreme input; reading it is
+      not enough. Does it crash, suggest code that does not compile, or do
+      anything that its messages and documentation do not say?
+    - **Purpose.** Who would write the flagged code deliberately, and what do
+      they lose by following the advice? Which code with the same problem is
+      missed?
+    - **Repository.** What did the change make outdated or redundant? Consider
+      other checks and rules, callers, documentation and recorded test results.
+    - **Minimality.** Is each method, abstraction, conditional, comment and
+      test case necessary? Would another design avoid the need for it? Reduce
+      the change to its minimal correct form.
+
+    Confirm each finding before acting on it, and check that the case it
+    describes is in scope. Resolve it with as little code as possible, which
+    can mean supporting less. Have the changed code reviewed again, until only
+    minor findings remain.
+
 7.  Commit your new changes (if any).
 8.  Run a quick build using
     `mvn clean install -DskipTests -Dverification.skip`.
@@ -141,9 +163,17 @@ Implementation tasks must adhere to the following procedure:
 12. Once again, if there are changes, commit them.
 13. Run `./run-full-build.sh` and attempt to resolve any build failures. Be
     efficient by attempting to resolve multiple warnings and errors in one go.
+    - If the changes affect what checks or rules match or suggest, then also
+      run the integration tests, using
+      `./integration-tests/<project>.sh --sync` for each project. These are
+      slow, so do not run them earlier. Inspect the updated expected results
+      using `git diff`. If a difference is not intended, undo it and fix its
+      cause.
 14. If applicable, commit changes once more.
 
-Do not push, or open a pull request, unless asked.
+Do not push, or open a pull request, unless asked. Do not fix unrelated faults
+either: report them, along with skipped steps and unresolved findings, to
+whoever assigned the task.
 
 ## Improving this repository for agents
 

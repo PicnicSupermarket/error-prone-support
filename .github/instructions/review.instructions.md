@@ -434,6 +434,7 @@ the files you modified.
 - [ ] Ambiguity about the existing test case order is raised for discussion
 - [ ] Test classes are named `{ClassName}Test`
 - [ ] Prefer parameterized tests over multiple similar test methods
+- [ ] Test against actual library types
 - [ ] Use distinct values per test line
 - [ ] Use metasyntactic variable names
 
@@ -450,5 +451,6 @@ the files you modified.
 
 - [ ] Run mutation tests
 - [ ] Kill every killable mutant
-- [ ] Each condition in a composed `static final` matcher is covered by a test
+- [ ] Each part of a regular expression or `static final` matcher is covered by
+      a test
 - [ ] Document unkillable mutants
