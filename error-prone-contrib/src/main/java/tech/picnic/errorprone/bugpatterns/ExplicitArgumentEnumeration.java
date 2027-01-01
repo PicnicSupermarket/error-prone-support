@@ -36,6 +36,7 @@ import com.sun.tools.javac.code.Symbol.MethodSymbol;
 import com.sun.tools.javac.code.Symbol.VarSymbol;
 import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.code.Types;
+import com.sun.tools.javac.tree.JCTree.JCFunctionalExpression;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -173,26 +174,32 @@ public final class ExplicitArgumentEnumeration extends BugChecker
     }
 
     MethodSymbol callingMethod = ASTHelpers.getSymbol(enclosingMethod);
-    if (!callingMethod.getSimpleName().equals(calledMethod.getSimpleName())) {
-      return false;
-    }
-
     ExpressionTree receiver = ASTHelpers.getReceiver(tree);
-    return callingMethod.enclClass().equals(calledMethod.enclClass())
-        || ((receiver == null || receiver.toString().equals("this"))
-            && callingMethod.enclClass().isSubClass(calledMethod.enclClass(), state.getTypes()));
+    return callingMethod.getSimpleName().equals(calledMethod.getSimpleName())
+        && (callingMethod.enclClass().equals(calledMethod.enclClass())
+            || ((receiver == null
+                    || calledMethod.isStatic()
+                    || receiver.toString().matches("(.*\\.)?(this|super)"))
+                && callingMethod
+                    .enclClass()
+                    .isSubClass(calledMethod.enclClass(), state.getTypes())));
   }
 
   /** Tells whether unwrapping the given argument may change how the arguments are interpreted. */
   private static boolean isUnwrappingUnsafe(
       MethodSymbol method, MethodInvocationTree argument, VisitorState state) {
-    if (!argument.getTypeArguments().isEmpty() && !method.getTypeParameters().isEmpty()) {
-      /* The explicit type arguments may influence inference of the method's type arguments. */
+    List<? extends ExpressionTree> elements = argument.getArguments();
+    if (!argument.getTypeArguments().isEmpty()
+        && (!method.getTypeParameters().isEmpty()
+            || elements.stream().anyMatch(JCFunctionalExpression.class::isInstance))) {
+      /*
+       * The explicit type arguments may influence inference of the method's type arguments, or
+       * determine the type of a lambda expression or method reference.
+       */
       return true;
     }
 
     Types types = state.getTypes();
-    List<? extends ExpressionTree> elements = argument.getArguments();
     if (elements.isEmpty()
         || !types.isSubtype(
             ASTHelpers.getType(elements.getLast()),
@@ -290,8 +297,9 @@ public final class ExplicitArgumentEnumeration extends BugChecker
         && overloads.stream()
             .filter(m -> !m.isVarArgs() && m.params().size() == parameters.size())
             .anyMatch(m ->
-                acceptsDifferently(
-                    m.params().getLast().type,
+                isIncompatibleElementOverload(
+                    m,
+                    method.getReturnType(),
                     argument.getArguments().getFirst(),
                     finalParameterType,
                     state))) {
@@ -306,16 +314,22 @@ public final class ExplicitArgumentEnumeration extends BugChecker
   }
 
   /**
-   * Tells whether the given element may be passed to a parameter of the given type, while that type
-   * differs from the type of the iterable that contains the element.
+   * Tells whether the given element may be passed as the overload's final argument, while that
+   * parameter's type differs from the iterable's element type, or the return type is incompatible.
    */
-  private static boolean acceptsDifferently(
-      Type parameterType, ExpressionTree element, Type iterableElementType, VisitorState state) {
+  private static boolean isIncompatibleElementOverload(
+      MethodSymbol overload,
+      Type returnType,
+      ExpressionTree element,
+      Type iterableElementType,
+      VisitorState state) {
     Types types = state.getTypes();
-    Type type = types.erasure(parameterType);
-    return types.isConvertible(ASTHelpers.getType(element), type)
-        && !types.isSameType(
-            types.boxedTypeOrType(type), types.erasure(types.wildUpperBound(iterableElementType)));
+    Type parameterType = types.erasure(overload.params().getLast().type);
+    return types.isConvertible(ASTHelpers.getType(element), parameterType)
+        && (!types.isSubtype(overload.getReturnType(), returnType)
+            || !types.isSameType(
+                types.boxedTypeOrType(parameterType),
+                types.erasure(types.wildUpperBound(iterableElementType))));
   }
 
   private static boolean isCompatibleVarargsOverload(
