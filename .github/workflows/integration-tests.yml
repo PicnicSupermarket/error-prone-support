@@ -272,8 +272,7 @@ jobs:
         uses: s4u/setup-maven-action@fe9761bbfce7135fe7120515f2cf1d98b8dc668a # v1.23.0
         with:
           checkout-ref: ${{ env.CHECKOUT_REF }}
-          # Each integration test selects one of these JDKs. The last one is
-          # used to build this project.
+          # See the `patch` job for an explanation of the JDKs used.
           java-version: |
             21.0.13
             25.0.5
