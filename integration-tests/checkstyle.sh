@@ -18,8 +18,11 @@ shared_error_prone_flags='-XepExcludedPaths:(\Q${project.basedir}${file.separato
 patch_error_prone_flags=''
 validation_error_prone_flags=''
 # The `no-validations` profile enabled above also skips the unit and
-# integration tests.
-validation_build_flags='-DskipTests=false -DskipITs=false'
+# integration tests. By default Surefire runs test classes in filesystem order,
+# which differs between machines, while `SuppressWarningsHolderExamplesTest`
+# fails if it runs after `SuppressWarningsFilterTest`, which leaks a check
+# alias. Hence the explicit order.
+validation_build_flags='-DskipTests=false -DskipITs=false -Dsurefire.runOrder=alphabetical'
 
 "$(dirname "${0}")/run-integration-test.sh" \
   "${test_name}" \
