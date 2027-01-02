@@ -57,7 +57,13 @@ The first step of every job must be `step-security/harden-runner`.
 - Do not set `egress-policy`; it defaults to `block`. Set
   `egress-policy: audit` only temporarily while developing a new workflow to
   discover required endpoints; remove it before merging.
-- Configure `allowed-endpoints` explicitly.
+- Configure `allowed-endpoints` explicitly. Omit endpoints that Harden-Runner
+  allows implicitly (`github.com`, `*.github.com`, `*.githubapp.com`, `ghcr.io`
+  and `*.actions.githubusercontent.com`). If a job requires only such
+  endpoints, list just `*.only-implicit-endpoints.invalid:443`, as an empty
+  list triggers a [misleading warning][harden-runner-empty-allowlist]. Do not
+  drop the wildcard: Harden-Runner stops blocking traffic if a listed host
+  cannot be resolved.
 
 ```yml
 steps:
@@ -66,8 +72,7 @@ steps:
     with:
       disable-sudo-and-containers: true
       allowed-endpoints: >
-        github.com:443
-        api.github.com:443
+        repo.maven.apache.org:443
 ```
 
 ## Declare least-privilege permissions
@@ -401,3 +406,5 @@ branches:
 
 [cache-mode]:
   https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#controlling-cache-access-with-cache-mode
+[harden-runner-empty-allowlist]:
+  https://github.com/step-security/harden-runner/issues/744

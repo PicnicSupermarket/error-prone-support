@@ -31,8 +31,6 @@ jobs:
           disable-sudo-and-containers: true
           allowed-endpoints: >
             api.adoptium.net:443
-            api.github.com:443
-            github.com:443
             objects.githubusercontent.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
