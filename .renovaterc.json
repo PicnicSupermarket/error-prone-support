@@ -54,7 +54,7 @@
       "datasourceTemplate": "maven",
       "packageNameTemplate": "org.apache.maven:maven-plugin-api",
       "managerFilePatterns": [
-        "/^\\.github/workflows/[^/]+\\.yml$/",
+        "/^\\.github/(actions/[^/]+|workflows)/[^/]+\\.yml$/",
         "/^\\.sdkmanrc$/"
       ],
       "matchStrings": [

@@ -1,14 +1,15 @@
 ---
 name: write-github-actions-workflow
 description: >
-  Use this skill when creating or modifying GitHub Actions workflow files in
+  Use this skill when creating or modifying GitHub actions and workflows in
   this repository. Covers action pinning, security hardening, permissions,
   naming, and formatting conventions.
 ---
 
 # Write GitHub Actions Workflow
 
-Use this skill for requests to add or change files in `.github/workflows/*`.
+Use this skill for requests to add or change files in `.github/actions/` or
+`.github/workflows/`.
 
 - Read [`.github/instructions/github-actions.instructions.md`][github-actions]
   for the full conventions.

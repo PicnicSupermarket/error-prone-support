@@ -27,7 +27,6 @@ concurrency:
   queue: ${{ github.event_name != 'push' && 'single' || 'max' }}
 permissions: {}
 env:
-  MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
   REQUEST_BODY: ${{ github.event.comment.body || github.event.review.body }}
   CHECKOUT_REF: ${{ github.event_name == 'push' && github.ref || format('refs/pull/{0}/head', github.event.issue.number || github.event.pull_request.number) }}
 jobs:
@@ -103,7 +102,8 @@ jobs:
     outputs:
       comment_id: ${{ steps.post-comment.outputs.commentId }}
     steps:
-      - name: Install Harden-Runner
+      - &install-harden-runner
+        name: Install Harden-Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo-and-containers: true
@@ -139,26 +139,24 @@ jobs:
     cache-mode: read
     permissions:
       contents: read
-    strategy:
+    strategy: &integration-test-strategy
       fail-fast: false
       matrix:
         integration-test: ${{ fromJson(needs.matrix.outputs.matrix) }}
     steps:
-      - name: Install Harden-Runner
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      - name: Set up Maven job
+        uses: $/.github/actions/set-up-maven-job
         with:
-          disable-sudo-and-containers: true
           allowed-endpoints: >
-            api.adoptium.net:443
             api.github.com:443
-            github.com:443
             hosted-compute-watchdog-prod-*.githubapp.com:443
-            objects.githubusercontent.com:443
             oss.sonatype.org:443
-            release-assets.githubusercontent.com:443
-            repo.maven.apache.org:443
             results-receiver.actions.githubusercontent.com:443
-      - name: Restore integration test dependencies
+          checkout-ref: ${{ env.CHECKOUT_REF }}
+          additional-java-version: 21.0.13
+      - &restore-dependencies
+        name: Restore integration test dependencies
+        id: restore-dependencies
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/maven-repository
@@ -166,21 +164,10 @@ jobs:
           # On `push` a cache miss causes a new entry to be saved, which should
           # contain only dependencies that are currently used.
           restore-keys: ${{ github.event_name != 'push' && format('integration-test-{0}-', matrix.integration-test) || '' }}
-      - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
-        with:
-          checkout-ref: ${{ env.CHECKOUT_REF }}
-          java-version: |
-            21.0.13
-            25.0.5
-          java-distribution: temurin
-          maven-version: 3.10.3
-          cache-save: false
-          cache-restore-keys: maven-repository-Linux-
       - name: Install project to local Maven repository
         run: mvn install -DskipTests -Dverification.skip
       - name: Apply patches
-        env:
+        env: &integration-test-env
           INTEGRATION_TEST: ${{ matrix.integration-test }}
           JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
         # Dependencies absent from the shared local Maven repository are stored
@@ -213,59 +200,32 @@ jobs:
     cache-mode: read
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        integration-test: ${{ fromJson(needs.matrix.outputs.matrix) }}
+    strategy: *integration-test-strategy
     steps:
-      - name: Install Harden-Runner
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      - name: Set up Maven job
+        uses: $/.github/actions/set-up-maven-job
         with:
-          disable-sudo-and-containers: true
           allowed-endpoints: >
-            api.adoptium.net:443
             api.github.com:443
             checkstyle.org:443
-            github.com:443
             hosted-compute-watchdog-prod-*.githubapp.com:443
-            objects.githubusercontent.com:443
             oss.sonatype.org:443
             raw.githubusercontent.com:443
-            release-assets.githubusercontent.com:443
-            repo.maven.apache.org:443
             results-receiver.actions.githubusercontent.com:443
-      # Download the `patch` job's output before the more expensive setup
-      # steps, so that a missing artifact is reported within seconds.
+          checkout-ref: ${{ env.CHECKOUT_REF }}
+          additional-java-version: 21.0.13
+      # Download the `patch` job's output before building the project, so that
+      # a missing artifact is reported early.
       - name: Download patch phase artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: 'integration-test-patch-${{ matrix.integration-test }}'
           path: '${{ runner.temp }}/artifacts'
-      - name: Restore integration test dependencies
-        id: restore-dependencies
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/maven-repository
-          key: integration-test-${{ matrix.integration-test }}-${{ needs.matrix.outputs.cache-key-suffix }}
-          # See the `patch` job for an explanation of the `restore-keys` used.
-          restore-keys: ${{ github.event_name != 'push' && format('integration-test-{0}-', matrix.integration-test) || '' }}
-      - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
-        with:
-          checkout-ref: ${{ env.CHECKOUT_REF }}
-          java-version: |
-            21.0.13
-            25.0.5
-          java-distribution: temurin
-          maven-version: 3.10.3
-          cache-save: false
-          cache-restore-keys: maven-repository-Linux-
+      - *restore-dependencies
       - name: Install project to local Maven repository
         run: mvn install -DskipTests -Dverification.skip
       - name: Validate patched code
-        env:
-          INTEGRATION_TEST: ${{ matrix.integration-test }}
-          JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
+        env: *integration-test-env
         # See the `patch` job for an explanation of the `MAVEN_OPTS` used.
         run: |
           export MAVEN_OPTS="-Dmaven.repo.local=${RUNNER_TEMP}/maven-repository -Dmaven.repo.local.tail=${HOME}/.m2/repository"
@@ -300,10 +260,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
-    strategy:
-      fail-fast: false
-      matrix:
-        integration-test: ${{ fromJson(needs.matrix.outputs.matrix) }}
+    strategy: *integration-test-strategy
     steps:
       - name: Install Harden-Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -344,12 +301,7 @@ jobs:
     permissions:
       pull-requests: write # To update the PR comment.
     steps:
-      - name: Install Harden-Runner
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          disable-sudo-and-containers: true
-          allowed-endpoints: >
-            api.github.com:443
+      - *install-harden-runner
       - name: Update comment with results
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
