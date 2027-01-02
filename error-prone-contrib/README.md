@@ -133,9 +133,6 @@ The following is a list of checks we'd like to see implemented:
   property and then moves that path to the class level.
 - A Spring-specific check that flags `@Value("some.property")` annotations, as
   these almost certainly should be `@Value("${some.property}")`.
-- A Spring-specific check that drops the `required` attribute from
-  `@RequestParam` annotations when the `defaultValue` attribute is also
-  specified.
 - A Spring-specific check that rewrites a class which uses field injection to
   one which uses constructor injection. This check wouldn't be strictly
   behavior preserving, but could be used for a one-off code base migration.
