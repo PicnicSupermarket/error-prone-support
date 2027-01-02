@@ -486,6 +486,11 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
+                <groupId>org.openjdk.jmh</groupId>
+                <artifactId>jmh-core</artifactId>
+                <version>1.37</version>
+            </dependency>
+            <dependency>
                 <groupId>org.openrewrite</groupId>
                 <artifactId>rewrite-bom</artifactId>
                 <version>8.90.4</version>
@@ -1597,6 +1602,7 @@
                                 GPL-2.0-with-classpath-exception
                                 | CDDL/GPLv2+CE
                                 | CDDL + GPLv2 with classpath exception
+                                | GNU General Public License (GPL), version 2, with the Classpath exception
                                 | GNU General Public License, version 2 (GPL2), with the classpath exception
                                 | GNU General Public License, version 2, with the Classpath Exception
                                 | GPL2 w/ CPE
