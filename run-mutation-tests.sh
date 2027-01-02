@@ -11,9 +11,7 @@ if [ "${#}" -gt 1 ]; then
   exit 1
 fi
 
-targetTests="${1:-*}"
-
 mvn clean test-compile pitest:mutationCoverage \
   -DargLine.xmx=2048m \
   -Dverification.skip \
-  -DtargetTests="${targetTests}"
+  ${1:+"-DtargetTests=${1}"}
