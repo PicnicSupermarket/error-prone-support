@@ -60,6 +60,8 @@ final class EagerStringFormattingTest {
             "    String.format(\"%s %s\", \"foo\", \"bar\");",
             "    String.format(\"%s %s %%\", \"foo\", \"bar\");",
             "",
+            "    System.out.println(String.format(null));",
+            "    System.out.println(String.format((null)));",
             "    System.out.println(String.format(\"%s\", nonFinalLocal));",
             "",
             "    requireNonNull(\"never-null\");",
