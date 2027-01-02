@@ -23,12 +23,9 @@ jobs:
           disable-sudo-and-containers: true
           allowed-endpoints: >
             api.adoptium.net:443
-            api.github.com:443
             bestpractices.coreinfrastructure.org:443
             blog.picnic.nl:443
-            docs.github.com:443
             errorprone.info:443
-            github.com:443
             img.shields.io:443
             index.rubygems.org:443
             maven.apache.org:443
@@ -95,7 +92,7 @@ jobs:
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
-            api.github.com:443
+            *.only-implicit-endpoints.invalid:443
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

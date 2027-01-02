@@ -50,10 +50,7 @@ jobs:
           egress-policy: ${{ matrix.os == 'ubuntu-26.04' && 'block' || 'audit' }}
           allowed-endpoints: >
             api.adoptium.net:443
-            github.com:443
             github-registry-files.githubusercontent.com:443
-            hosted-compute-watchdog-prod-*.githubapp.com:443
-            maven.pkg.github.com:443
             objects.githubusercontent.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
@@ -147,9 +144,7 @@ jobs:
           disable-sudo-and-containers: true
           allowed-endpoints: >
             api.adoptium.net:443
-            api.github.com:443
             central.sonatype.com:443
-            github.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
       - name: Check out code

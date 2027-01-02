@@ -36,13 +36,9 @@ jobs:
           disable-sudo-and-containers: true
           allowed-endpoints: >
             api.adoptium.net:443
-            api.github.com:443
-            github.com:443
-            hosted-compute-watchdog-prod-*.githubapp.com:443
             objects.githubusercontent.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
-            uploads.github.com:443
       - name: Restore Maven and local Maven repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

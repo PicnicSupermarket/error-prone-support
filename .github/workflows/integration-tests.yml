@@ -48,7 +48,7 @@ jobs:
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
-            github.com:443
+            *.only-implicit-endpoints.invalid:443
       - name: Check out integration tests
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,7 +108,7 @@ jobs:
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
-            api.github.com:443
+            *.only-implicit-endpoints.invalid:443
       - name: Post comment with workflow link
         id: post-comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -150,14 +150,10 @@ jobs:
           disable-sudo-and-containers: true
           allowed-endpoints: >
             api.adoptium.net:443
-            api.github.com:443
-            github.com:443
-            hosted-compute-watchdog-prod-*.githubapp.com:443
             objects.githubusercontent.com:443
             oss.sonatype.org:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
-            results-receiver.actions.githubusercontent.com:443
       - name: Restore Maven and local Maven repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -230,16 +226,12 @@ jobs:
           disable-sudo-and-containers: true
           allowed-endpoints: >
             api.adoptium.net:443
-            api.github.com:443
             checkstyle.org:443
-            github.com:443
-            hosted-compute-watchdog-prod-*.githubapp.com:443
             objects.githubusercontent.com:443
             oss.sonatype.org:443
             raw.githubusercontent.com:443
             release-assets.githubusercontent.com:443
             repo.maven.apache.org:443
-            results-receiver.actions.githubusercontent.com:443
       # Download the `patch` job's output before the more expensive setup
       # steps, so that a missing artifact is reported within seconds.
       - name: Download patch phase artifacts
@@ -322,7 +314,7 @@ jobs:
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
-            results-receiver.actions.githubusercontent.com:443
+            *.only-implicit-endpoints.invalid:443
       - name: Check for existing cache entry
         id: find-dependencies
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -361,7 +353,7 @@ jobs:
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
-            api.github.com:443
+            *.only-implicit-endpoints.invalid:443
       - name: Update comment with results
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:

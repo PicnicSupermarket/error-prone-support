@@ -24,6 +24,9 @@ env:
   # `registry.npmjs.org:443` entry from this list. Also set `id-token: write`
   # with explanation "To let Harden-Runner's Secure Registry verify the
   # repository and runner.".
+  #
+  # This list is also included in the Codex prompt, so it deliberately contains
+  # endpoints that Harden-Runner allows implicitly.
   ALLOWED_ENDPOINTS: >
     api.github.com:443
     api.openai.com:443

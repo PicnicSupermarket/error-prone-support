@@ -31,8 +31,7 @@ jobs:
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
-            api.github.com:443
-            github.com:443
+            *.only-implicit-endpoints.invalid:443
       - name: Check default branch health
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:

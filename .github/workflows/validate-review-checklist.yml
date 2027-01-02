@@ -22,7 +22,6 @@ jobs:
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: >
-            github.com:443
             registry.npmjs.org:443
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
