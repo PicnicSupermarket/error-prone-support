@@ -1,0 +1,44 @@
+name: Set up Maven job
+description: Install Harden-Runner, check out the code, and set up the JDK and Maven
+inputs:
+  additional-java-version:
+    description: The JDK versions to install in addition to the default one
+  allowed-endpoints:
+    description: The endpoints to allow in addition to those required by this action
+  checkout-fetch-depth:
+    description: The number of commits to fetch, or `0` to fetch the full history
+  checkout-ref:
+    description: The ref to check out, if not the one that triggered the workflow
+runs:
+  using: composite
+  steps:
+    - name: Install Harden-Runner
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      with:
+        disable-sudo-and-containers: true
+        # XXX: Block mode is not (yet) viable on macOS and Windows. See
+        # `build.yml`.
+        egress-policy: ${{ runner.os == 'Linux' && 'block' || 'audit' }}
+        allowed-endpoints: >
+          api.adoptium.net:443
+          github.com:443
+          objects.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          repo.maven.apache.org:443
+          ${{ inputs.allowed-endpoints }}
+    - name: Check out code and set up JDK and Maven
+      uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
+      with:
+        checkout-fetch-depth: ${{ inputs.checkout-fetch-depth }}
+        checkout-ref: ${{ inputs.checkout-ref }}
+        # The last version listed is the default.
+        java-version: |
+          ${{ inputs.additional-java-version }}
+          25.0.5
+        java-distribution: temurin
+        maven-version: 3.10.3
+        cache-save: false
+        cache-restore-keys: maven-repository-${{ runner.os }}-
+    - name: Configure Maven
+      shell: bash
+      run: echo "MAVEN_ARGS=--batch-mode -Dstyle.color=always -T1C" >> "${GITHUB_ENV}"

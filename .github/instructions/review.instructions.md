@@ -122,7 +122,8 @@ the files you modified.
 
 ### Include `step-security/harden-runner` in every job
 
-- [ ] `step-security/harden-runner` is the first step of every job
+- [ ] `step-security/harden-runner` or `$/.github/actions/set-up-maven-job` is
+      the first step of every job
 - [ ] `disable-sudo-and-containers: true` (or `disable-sudo: true` if
       incompatible)
 - [ ] `egress-policy` is omitted (defaults to `block`; use `audit` only while

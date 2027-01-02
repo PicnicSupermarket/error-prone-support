@@ -1,11 +1,11 @@
 ---
-applyTo: '**/.github/workflows/**'
+applyTo: '**/.github/actions/**,**/.github/workflows/**'
 ---
 
 # GitHub Actions Workflow Conventions
 
 This document describes the conventions for creating and modifying GitHub
-Actions workflows in this project. It serves as the canonical reference for
+actions and workflows in this project. It serves as the canonical reference for
 both AI coding agents and human contributors.
 
 ## Pin all actions by commit hash
@@ -32,24 +32,25 @@ version comment after the hash.
 
 <!-- check: Newly added actions use the same hash/version as existing usages in the repo -->
 
-When adding a step that uses an action already present in another workflow, use
-the same commit hash and version comment. Do not upgrade an action as a side
-effect of an unrelated change.
+When adding a step that uses an action already present elsewhere, use the same
+commit hash and version comment. Do not upgrade an action as a side effect of
+an unrelated change.
 
 When adding an action that is not yet used anywhere in this repository, pin it
 to its most recent release.
 
 > Note: the example hashes throughout this file may be outdated. Always check
-> the existing workflow files for the current hash and version comment used for
-> each action.
+> the existing files for the current hash and version comment used for each
+> action.
 
 ## Include `step-security/harden-runner` in every job
 
-<!-- check: `step-security/harden-runner` is the first step of every job -->
+<!-- check: `step-security/harden-runner` or `$/.github/actions/set-up-maven-job` is the first step of every job -->
 <!-- check: `disable-sudo-and-containers: true` (or `disable-sudo: true` if incompatible) -->
 <!-- check: `egress-policy` is omitted (defaults to `block`; use `audit` only while developing) -->
 
-The first step of every job must be `step-security/harden-runner`.
+The first step of every job must be `step-security/harden-runner`, or
+`$/.github/actions/set-up-maven-job`, which wraps it (see below).
 
 - Set `disable-sudo-and-containers: true` by default. Use `disable-sudo: true`
   only when the workflow requires containers (document the reason with a
@@ -346,22 +347,16 @@ value. This reduces noise and makes intentional overrides obvious.
 
 For workflows that build Java code:
 
-- Use the `s4u/setup-maven-action` for checkout, JDK, and Maven setup in a
-  single step.
-- Outside `build.yml`, which populates the Maven caches, set
-  `cache-save: false` and `cache-restore-keys: maven-repository-<OS>-` on this
-  action, with `<OS>` matching `runner.os`.
+- Outside `build.yml`, which populates the Maven caches, use
+  `$/.github/actions/set-up-maven-job` to set up Harden-Runner, the code, the
+  JDK and Maven in a single step. Its `allowed-endpoints` input lists only the
+  endpoints that the action does not already allow.
 - The integration tests additionally cache the dependencies of the projects
   they build. As those builds execute third-party code, they run with
   `cache-mode: read`, and pass resolved dependencies as an artifact to a
   separate job that saves the cache without executing any such code.
-- Set `MAVEN_ARGS` as an environment variable at the workflow or job level:
-  ```yml
-  env:
-    MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
-  ```
-- Use the current standard JDK and Maven versions (see existing workflows for
-  the latest values).
+- Use the current standard JDK and Maven versions (see `build.yml` for the
+  latest values).
 
 ## Configure workflow triggers
 

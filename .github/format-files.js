@@ -7,9 +7,9 @@
 // The given files are modified as follows:
 //
 // - Shell scripts are formatted using sh-syntax, which is based on shfmt.
-// - In GitHub Actions workflows, `actions/github-script` code and Bash scripts
-//   are formatted, if specified using a literal block scalar (`|`). Bash
-//   commands that contain flags and do not fit on a single line are first
+// - In GitHub actions and workflows, `actions/github-script` code and Bash
+//   scripts are formatted, if specified using a literal block scalar (`|`).
+//   Bash commands that contain flags and do not fit on a single line are first
 //   converted to this form, with each flag placed on its own line.
 // - In Markdown files, YAML front matter and Markdown, shell, XML and YAML
 //   code blocks are formatted as if they were separate files. Link reference
@@ -151,10 +151,14 @@ async function formatWorkflow(original, options) {
   const lineCounter = new LineCounter();
   const workflow = parseDocument(original, { lineCounter });
 
-  // Aliased jobs and steps are formatted where they are defined.
-  const entries = workflow
-    .get('jobs')
-    .items.map(({ value: job }) => job)
+  // Workflows define steps under `jobs.<job_id>.steps`, and composite actions
+  // under `runs.steps`. Aliased jobs and steps are formatted where they are
+  // defined.
+  const entries = (
+    workflow.get('jobs')?.items.map(({ value: job }) => job) ?? [
+      workflow.get('runs'),
+    ]
+  )
     .filter(isMap)
     .flatMap((job) =>
       (job.get('steps')?.items ?? [])
@@ -350,7 +354,7 @@ async function formatCode(file, original) {
   let result = original;
   if (extension === '.sh') {
     result = await formatShell(result);
-  } else if (file.startsWith('.github/workflows/')) {
+  } else if (/^\.github\/(?:actions|workflows)\/.+\.yml$/.test(file)) {
     result = await formatWorkflow(result, await prettier.resolveConfig(file));
   } else if (!['.java', '.js', '.scss', '.yml'].includes(extension)) {
     result = normalizeWhitespace(file, result);

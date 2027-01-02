@@ -24,8 +24,6 @@ permissions: {}
 # artifacts, neither of which should end up in the cache shared with other
 # workflows.
 cache-mode: read
-env:
-  MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
 jobs:
   validate:
     name: Validate Error Prone compatibility
@@ -34,24 +32,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
-      - name: Install Harden-Runner
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          disable-sudo-and-containers: true
-          allowed-endpoints: >
-            api.adoptium.net:443
-            github.com:443
-            objects.githubusercontent.com:443
-            release-assets.githubusercontent.com:443
-            repo.maven.apache.org:443
-      - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
-        with:
-          java-version: 25.0.5
-          java-distribution: temurin
-          maven-version: 3.10.3
-          cache-save: false
-          cache-restore-keys: maven-repository-Linux-
+      - name: Set up Maven job
+        uses: $/.github/actions/set-up-maven-job
       - name: Quickly build and install project
         run: mvn install -Dverification.skip
       - name: Build and test project with self-check against the latest Error Prone release

@@ -206,7 +206,8 @@ paths), read
 [`.github/instructions/bug-checkers.instructions.md`][bug-checkers] for
 detailed conventions.
 
-When working on GitHub Actions workflows (files in `.github/workflows/`), read
+When working on GitHub actions and workflows (files in `.github/actions/` and
+`.github/workflows/`), read
 [`.github/instructions/github-actions.instructions.md`][github-actions] for
 detailed conventions.
 

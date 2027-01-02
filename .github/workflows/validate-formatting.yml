@@ -12,8 +12,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
   queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 permissions: {}
-env:
-  MAVEN_ARGS: --batch-mode -Dstyle.color=always -T1C
 jobs:
   validate:
     name: Check for formatting drift
@@ -30,29 +28,12 @@ jobs:
         # By default Windows runners use PowerShell.
         shell: bash
     steps:
-      - name: Install Harden-Runner
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      - name: Set up Maven job
+        uses: $/.github/actions/set-up-maven-job
         with:
-          disable-sudo-and-containers: true
-          # XXX: Block mode is not (yet) viable on macOS and Windows. See
-          # `build.yml`.
-          egress-policy: ${{ matrix.os == 'ubuntu-26.04' && 'block' || 'audit' }}
           allowed-endpoints: >
-            api.adoptium.net:443
-            github.com:443
             index.rubygems.org:443
-            objects.githubusercontent.com:443
             registry.npmjs.org:443
-            release-assets.githubusercontent.com:443
-            repo.maven.apache.org:443
-      - name: Check out code and set up JDK and Maven
-        uses: s4u/setup-maven-action@29e36362a78c7b97abb9aa8ee8f0d04a00c3d931 # v1.24.0
-        with:
-          java-version: 25.0.5
-          java-distribution: temurin
-          maven-version: 3.10.3
-          cache-save: false
-          cache-restore-keys: maven-repository-${{ runner.os }}-
       - name: Determine formatter cache key prefix
         id: formatter-cache
         run: echo "prefix=formatters-${RUNNER_OS}-$(date -u +%Y-%m)-" >> "${GITHUB_OUTPUT}"
